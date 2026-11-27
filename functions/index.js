@@ -864,3 +864,112 @@ exports.sendCustomPush = onCall({region: "europe-west1", secrets: [ONESIGNAL_RES
   } catch (e) { console.warn("push_log", e.message); }
   return {ok: true, id: parsed.id || "", recipients: parsed.recipients, errors: parsed.errors || null};
 });
+
+
+// ============ مسابقة أفضل متطوع: قبول أوتوماتيك ============
+// المتطوع بيسجل من vote.html?p=volunteer2026 بحساب جوجل (أو إيميل متأكد).
+// الطلب بيتحفظ في registration_requests بـ contest:true، والدالة دي:
+// 1) بتضيفه لدليل المتطوعين (أو بتربطه بملفه القديم لو نفس الموبايل/الإيميل/الحساب)
+// 2) بتحط الموبايل والإيميل في contacts_priv بس (مش في الملف العام)
+// 3) بتعمله مرشح في المسابقة + عداد أصوات صفر
+const VOL_POLL_RE = /^volunteer\d{4}$/;
+
+function normPhoneEg(p) {
+  let s = String(p || "").replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0)).replace(/\D/g, "");
+  if (s.indexOf("0020") === 0) s = s.slice(4); else if (s.indexOf("20") === 0 && s.length === 12) s = s.slice(2);
+  if (s.length === 10 && s[0] === "1") s = "0" + s;
+  return s.length >= 8 ? s : "";
+}
+function regKeyHash(str) {
+  return require("crypto").createHash("sha256").update(str, "utf8").digest("hex").slice(0, 40);
+}
+function pollNorm(s) {
+  return String(s || "").replace(/^(د|أ|ا|م|ا\.د|أ\.د)\s*[./]\s*/, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه")
+    .replace(/ى/g, "ي").replace(/[\u064B-\u0652\u0640]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+function cleanTxt(v, n) {
+  return String(v == null ? "" : v).replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
+}
+
+exports.onVolunteerContestEntry = onDocumentCreated(
+  {document: "registration_requests/{reqId}", region: "europe-west1"},
+  async (event) => {
+    const x = event.data && event.data.data();
+    if (!x || x.contest !== true || !VOL_POLL_RE.test(String(x.poll || "")) || !x.ownerUid) return;
+    const reqRef = event.data.ref;
+    const uid = String(x.ownerUid);
+    const poll = String(x.poll);
+    try {
+      // الحساب لازم يكون موجود وإيميله متأكد
+      const user = await getAuth().getUser(uid).catch(() => null);
+      if (!user || !user.emailVerified) { await reqRef.update({contestNote: "unverified"}); return; }
+      // المسابقة لازم تكون مفتوحة للتسجيل
+      const cfgSnap = await db.collection("poll_config").doc(poll).get();
+      const cfg = cfgSnap.exists ? cfgSnap.data() : null;
+      const now = Date.now();
+      if (!cfg || !cfg.nomOpen || !cfg.nomClose || now < cfg.nomOpen.toMillis() || now > cfg.nomClose.toMillis()) {
+        await reqRef.update({contestNote: "closed"}); return;
+      }
+      const candRef = db.collection("poll_candidates").doc(uid);
+      if ((await candRef.get()).exists) { await reqRef.update({status: "duplicate", contestNote: "already-entered"}); return; }
+
+      const name = cleanTxt(x.name, 80);
+      const gov = cleanTxt(x.gov, 40);
+      if (name.length < 2 || !gov) { await reqRef.update({contestNote: "invalid"}); return; }
+      const org = cleanTxt(x.org, 120);
+      const interests = Array.isArray(x.interests) ? x.interests.slice(0, 12).map((v) => cleanTxt(v, 40)).filter(Boolean) : [];
+      const skills = cleanTxt(x.skills, 300);
+      let photo = String(x.photoThumb || "");
+      if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo) || photo.length > 60000) photo = "";
+      const phone = normPhoneEg(x.phone);
+      const email = normEmail(x.email || user.email || "");
+
+      // ربط بملف متطوع قديم لو موجود (بنفس الحساب أو الموبايل أو الإيميل)
+      let volRef = null;
+      const byOwner = await db.collection("volunteers").where("ownerUid", "==", uid).limit(1).get();
+      if (!byOwner.empty) volRef = byOwner.docs[0].ref;
+      const privCol = db.collection("contacts_priv").doc("volunteers").collection("docs");
+      for (const [f, v] of [["phoneNorm", phone], ["emailNorm", email]]) {
+        if (volRef || !v) continue;
+        try {
+          const q = await privCol.where(f, "==", v).limit(1).get();
+          if (!q.empty) {
+            const r = db.collection("volunteers").doc(q.docs[0].id);
+            const s = await r.get();
+            if (s.exists && (!s.data().ownerUid || s.data().ownerUid === uid)) volRef = r;
+          }
+        } catch (e) { /* ignore */ }
+      }
+
+      const pub = {name, gov, interests, skills, org, contest: poll, ownerUid: uid,
+        updatedAt: FieldValue.serverTimestamp()};
+      if (photo) pub.photo = photo;
+      // الإيميل بيظهر في دليل المتطوعين (الجمعيات بتتواصل عليه)، والموبايل لأ
+      if (email) { pub.email = email; pub.showEmail = true; }
+      const batch = db.batch();
+      if (volRef) {
+        batch.update(volRef, pub);
+      } else {
+        volRef = db.collection("volunteers").doc();
+        batch.set(volRef, Object.assign({}, pub, {source: "contest", type: "volunteer",
+          timestamp: FieldValue.serverTimestamp(), approvedAt: FieldValue.serverTimestamp()}));
+      }
+      const priv = {at: FieldValue.serverTimestamp()};
+      if (phone) { priv.phone = phone; priv.phoneNorm = phone; }
+      if (email) { priv.email = email; priv.emailNorm = email; }
+      batch.set(privCol.doc(volRef.id), priv, {merge: true});
+      // مفاتيح منع التكرار (نفس اللي التطبيق بيستخدمها)
+      if (phone) batch.set(db.collection("reg_keys").doc("volunteer_p_" + regKeyHash("volunteer|p|" + phone)), {t: "volunteer", at: FieldValue.serverTimestamp()});
+      if (email) batch.set(db.collection("reg_keys").doc("volunteer_e_" + regKeyHash("volunteer|e|" + email)), {t: "volunteer", at: FieldValue.serverTimestamp()});
+      batch.set(candRef, {poll, name, field: gov, gov, org, photo: photo || "", vid: volRef.id, active: true,
+        pn: poll + "|" + pollNorm(name), createdAt: FieldValue.serverTimestamp()});
+      batch.set(db.collection("poll_counts").doc(uid), {poll, n: 0});
+      batch.update(reqRef, {status: "approved", approvedAt: FieldValue.serverTimestamp(), volunteerId: volRef.id,
+        photoThumb: FieldValue.delete(), phone: FieldValue.delete(), email: FieldValue.delete()});
+      await batch.commit();
+    } catch (e) {
+      console.error("onVolunteerContestEntry", e);
+      try { await reqRef.update({contestNote: "error"}); } catch (e2) { /* ignore */ }
+    }
+  });

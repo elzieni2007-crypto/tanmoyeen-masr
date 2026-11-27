@@ -1545,6 +1545,8 @@ function tmNoSheets(){ return Promise.resolve({ok:true,json:function(){ return P
     <div class="tab" onclick="setVolFilter(this,'متطوع مميز')" style="flex-shrink:0">⭐ مميز</div>
   </div>
 
+  <!-- مسابقة أفضل متطوع -->
+  <a href="vote.html?p=volunteer2026" style="display:flex;align-items:center;gap:10px;margin:0 12px 10px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#f6a609,#ffd166);color:#3b2600;text-decoration:none;font-family:Cairo,sans-serif;box-shadow:0 4px 14px rgba(242,153,0,.3)"><span style="font-size:26px">🏆</span><span style="flex:1"><b style="display:block;font-size:13.5px">مسابقة أفضل متطوع 2026</b><span style="font-size:11px">سجّل، وخد شهادة مشاركة ولينك يصوتولك بيه</span></span><span style="font-weight:900">‹</span></a>
   <!-- قائمة المتطوعين -->
   <div id="volunteers-list" style="padding:0 12px 160px"></div>
 
@@ -1561,6 +1563,7 @@ function tmNoSheets(){ return Promise.resolve({ok:true,json:function(){ return P
         <div style="font-size:17px;font-weight:900;color:#00703a">سجّل كمتطوع</div>
         <div style="font-size:11px;color:var(--muted);margin-top:4px">انضم لقاعدة متطوعي تنمويين مصر</div>
       </div>
+      <a href="vote.html?p=volunteer2026" style="display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#f6a609,#ffd166);color:#3b2600;text-decoration:none;font-family:Cairo,sans-serif;box-shadow:0 4px 14px rgba(242,153,0,.3)"><span style="font-size:26px">🏆</span><span style="flex:1"><b style="display:block;font-size:13.5px">مسابقة أفضل متطوع 2026</b><span style="font-size:11px">سجّل، وخد شهادة مشاركة ولينك يصوتولك بيه</span></span><span style="font-weight:900">‹</span></a>
 
       <div class="fg"><label class="fl">الاسم الكامل *</label>
         <input class="fi" id="vol-name" type="text" placeholder="اسمك الكامل">
@@ -1720,6 +1723,7 @@ function tmNoSheets(){ return Promise.resolve({ok:true,json:function(){ return P
         </div>
       </div>
 
+      <div style="font-size:11px;color:var(--muted);line-height:1.7;margin:4px 0 10px">بتسجيلك، ملفك هيتضاف لدليل المتطوعين في التطبيق ويفضل فيه عشان الجمعيات توصلك. تقدر تعدّل ملفك أو تمسحه في أي وقت.</div>
       <button onclick="submitVolunteer()" style="width:100%;padding:15px;background:linear-gradient(135deg,#00703a,#00b894);color:white;border:none;border-radius:13px;font-size:14px;font-weight:700;font-family:Cairo,sans-serif;cursor:pointer;margin-top:8px;box-shadow:0 6px 20px rgba(0,112,58,.3)">
         🤝 سجّل كمتطوع
       </button>

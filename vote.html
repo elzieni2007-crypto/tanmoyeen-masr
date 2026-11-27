@@ -46,7 +46,11 @@ textarea{min-height:96px;resize:vertical}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.tabs button{flex:1;min-width:90px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px;font-family:inherit;font-weight:700;cursor:pointer}.tabs button.on{background:var(--navy);color:#fff}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:7px 4px;text-align:right;vertical-align:top}
 .small{font-size:12px}
-.row2{display:flex;gap:8px}.row2>*{flex:1}
+.row2{display:flex;gap:8px}.row2>*{flex:1;min-width:0}
+input,select,textarea{max-width:100%;min-width:0}
+input[type=datetime-local]{-webkit-appearance:none;appearance:none;min-height:44px;font-size:14px}
+html,body{overflow-x:hidden}
+@media (max-width:520px){.row2{flex-direction:column;gap:0}}
 .hide{display:none}
 .foot{text-align:center;font-size:12px;color:var(--muted);margin-top:18px}
 </style>
@@ -127,7 +131,7 @@ function bindVerify(){
 async function loadCfg(){
   var s=await db.collection('poll_config').doc(P).get();
   CFG=s.exists?s.data():null;
-  if(CFG&&CFG.title){ $('ttl').textContent=CFG.title; document.title=CFG.title+' | تنمويين مصر'; }
+  var T=(CFG&&CFG.title)||DEF_TITLE; $('ttl').textContent=T; document.title=T+' | تنمويين مصر';
   if(ENTRIES()) $('sub').textContent='سجّل، وخد شهادة مشاركة ولينك يصوتولك بيه';
 }
 async function loadCands(){
@@ -151,7 +155,9 @@ async function loadMine(){
   for(var k=1;k<=3;k++){ try{ var n=await db.collection('poll_nominations').doc(P+'_'+USER.uid+'_'+k).get(); if(n.exists){ var x=n.data(); x.k=k; MYNOMS.push(x);} }catch(e){} }
 }
 function countsVisible(){ return !!CFG&&(ENTRIES()||CFG.showCounts===true||phase()==='closed'||isAdmin()); }
-function ENTRIES(){ return !!CFG&&(CFG.kind==='entries'||(!CFG.kind&&/^volunteer/.test(P))); }
+function ENTRIES(){ return CFG?(CFG.kind==='entries'||(!CFG.kind&&/^volunteer/.test(P))):/^volunteer/.test(P); }
+var ISVOL=/^volunteer/.test(P);
+var DEF_TITLE=ISVOL?'أفضل متطوع 2026':'أفضل شخصية تنموية 2026';
 
 // ---------- العرض ----------
 function datesLine(){
@@ -394,7 +400,9 @@ function waitEntry(){
   },3000);
 }
 function renderEntries(){
-  var m=$('main'), h='', ro=regOpen(), vo=voteOpenNow(), cl=closedNow();
+  var m=$('main');
+  if(!CFG){ m.innerHTML='<div class="card"><h2>قريبا</h2><p class="muted">المسابقة لسه ما بدأتش.</p></div>'+(WANT_ADMIN&&!USER?loginBox('دخول الأدمن'):''); bindLogin(); return; }
+  var h='', ro=regOpen(), vo=voteOpenNow(), cl=closedNow();
   h+='<div class="card"><h2>🏆 '+esc(CFG.title||'أفضل متطوع')+'</h2><p class="muted" style="margin:0">'+(cl?'المسابقة خلصت. شكرا لكل متطوع شارك 💙':'سجّل، وخد لينكك الخاص، وابعته لأهلك وأصحابك وزمايلك يصوتولك. وكل مشترك بياخد شهادة مشاركة.')+'</p>'+datesLineE()+'</div>';
   // اللينك المباشر لمتطوع
   if(DIRECT&&!(MYENTRY&&MYENTRY.id===DIRECT.id)){
@@ -474,9 +482,9 @@ async function renderAdmin(){
   var ab=$('ab');
   if(ATAB==='cfg'){
     var c=CFG||{};
-    ab.innerHTML='<p class="muted small">المواعيد بتوقيت القاهرة.</p><label>عنوان الاستفتاء</label><input id="ct" value="'+esc(c.title||'أفضل شخصية تنموية 2026')+'">'+
-      '<div class="row2"><div><label>بداية الترشيح</label><input id="c1" type="datetime-local" value="'+esc(toLocal(c.nomOpen)||'2026-11-27T00:00')+'"></div><div><label>نهاية الترشيح</label><input id="c2" type="datetime-local" value="'+esc(toLocal(c.nomClose)||'2026-12-12T23:59')+'"></div></div>'+
-      '<div class="row2"><div><label>بداية التصويت</label><input id="c3" type="datetime-local" value="'+esc(toLocal(c.voteOpen)||'2026-12-15T00:00')+'"></div><div><label>نهاية التصويت</label><input id="c4" type="datetime-local" value="'+esc(toLocal(c.voteClose)||'2026-12-31T23:59')+'"></div></div>'+
+    ab.innerHTML='<p class="muted small">المواعيد بتوقيت القاهرة.</p><label>عنوان الاستفتاء</label><input id="ct" value="'+esc(c.title||DEF_TITLE)+'">'+
+      '<div class="row2"><div><label>'+(ENTRIES()?'بداية التسجيل':'بداية الترشيح')+'</label><input id="c1" type="datetime-local" value="'+esc(toLocal(c.nomOpen)||toLocal(TS.now()))+'"></div><div><label>'+(ENTRIES()?'نهاية التسجيل':'نهاية الترشيح')+'</label><input id="c2" type="datetime-local" value="'+esc(toLocal(c.nomClose)||(ISVOL?'2026-12-31T23:59':'2026-12-12T23:59'))+'"></div></div>'+
+      '<div class="row2"><div><label>بداية التصويت</label><input id="c3" type="datetime-local" value="'+esc(toLocal(c.voteOpen)||(ISVOL?toLocal(TS.now()):'2026-12-15T00:00'))+'"></div><div><label>نهاية التصويت</label><input id="c4" type="datetime-local" value="'+esc(toLocal(c.voteClose)||'2026-12-31T23:59')+'"></div></div>'+
       '<label>نوع الاستفتاء</label><select id="ck"><option value="nominate" '+(c.kind!=='entries'&&!(!c.kind&&/^volunteer/.test(P))?'selected':'')+'>الناس بترشح وأنا بختار القايمة (الشخصيات)</option><option value="entries" '+(c.kind==='entries'||(!c.kind&&/^volunteer/.test(P))?'selected':'')+'>كل واحد بيسجل نفسه ويبقى مرشح على طول (المتطوعين)</option></select>'+
       '<p class="muted small">في نوع «بيسجل نفسه»: «الترشيح» = فترة التسجيل، وينفع تتداخل مع التصويت.</p>'+
       '<label style="display:flex;gap:8px;align-items:center"><input id="c5" type="checkbox" style="width:auto" '+(c.showCounts?'checked':'')+'> إظهار عدد الأصوات لايف للناس</label>'+

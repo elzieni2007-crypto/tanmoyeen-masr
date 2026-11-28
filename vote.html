@@ -107,9 +107,9 @@ function loginBox(why){
   var ia=inApp();
   return '<div class="card"><h2>🔐 '+esc(why)+'</h2>'+
     (ia?'<div class="msg info" style="margin-top:0">إنت فاتح الصفحة من جوه تطبيق، وجوجل مش بتسمح بالدخول من هنا. افتحها في Chrome الأول 👇</div><a class="btn" style="display:block;text-align:center;text-decoration:none" href="'+esc(chromeLink())+'">🌐 افتح في Chrome</a><button class="btn alt" id="cpl">🔗 انسخ اللينك</button><p class="muted small" style="margin:8px 0 0">أو دوس على النقط التلات (⋮) فوق واختار «فتح في المتصفح».</p>':'')+
-    '<p class="muted"'+(ia?' style="margin-top:12px"':'')+'>دخول بضغطة واحدة بحساب جوجل، عشان كل شخص يبقى ليه صوت واحد بس.</p>'+
-    '<button class="btn g" id="gbtn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.8 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.7 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.6-4-13.5-9.6l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg> الدخول بحساب جوجل</button>'+
-    '<details style="margin-top:12px"><summary class="muted" style="cursor:pointer">مش عايز تدخل بجوجل؟ ادخل بالإيميل</summary>'+
+    (ia?'':'<p class="muted">دخول بضغطة واحدة بحساب جوجل، عشان كل شخص يبقى ليه صوت واحد بس.</p>')+
+    '<button class="btn g" id="gbtn"'+(ia?' style="display:none"':'')+'><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.8 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.7 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.6-4-13.5-9.6l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg> الدخول بحساب جوجل</button>'+
+    '<details style="margin-top:12px"'+(ia?' open':'')+'><summary class="muted" style="cursor:pointer">'+(ia?'أو ادخل من هنا بالإيميل':'مش عايز تدخل بجوجل؟ ادخل بالإيميل')+'</summary>'+
     '<label>الإيميل</label><input id="em" type="email" autocomplete="email" dir="ltr"><label>كلمة السر (6 حروف أو أرقام على الأقل)</label><input id="pw" type="password" autocomplete="current-password" dir="ltr">'+
     '<div class="row2"><button class="btn alt" id="ebtn">دخول</button><button class="btn alt" id="nbtn2">حساب جديد</button></div>'+
     '<p class="muted small" style="margin:6px 0 0">في الحساب الجديد هيوصلك إيميل تأكيد، دوس على اللينك اللي فيه وارجع هنا.</p></details><div id="lmsg"></div></div>';
@@ -302,7 +302,7 @@ function inWin(a,b){ var n=now(); return CFG&&n>=ms(a)&&n<=ms(b); }
 function regOpen(){ return inWin(CFG.nomOpen,CFG.nomClose); }
 function voteOpenNow(){ return inWin(CFG.voteOpen,CFG.voteClose); }
 function closedNow(){ return CFG&&now()>ms(CFG.voteClose); }
-function myLink(id){ return location.origin+location.pathname+'?p='+P+'&c='+encodeURIComponent(id); }
+function myLink(id){ var base=location.origin+location.pathname.replace(/vote\.html$/,''); return P==='volunteer2026'?base+'volunteer.html?c='+encodeURIComponent(id):location.origin+location.pathname+'?p='+P+'&c='+encodeURIComponent(id); }
 function certLink(id){ return location.origin+location.pathname.replace(/vote\.html$/,'')+'vcert.html?p='+P+'&id='+encodeURIComponent(id); }
 async function getCand(id){
   if(EMAP[id]) return EMAP[id];

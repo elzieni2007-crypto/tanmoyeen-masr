@@ -125,7 +125,7 @@ body{background:#eef3f8;font-family:Cairo,Tahoma,sans-serif;color:#1d2733;min-he
     if(c.photo&&/^data:image\/jpeg;base64,/.test(c.photo)){ var sl=node.querySelector('[data-f="seal"]'); sl.innerHTML=''; var im=document.createElement('img'); im.className='ph'; im.src=c.photo; sl.appendChild(im); }
     var qr=qrcode(0,'M'); qr.addData(url); qr.make(); node.querySelector('[data-f="qr"]').src=qr.createDataURL(6,1);
     var nameEl=node.querySelector('.name');
-    var voteUrl=location.origin+location.pathname.replace(/vcert\.html$/,'')+'vote.html?p='+encodeURIComponent(P)+'&c='+encodeURIComponent(id);
+    var voteUrl=location.origin+location.pathname.replace(/vcert\.html$/,'')+(P==='volunteer2026'?'volunteer.html?c='+encodeURIComponent(id):'vote.html?p='+encodeURIComponent(P)+'&c='+encodeURIComponent(id));
     wrap.innerHTML='<div class="ok">✅ <div><b>شهادة صحيحة</b><br>شهادة مشاركة صادرة من تنمويين مصر باسم <b>'+esc(c.name)+'</b> — رقم <span dir="ltr">'+esc(certNo)+'</span></div></div>'+
       '<div class="stage" id="stage"><div class="scaler" id="scaler"></div></div>'+
       '<div class="actions"><button type="button" id="b-pdf">📄 تحميل PDF</button><button type="button" id="b-png" class="alt">🖼️ تحميل صورة</button>'+

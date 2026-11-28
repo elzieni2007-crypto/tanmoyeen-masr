@@ -56,6 +56,9 @@ input[type=datetime-local]{-webkit-appearance:none;appearance:none;min-height:44
 html,body{overflow-x:hidden}
 @media (max-width:520px){.row2{flex-direction:column;gap:0}}
 .hide{display:none}
+.shb{border:1px solid var(--line);background:#fff;border-radius:20px;padding:4px 10px;font-family:inherit;font-size:12px;font-weight:800;color:var(--navy);cursor:pointer;flex:none}
+.shm{position:fixed;inset:0;background:rgba(10,25,50,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.shm .box{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px 22px}
 .foot{text-align:center;font-size:12px;color:var(--muted);margin-top:18px}
 </style>
 </head>
@@ -331,11 +334,35 @@ async function loadBoard(){
 }
 async function loadEntries(){
   CANDS=[];
-  var jobs=[loadBoard()];
+  var jobs=[loadBoard(),loadLatest()];
   if(CID) jobs.push(getCand(CID).then(function(c){ DIRECT=c&&c.active!==false?c:null; if(DIRECT) return getCount(DIRECT.id); }));
   if(USER) jobs.push(getCand(USER.uid).then(function(c){ MYENTRY=c; if(c) return getCount(c.id); }).catch(function(){ MYENTRY=null; }));
   await Promise.all(jobs);
 }
+var LATEST=[];
+async function loadLatest(){
+  try{
+    var s=await db.collection('poll_candidates').orderBy('createdAt','desc').limit(40).get();
+    LATEST=s.docs.map(function(d){var x=d.data();x.id=d.id;return x;}).filter(function(c){return c.poll===P&&c.active!==false;}).slice(0,15);
+    LATEST.forEach(function(c){ EMAP[c.id]=c; });
+    await Promise.all(LATEST.map(function(c){ return COUNTS[c.id]==null?getCount(c.id):null; }));
+  }catch(e){ LATEST=[]; }
+}
+function shareText(c){ return '🏆 صوّتوا لـ '+c.name+' في مسابقة '+((CFG&&CFG.title)||'أفضل متطوع 2026')+' على تنمويين مصر 💙\nكل صوت بيفرق 👇'; }
+function openShare(id){
+  var c=EMAP[id]; if(!c) return;
+  var u=myLink(id), t=shareText(c);
+  var d=document.createElement('div'); d.className='shm';
+  d.innerHTML='<div class="box"><div style="display:flex;align-items:center;gap:10px">'+avatar(c,52)+'<div style="flex:1"><div class="nm" style="font-weight:900;color:var(--navy)">'+esc(c.name)+'</div><div class="muted small">📍 '+esc(c.gov||'')+(c.org?' • '+esc(c.org):'')+'</div></div><button type="button" class="shb" data-x="1">✕</button></div>'+
+    (navigator.share?'<button class="btn" data-ns="1">📤 شير من الموبايل</button>':'')+shareBtns(id,t)+'</div>';
+  document.body.appendChild(d);
+  d.onclick=async function(e){
+    if(e.target===d||e.target.closest('[data-x]')){ d.remove(); return; }
+    if(e.target.closest('[data-ns]')){ try{ await navigator.share({title:document.title,text:t,url:u}); }catch(_e){} return; }
+    var b=e.target.closest('[data-copy]'); if(b){ try{ await navigator.clipboard.writeText(b.getAttribute('data-copy')); var o=b.textContent; b.textContent='✅ اتنسخ'; setTimeout(function(){ b.textContent=o; },1500); }catch(_e){ prompt('انسخ:',b.getAttribute('data-copy')); } }
+  };
+}
+document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-sh]'); if(!b) return; e.preventDefault(); e.stopPropagation(); openShare(b.getAttribute('data-sh')); },true);
 async function searchEntries(q){
   q=pnorm(q); if(q.length<2){ SRES=null; return; }
   var lo=P+'|'+q, s=await db.collection('poll_candidates').where('pn','>=',lo).where('pn','<=',lo+'').limit(20).get();
@@ -352,13 +379,13 @@ function entryRow(c,i,selectable){
   return '<div class="cand'+(SEL===c.id||mine?' sel':'')+'" '+(selectable?'data-c="'+esc(c.id)+'"':'style="cursor:default"')+'>'+
     (i!=null?'<span style="font-weight:900;color:var(--gold);width:22px;text-align:center">'+(i+1)+'</span>':'')+avatar(c)+
     '<div style="flex:1;min-width:0"><div class="nm">'+esc(c.name)+'</div><div class="fd">📍 '+esc(c.gov||c.field||'')+(c.org?' • '+esc(c.org):'')+'</div></div>'+
-    '<span class="ct">'+n.toLocaleString('ar-EG')+'</span></div>';
+    '<span class="ct">'+n.toLocaleString('ar-EG')+'</span><button type="button" class="shb" data-sh="'+esc(c.id)+'">📤 شير</button></div>';
 }
 function shareBtns(id,txt){
   var u=myLink(id);
   return '<div class="row2" style="margin-top:10px"><a class="btn" style="text-align:center;text-decoration:none;background:#00a35a;margin:0" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(txt+'\n'+u)+'">💬 واتساب</a>'+
-    '<button class="btn" style="background:#1877f2;margin:0" data-copy="'+esc(txt+'\n'+u)+'">📘 انسخ لفيسبوك</button></div>'+
-    '<button class="btn alt" data-copy="'+esc(u)+'">🔗 انسخ اللينك</button>';
+    '<a class="btn" style="text-align:center;text-decoration:none;background:#1877f2;margin:0" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u)+'">📘 فيسبوك</a></div>'+
+    '<div class="row2"><button class="btn alt" data-copy="'+esc(txt+'\n'+u)+'">📋 انسخ الكلام واللينك</button><button class="btn alt" data-copy="'+esc(u)+'">🔗 انسخ اللينك بس</button></div>';
 }
 function datesLineE(){
   return '<p class="muted small" style="margin:6px 0 0">📝 التسجيل: لحد '+fmt(CFG.nomClose)+'<br>🗳️ التصويت: من '+fmt(CFG.voteOpen)+' لحد '+fmt(CFG.voteClose)+'</p>';
@@ -442,6 +469,7 @@ function renderEntries(){
     if(canV) h+='<button class="btn" id="vbtn3" data-v="'+esc(DIRECT.id)+'">🗳️ صوّت لـ '+esc(DIRECT.name)+'</button><div id="vm3"></div>';
     else if(USER&&MYVOTE&&MYVOTE.cid===DIRECT.id) h+='<div class="msg ok">✅ إنت صوّت لـ '+esc(DIRECT.name)+'</div>';
     else if(!vo&&!cl) h+='<div class="msg info">التصويت يبدأ '+fmt(CFG.voteOpen)+'</div>';
+    if(!cl) h+='<p class="muted small" style="margin:12px 0 0">ساعد '+esc(DIRECT.name)+' وشير اللينك 👇</p>'+shareBtns(DIRECT.id,shareText(DIRECT));
     h+='</div>';
   }
   // صوتي
@@ -466,12 +494,13 @@ function renderEntries(){
   h+='<div class="card"><h2>🔎 دوّر على متطوع'+(sel?' وصوّتله':'')+'</h2><input id="q" placeholder="اكتب أول اسمه" value="'+esc((window.__q)||'')+'"><div id="sres">'+(SRES?(SRES.length?SRES.map(function(c){return entryRow(c,null,sel);}).join(''):'<p class="muted">مفيش نتايج. جرب تكتب أول الاسم بالظبط.</p>'):'')+'</div>'+
     (sel?'<button class="btn" id="vbtn2" '+(SEL?'':'disabled')+'>صوّت</button><div id="vm"></div>':'')+'</div>';
   h+='<div class="card"><h2>📊 '+(cl?'النتايج النهائية: ':'')+'أعلى 20</h2><div id="list">'+(BOARD.length?BOARD.map(function(c,i){return entryRow(c,i,sel);}).join(''):'<p class="muted">لسه مفيش أصوات.</p>')+'</div></div>';
+  if(LATEST.length) h+='<div class="card"><h2>🆕 أحدث المشتركين</h2><p class="muted small" style="margin:0 0 4px">ادعمهم بصوتك أو بشير لينكهم 💙</p><div id="latest">'+LATEST.map(function(c){return entryRow(c,null,sel);}).join('')+'</div></div>';
   if(!USER&&vo&&!ro) h+=loginBox('سجّل دخول عشان تصوّت');
   m.innerHTML=h; bindLogin(); bindVerify(); bindEntryForm(); bindEntries();
 }
 function bindEntries(){
   var pick=function(e){ var el=e.target.closest('[data-c]'); if(!el) return; SEL=el.getAttribute('data-c'); document.querySelectorAll('#main .cand[data-c]').forEach(function(x){x.classList.toggle('sel',x.getAttribute('data-c')===SEL);}); if($('vbtn2')) $('vbtn2').disabled=false; };
-  if($('list')) $('list').onclick=pick; if($('sres')) $('sres').onclick=pick;
+  if($('list')) $('list').onclick=pick; if($('sres')) $('sres').onclick=pick; if($('latest')) $('latest').onclick=pick;
   if($('vbtn2')) $('vbtn2').onclick=function(){ if(!USER){ var g=$('gbtn'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'}); msg($('vm'),'سجّل دخول الأول 👇','info'); return; } castVote(); };
   if($('vbtn3')) $('vbtn3').onclick=function(){ SEL=this.getAttribute('data-v'); if(!USER){ msg($('vm3'),'سجّل دخول بجوجل الأول من تحت 👇','info'); var g=$('gbtn'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'}); return; } castVote(); };
   var t=null; if($('q')) $('q').oninput=function(){ var v=this.value; window.__q=v; clearTimeout(t); t=setTimeout(async function(){ await searchEntries(v); var sel=voteOpenNow()&&!(USER&&MYVOTE); $('sres').innerHTML=SRES?(SRES.length?SRES.map(function(c){return entryRow(c,null,sel);}).join(''):'<p class="muted">مفيش نتايج. جرب تكتب أول الاسم بالظبط.</p>'):''; },400); };

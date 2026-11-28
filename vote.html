@@ -8,6 +8,10 @@
 <meta property="og:title" content="أفضل شخصية تنموية 2026 | تنمويين مصر">
 <meta property="og:description" content="مين أكتر شخصية تنموية أثرت فيك السنة دي؟ رشّح وصوّت.">
 <link rel="icon" href="icon-192.png">
+<script>
+  // صفحة التصويت بتشتغل من دومين Firebase نفسه، عشان الدخول بجوجل يشتغل في كل المتصفحات
+  if(/github\.io$/.test(location.hostname)) location.replace('https://tanmoyeen-masr26.firebaseapp.com/vote.html'+location.search+location.hash);
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
@@ -118,10 +122,16 @@ function bindLogin(){
   if($('cpl')) $('cpl').onclick=async function(){ try{ await navigator.clipboard.writeText(location.href); this.textContent='✅ اتنسخ، الصقه في Chrome'; }catch(e){ prompt('انسخ اللينك وافتحه في Chrome:',location.href); } };
   if($('gbtn')) $('gbtn').onclick=async function(){
     var p=new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'});
-    try{ await auth.signInWithPopup(p); }
-    catch(e){
+    var mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');
+    this.disabled=true; msg($('lmsg'),'⏳ بنفتح جوجل…','info');
+    try{
+      if(mobile){ try{ sessionStorage.setItem('tm_gl','1'); }catch(_e){} await auth.signInWithRedirect(p); return; }
+      await auth.signInWithPopup(p);
+    }catch(e){
       var c=String(e.code||'');
-      if(/popup-closed-by-user|cancelled-popup-request/.test(c)) return;
+      if(!mobile&&/popup-blocked|operation-not-supported/.test(c)){ try{ await auth.signInWithRedirect(p); return; }catch(e2){} }
+      this.disabled=false;
+      if(/popup-closed-by-user|cancelled-popup-request/.test(c)){ msg($('lmsg'),'',''); return; }
       msg($('lmsg'),'❌ ماقدرناش نفتح الدخول بجوجل هنا. افتح الصفحة في Chrome وجرب تاني، أو ادخل بالإيميل من تحت.'+(inApp()?'':' <a href="'+esc(chromeLink())+'">افتح في Chrome</a>'),'bad');
     }
   };
@@ -302,7 +312,8 @@ function inWin(a,b){ var n=now(); return CFG&&n>=ms(a)&&n<=ms(b); }
 function regOpen(){ return inWin(CFG.nomOpen,CFG.nomClose); }
 function voteOpenNow(){ return inWin(CFG.voteOpen,CFG.voteClose); }
 function closedNow(){ return CFG&&now()>ms(CFG.voteClose); }
-function myLink(id){ var base=location.origin+location.pathname.replace(/vote\.html$/,''); return P==='volunteer2026'?base+'volunteer.html?c='+encodeURIComponent(id):location.origin+location.pathname+'?p='+P+'&c='+encodeURIComponent(id); }
+var GH='https://elzieni2007-crypto.github.io/tanmoyeen-masr/';
+function myLink(id){ var base=GH; return P==='volunteer2026'?base+'volunteer.html?c='+encodeURIComponent(id):location.origin+location.pathname+'?p='+P+'&c='+encodeURIComponent(id); }
 function certLink(id){ return location.origin+location.pathname.replace(/vote\.html$/,'')+'vcert.html?p='+P+'&id='+encodeURIComponent(id); }
 async function getCand(id){
   if(EMAP[id]) return EMAP[id];
@@ -568,6 +579,10 @@ function dl(name,rows){
 // ---------- البداية ----------
 var started=false;
 
+auth.getRedirectResult().catch(function(e){
+  console.error(e);
+  setTimeout(function(){ var l=$('lmsg'); if(l) msg(l,'❌ الدخول بجوجل ما كملش'+(e&&e.code?' ('+esc(e.code)+')':'')+'. جرب تاني، أو افتح الصفحة في Chrome.','bad'); },1500);
+});
 auth.onAuthStateChanged(async function(u){
   USER=u;
   try{

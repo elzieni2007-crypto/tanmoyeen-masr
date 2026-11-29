@@ -233,6 +233,7 @@ function renderVote(){
     var c=CANDS.find(function(x){return x.id===MYVOTE.cid;});
     h+='<div class="card" style="text-align:center"><div style="font-size:34px">✅</div><h2>صوتك اتسجل</h2><p>صوّت لـ <b>'+esc(c?c.name:'—')+'</b></p><p class="muted small">كود الإيصال بتاعك، احتفظ بيه عشان تتأكد من صوتك في ملف النتايج بعد الإغلاق:</p><span class="rcpt">'+esc(MYVOTE.receipt)+'</span>'+
       '<button class="btn alt" id="shr">📤 ابعت اللينك لأصحابك</button></div>';
+    h+=joinCard('<div style="border-top:1px dashed var(--line);margin-top:12px;padding-top:10px"><b>🏆 إنت متطوع؟</b><p class="muted small" style="margin:2px 0 0">اشترك في مسابقة أفضل متطوع 2026 وخد شهادة مشاركة باسمك.</p><a class="btn" style="display:block;text-align:center;text-decoration:none;background:var(--gold);color:#3b2600" href="'+GH+'volunteer.html">✍️ سجّل في مسابقة المتطوعين</a></div>');
   }
   h+='<div class="card"><input id="q" placeholder="🔎 دوّر باسم أو مجال">'+'<div id="list">'+candList(vis,max,!(USER&&MYVOTE))+'</div>';
   if(!(USER&&MYVOTE)) h+='<button class="btn" id="vbtn2" '+(SEL?'':'disabled')+'>صوّت</button><div id="vm"></div>';
@@ -476,6 +477,7 @@ function renderEntries(){
   if(USER&&MYVOTE){
     var vc=EMAP[MYVOTE.cid];
     h+='<div class="card small">✅ صوتك راح لـ <b>'+esc(vc?vc.name:'')+'</b> — كود الإيصال: <span class="rcpt" style="font-size:14px">'+esc(MYVOTE.receipt)+'</span></div>';
+    h+=joinCard(!MYENTRY&&ro&&MYREQ!==true?'<div style="border-top:1px dashed var(--line);margin-top:12px;padding-top:10px"><b>🏆 إنت كمان متطوع؟</b><p class="muted small" style="margin:2px 0 0">سجّل في المسابقة وخد شهادة مشاركة باسمك ولينك يصوتولك بيه.</p><button class="btn" id="goreg" style="background:var(--gold);color:#3b2600">✍️ سجّل في المسابقة</button></div>':'');
   }
   // اشتراكي
   if(USER&&MYENTRY){
@@ -497,6 +499,7 @@ function renderEntries(){
   if(LATEST.length) h+='<div class="card"><h2>🆕 أحدث المشتركين</h2><p class="muted small" style="margin:0 0 4px">ادعمهم بصوتك أو بشير لينكهم 💙</p><div id="latest">'+LATEST.map(function(c){return entryRow(c,null,sel);}).join('')+'</div></div>';
   if(!USER&&vo&&!ro) h+=loginBox('سجّل دخول عشان تصوّت');
   m.innerHTML=h; bindLogin(); bindVerify(); bindEntryForm(); bindEntries();
+  if($('goreg')) $('goreg').onclick=function(){ var f=$('ef'); if(f) f.scrollIntoView({behavior:'smooth',block:'start'}); };
 }
 function bindEntries(){
   var pick=function(e){ var el=e.target.closest('[data-c]'); if(!el) return; SEL=el.getAttribute('data-c'); document.querySelectorAll('#main .cand[data-c]').forEach(function(x){x.classList.toggle('sel',x.getAttribute('data-c')===SEL);}); if($('vbtn2')) $('vbtn2').disabled=false; };
@@ -525,6 +528,21 @@ async function renderEntriesAdmin(ab){
     ab.querySelectorAll('[data-hide]').forEach(function(b){ b.onclick=async function(){ var id=b.getAttribute('data-hide'), c=L.find(function(x){return x.id===id;});
       try{ await db.collection('poll_candidates').doc(id).update({active:c.active===false}); delete EMAP[id]; renderAdmin(); }catch(e){ alert(e.message); } }; });
   }catch(e){ ab.innerHTML='<div class="msg bad">❌ '+esc(e.message)+'</div>'; }
+}
+
+// ---------- دعوة المصوّتين للانضمام لتنمويين مصر (بتظهر بعد التصويت بس) ----------
+var JOIN={fb:'https://www.facebook.com/share/g/19yhbqLJUU/',wa:'https://chat.whatsapp.com/JfQsPFpTH66F587WHPkcXh',
+  play:'https://play.google.com/store/apps/details?id=co.median.android.xlpkzqd&referrer=utm_source%3Dvote2026%26utm_medium%3Dafter_vote',
+  web:'https://elzieni2007-crypto.github.io/tanmoyeen-masr/?ref=vote2026'};
+function joinCard(volCta){
+  var android=/Android/i.test(navigator.userAgent||''), a='display:block;text-align:center;text-decoration:none;margin:8px 0 0;';
+  return '<div class="card" style="border:2px solid var(--cyan)"><h2 style="margin-bottom:4px">💙 شكرا إنك دعمت '+(ENTRIES()?'متطوع':'التنمويين')+'!</h2>'+
+    '<p class="muted" style="margin:0 0 6px">تنمويين مصر مجتمع لكل اللي بيشتغل أو بيتطوع في التنمية في مصر:</p>'+
+    '<div style="font-size:14px;line-height:2">💼 وظائف ومناقصات القطاع أول بأول<br>🤝 فرص تطوع في محافظتك<br>🎓 تدريبات مجانية بشهادة</div>'+
+    '<a class="btn" style="'+a+'background:#1877f2" href="'+JOIN.fb+'" target="_blank" rel="noopener">👥 انضم لجروب الفيسبوك</a>'+
+    '<a class="btn" style="'+a+'background:var(--navy)" href="'+(android?JOIN.play:JOIN.web)+'" target="_blank" rel="noopener">📲 '+(android?'حمّل التطبيق':'افتح تطبيق تنمويين مصر')+'</a>'+
+    '<a class="btn" style="'+a+'background:#00a35a" href="'+JOIN.wa+'" target="_blank" rel="noopener">💬 انضم لجروب الواتساب</a>'+
+    (volCta||'')+'</div>';
 }
 
 // ---------- لوحة الأدمن ----------

@@ -923,6 +923,8 @@ exports.onVolunteerContestEntry = onDocumentCreated(
       let photo = String(x.photoThumb || "");
       if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo) || photo.length > 60000) photo = "";
       const phone = normPhoneEg(x.phone);
+      // الموبايل إجباري: 11 رقم مصري
+      if (!/^01[0125]\d{8}$/.test(phone)) { await reqRef.update({contestNote: "invalid-phone"}); return; }
       const email = normEmail(x.email || user.email || "");
 
       // ربط بملف متطوع قديم لو موجود (بنفس الحساب أو الموبايل أو الإيميل)

@@ -396,7 +396,7 @@ function entryForm(){
   return '<div class="card" id="ef"><h2>✍️ سجّل في المسابقة</h2>'+
     '<label>👤 الاسم الكامل</label><input id="e_n" maxlength="80" value="'+esc(nm)+'">'+
     '<label>📍 المحافظة</label><select id="e_g"><option value="">اختار المحافظة</option>'+GOVS.map(function(g){return '<option>'+g+'</option>';}).join('')+'</select>'+
-    '<label>📱 الموبايل</label><input id="e_p" type="tel" dir="ltr" placeholder="01xxxxxxxxx" maxlength="20">'+
+    '<label>📱 الموبايل (إجباري)</label><input id="e_p" type="tel" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx" maxlength="16" required>'+
     '<p class="muted small" style="margin:2px 0 0">رقمك مش هيظهر لحد. الجمعيات هتتواصل معاك على إيميلك'+(USER&&USER.email?' (<span dir="ltr">'+esc(USER.email)+'</span>)':'')+'.</p>'+
     '<label>🤝 الجمعية اللي بتتطوع معاها (اختياري)</label><input id="e_o" maxlength="120" list="e_ol" placeholder="اكتب اسم الجمعية"><datalist id="e_ol"></datalist>'+
     '<label>💡 مجالات التطوع</label><div style="display:flex;flex-wrap:wrap;gap:6px">'+INTS.map(function(x){return '<label style="display:flex;gap:5px;align-items:center;margin:0;font-weight:600;border:1px solid var(--line);border-radius:20px;padding:4px 10px"><input type="checkbox" class="e_i" value="'+x[0]+'" style="width:auto">'+x[1]+'</label>';}).join('')+'</div>'+
@@ -407,6 +407,13 @@ function entryForm(){
     '<button class="btn" id="e_go">🏆 اشترك في المسابقة</button><div id="e_m"></div></div>';
 }
 var PHOTO='';
+// رقم موبايل مصري: 11 رقم ويبدأ بـ 010/011/012/015 (بيقبل أرقام عربي و+20)
+function egMobile(v){
+  var s=String(v||'').replace(/[٠-٩]/g,function(c){return String(c.charCodeAt(0)-0x0660)}).replace(/[۰-۹]/g,function(c){return String(c.charCodeAt(0)-0x06F0)}).replace(/\D/g,'');
+  if(s.indexOf('0020')===0) s=s.slice(4); else if(s.indexOf('20')===0&&s.length===12) s=s.slice(2);
+  if(s.length===10&&s[0]==='1') s='0'+s;
+  return /^01[0125]\d{8}$/.test(s)?s:'';
+}
 function bindEntryForm(){
   if(!$('ef')) return;
   $('e_o').onfocus=async function(){
@@ -434,7 +441,7 @@ function bindEntryForm(){
     var ints=Array.from(document.querySelectorAll('.e_i:checked')).map(function(x){return x.value;});
     if(name.length<2) return msg(m,'اكتب اسمك.','bad');
     if(!gov) return msg(m,'اختار المحافظة.','bad');
-    if(String(phone).replace(/\D/g,'').length<8) return msg(m,'اكتب رقم موبايل صحيح.','bad');
+    phone=egMobile(phone); if(!phone){ msg(m,'📱 رقم الموبايل إجباري، ولازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.','bad'); $('e_p').focus(); return; }
     if(!ints.length) return msg(m,'اختار مجال تطوع واحد على الأقل.','bad');
     if(!$('e_c').checked) return msg(m,'لازم توافق على إضافة ملفك لدليل المتطوعين عشان تشترك.','bad');
     this.disabled=true; msg(m,'⏳ بنسجلك…','info');

@@ -45,7 +45,7 @@
   function editVol(id){
     var c=S.vols.find(function(x){return x.id===id});if(!c)return;
     var inp='width:100%;box-sizing:border-box;padding:9px;border:1px solid #cdd8e4;border-radius:9px;font-family:Cairo,sans-serif;font-size:14px';
-    var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(10,25,50,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,sans-serif';
+    var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(10,25,50,.55);z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,sans-serif';
     d.innerHTML='<div style="background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 16px 22px;max-height:90vh;overflow:auto">'+
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="flex:1;color:#1a3a6e;font-size:15px">✏️ تعديل بيانات المتطوع</b><button data-x="1" style="border:0;background:none;font-size:18px">✕</button></div>'+
       '<label style="font-size:12.5px;font-weight:700">الاسم</label><input id="ev-n" maxlength="80" style="'+inp+'" value="'+esc(c.name||'')+'">'+
@@ -108,21 +108,11 @@
       (S.view==='vol'?'<span>👥 '+S.vols.length+' مشترك</span><span>🗳️ '+vt+' صوت</span>':'<span>📝 '+S.noms.length+' ترشيح</span><span>✅ '+S.cands.filter(function(c){return c.active!==false}).length+' في القايمة</span><span>🗳️ '+pt+' صوت</span>')+
       '<button id="tpa-re" style="margin-inline-start:auto;border:0;background:none;color:#0094cc;font-weight:800;font-family:Cairo,sans-serif">🔄 تحديث</button></div>';
   }
-  function render(){
-    var box=g('tpa-body');if(!box)return;
-    var h=head();
-    if(S.view==='vol'){
+  function volList(){
+      var h='';
       var sentMap=sent();
       var L=S.vols.filter(function(c){var q=S.q.trim();return !q||(c.name+' '+(c.gov||'')+' '+(c.org||'')+' '+(c.phone||'')).indexOf(q)>=0});
       L.sort(S.sort==='votes'?function(a,b){return (b.n||0)-(a.n||0)}:function(a,b){return ((b.createdAt&&b.createdAt.toMillis&&b.createdAt.toMillis())||0)-((a.createdAt&&a.createdAt.toMillis&&a.createdAt.toMillis())||0)});
-      h+='<div style="display:flex;gap:6px;margin-bottom:8px"><a href="'+FB+'vote.html?p='+VOL+'&admin" target="_blank" style="flex:1;text-align:center;padding:9px;border-radius:10px;background:#f6a609;color:#3b2600;font-weight:800;text-decoration:none;font-size:12.5px">⚙️ إعدادات المسابقة</a>'+
-        '<button data-copy="'+esc(GH+'volunteer.html')+'" style="flex:1;padding:9px;border-radius:10px;border:1px solid #1a3a6e;background:#fff;color:#1a3a6e;font-weight:800;font-family:Cairo,sans-serif;font-size:12.5px">🔗 لينك المسابقة</button></div>'+
-        shareRow(GH+'volunteer.html',VOL_TXT)+
-        '<details style="background:#f4f8fc;border:1px solid #dbe6f1;border-radius:10px;padding:8px 10px;margin-bottom:8px"><summary style="font-weight:800;color:#1a3a6e;font-size:12.5px;cursor:pointer">✏️ نص رسالة الواتساب</summary>'+
-        '<p style="font-size:11px;color:#5e7282;margin:6px 0">استخدم {الاسم} و{اللينك} و{الشهادة} وهيتبدلوا لكل متطوع.</p><textarea id="tpa-msg" style="width:100%;min-height:150px;font-family:Cairo,sans-serif;font-size:12.5px;border:1px solid #cdd8e4;border-radius:8px;padding:8px;box-sizing:border-box">'+esc(ls(MSG_KEY)||DEF_MSG)+'</textarea>'+
-        '<div style="display:flex;gap:6px"><button id="tpa-msave" style="flex:1;padding:8px;border:0;border-radius:8px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800">حفظ النص</button><button id="tpa-mdef" style="padding:8px;border:1px solid #1a3a6e;border-radius:8px;background:#fff;color:#1a3a6e;font-family:Cairo,sans-serif">الأصلي</button></div></details>'+
-        '<div style="display:flex;gap:6px;margin-bottom:8px"><input id="tpa-q" placeholder="🔎 اسم أو محافظة أو جمعية أو موبايل" value="'+esc(S.q)+'" style="flex:1;min-width:0;padding:9px;border:1px solid #cdd8e4;border-radius:10px;font-family:Cairo,sans-serif">'+
-        '<select id="tpa-sort" style="padding:9px;border:1px solid #cdd8e4;border-radius:10px;font-family:Cairo,sans-serif"><option value="votes"'+(S.sort==='votes'?' selected':'')+'>الأعلى أصوات</option><option value="new"'+(S.sort==='new'?' selected':'')+'>الأحدث</option></select></div>';
       if(!L.length)h+='<div style="text-align:center;color:#5e7282;padding:18px">مفيش مشتركين.</div>';
       h+=L.map(function(c,i){var wa=waNum(c.phone), was=sentMap[c.id];
         return '<div style="background:#fff;border:1px solid #e3eaf2;border-radius:12px;padding:10px;margin-bottom:8px'+(c.active===false?';opacity:.55':'')+'">'+
@@ -136,6 +126,21 @@
           '<button data-cp="'+esc(c.id)+'" style="flex:1;padding:8px;border:1px solid #1a3a6e;border-radius:9px;background:#fff;color:#1a3a6e;font-family:Cairo,sans-serif;font-weight:800;font-size:12px">📋 نسخ الرسالة</button>'+
           '<button data-ed="'+esc(c.id)+'" style="padding:8px 10px;border:1px solid #e3eaf2;border-radius:9px;background:#fff">✏️</button>'+
           '<a href="'+esc(cert(c.id))+'" target="_blank" style="padding:8px 10px;border:1px solid #e3eaf2;border-radius:9px;text-decoration:none">🎓</a></div></div>'}).join('');
+      return h;
+  }
+  function render(){
+    var box=g('tpa-body');if(!box)return;
+    var h=head();
+    if(S.view==='vol'){
+      h+='<div style="display:flex;gap:6px;margin-bottom:8px"><a href="'+FB+'vote.html?p='+VOL+'&admin" target="_blank" style="flex:1;text-align:center;padding:9px;border-radius:10px;background:#f6a609;color:#3b2600;font-weight:800;text-decoration:none;font-size:12.5px">⚙️ إعدادات المسابقة</a>'+
+        '<button data-copy="'+esc(GH+'volunteer.html')+'" style="flex:1;padding:9px;border-radius:10px;border:1px solid #1a3a6e;background:#fff;color:#1a3a6e;font-weight:800;font-family:Cairo,sans-serif;font-size:12.5px">🔗 لينك المسابقة</button></div>'+
+        shareRow(GH+'volunteer.html',VOL_TXT)+
+        '<details style="background:#f4f8fc;border:1px solid #dbe6f1;border-radius:10px;padding:8px 10px;margin-bottom:8px"><summary style="font-weight:800;color:#1a3a6e;font-size:12.5px;cursor:pointer">✏️ نص رسالة الواتساب</summary>'+
+        '<p style="font-size:11px;color:#5e7282;margin:6px 0">استخدم {الاسم} و{اللينك} و{الشهادة} وهيتبدلوا لكل متطوع.</p><textarea id="tpa-msg" style="width:100%;min-height:150px;font-family:Cairo,sans-serif;font-size:12.5px;border:1px solid #cdd8e4;border-radius:8px;padding:8px;box-sizing:border-box">'+esc(ls(MSG_KEY)||DEF_MSG)+'</textarea>'+
+        '<div style="display:flex;gap:6px"><button id="tpa-msave" style="flex:1;padding:8px;border:0;border-radius:8px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800">حفظ النص</button><button id="tpa-mdef" style="padding:8px;border:1px solid #1a3a6e;border-radius:8px;background:#fff;color:#1a3a6e;font-family:Cairo,sans-serif">الأصلي</button></div></details>'+
+        '<div style="display:flex;gap:6px;margin-bottom:8px"><input id="tpa-q" placeholder="🔎 اسم أو محافظة أو جمعية أو موبايل" value="'+esc(S.q)+'" style="flex:1;min-width:0;padding:9px;border:1px solid #cdd8e4;border-radius:10px;font-family:Cairo,sans-serif">'+
+        '<select id="tpa-sort" style="padding:9px;border:1px solid #cdd8e4;border-radius:10px;font-family:Cairo,sans-serif"><option value="votes"'+(S.sort==='votes'?' selected':'')+'>الأعلى أصوات</option><option value="new"'+(S.sort==='new'?' selected':'')+'>الأحدث</option></select></div>';
+      h+='<div id="tpa-vlist">'+volList()+'</div>';
     } else {
       var G={};S.noms.forEach(function(x){var k=norm(x.name);(G[k]=G[k]||{name:x.name,fields:{},items:[]}).items.push(x);G[k].fields[x.field]=1});
       var arr=Object.keys(G).map(function(k){return G[k]}).sort(function(a,b){return b.items.length-a.items.length});
@@ -156,19 +161,24 @@
   }
   function bind(){
     var box=g('tpa-body');
-    box.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){S.view=b.dataset.v;render()}});
     var re=g('tpa-re');if(re)re.onclick=load;
     var sp=g('tpa-start');if(sp)sp.onclick=startPerson;
-    var q=g('tpa-q');if(q)q.oninput=function(){S.q=q.value;var p=q.selectionStart;render();var n=g('tpa-q');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e){}}};
-    var so=g('tpa-sort');if(so)so.onchange=function(){S.sort=so.value;render()};
+    var q=g('tpa-q');if(q)q.oninput=function(){S.q=q.value;var l=g('tpa-vlist');if(l)l.innerHTML=volList()};
+    var so=g('tpa-sort');if(so)so.onchange=function(){S.sort=so.value;var l=g('tpa-vlist');if(l)l.innerHTML=volList()};
     var ms=g('tpa-msave');if(ms)ms.onclick=function(){ls(MSG_KEY,g('tpa-msg').value);T('✅ اتحفظ نص الرسالة')};
     var md=g('tpa-mdef');if(md)md.onclick=function(){ls(MSG_KEY,DEF_MSG);g('tpa-msg').value=DEF_MSG;T('رجع النص الأصلي')};
-    box.querySelectorAll('[data-wa]').forEach(function(b){b.onclick=function(){var c=S.vols.find(function(x){return x.id===b.dataset.wa});if(!c)return;
-      window.open('https://wa.me/'+waNum(c.phone)+'?text='+encodeURIComponent(msgFor(c)),'_blank');markSent(c.id);setTimeout(render,400)}});
-    box.querySelectorAll('[data-cp]').forEach(function(b){b.onclick=async function(){var c=S.vols.find(function(x){return x.id===b.dataset.cp});if(!c)return;
-      try{await navigator.clipboard.writeText(msgFor(c));T('📋 اتنسخت رسالة '+c.name)}catch(e){prompt('انسخ:',msgFor(c))}}});
-    box.querySelectorAll('[data-ed]').forEach(function(b){b.onclick=function(){editVol(b.dataset.ed)}});
-    box.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=async function(){try{await navigator.clipboard.writeText(b.dataset.copy);T('🔗 اتنسخ اللينك')}catch(e){prompt('انسخ:',b.dataset.copy)}}});
+    if(box.__tpa) return; box.__tpa=1;
+    // ضغطات القايمة متجمعة هنا، عشان تفضل شغالة بعد أي تحديث للقايمة
+    box.addEventListener('click',async function(e){
+      var t=e.target.closest('[data-v],[data-wa],[data-cp],[data-ed],[data-copy]');if(!t||!box.contains(t))return;
+      if(t.dataset.v){S.view=t.dataset.v;render();return}
+      if(t.dataset.ed){editVol(t.dataset.ed);return}
+      if(t.dataset.wa){var c=S.vols.find(function(x){return x.id===t.dataset.wa});if(!c)return;
+        window.open('https://wa.me/'+waNum(c.phone)+'?text='+encodeURIComponent(msgFor(c)),'_blank');markSent(c.id);setTimeout(function(){var l=g('tpa-vlist');if(l)l.innerHTML=volList()},400);return}
+      if(t.dataset.cp){var c2=S.vols.find(function(x){return x.id===t.dataset.cp});if(!c2)return;
+        try{await navigator.clipboard.writeText(msgFor(c2));T('📋 اتنسخت رسالة '+c2.name)}catch(err){prompt('انسخ:',msgFor(c2))}return}
+      if(t.dataset.copy){try{await navigator.clipboard.writeText(t.dataset.copy);T('🔗 اتنسخ اللينك')}catch(err){prompt('انسخ:',t.dataset.copy)}}
+    });
   }
 
   // ---------- ربط التبويب في لوحة الأدمن (نفس طريقة تبويب حسابات المنصة) ----------

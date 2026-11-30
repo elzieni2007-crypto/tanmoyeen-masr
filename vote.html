@@ -217,11 +217,15 @@ function renderNominate(){
   if(!USER) return h+loginBox('سجّل دخول عشان ترشح');
   if(!verified()) return h+verifyBox();
   if(MYNOMS.length){
-    h+='<div class="card"><h2>ترشيحاتك</h2>'+MYNOMS.map(function(n){return '<div class="cand" style="cursor:default"><div><div class="nm">'+esc(n.name)+'</div><div class="fd">'+esc(n.field)+'</div></div><button class="btn alt" style="width:auto;margin:0 auto 0 0;padding:6px 12px;font-size:12px" data-del="'+n.k+'">حذف</button></div>';}).join('')+'</div>';
+    h+='<div class="card"><h2>ترشيحاتك</h2>'+MYNOMS.map(function(n){return '<div class="cand" style="cursor:default"><div><div class="nm">'+esc(n.name)+'</div><div class="fd">'+esc([n.field,nomMeta(n)].filter(Boolean).join(' • '))+'</div></div><button class="btn alt" style="width:auto;margin:0 auto 0 0;padding:6px 12px;font-size:12px" data-del="'+n.k+'">حذف</button></div>';}).join('')+'</div>';
+    h+=joinCard('<div style="border-top:1px dashed var(--line);margin-top:12px;padding-top:10px"><b>🏆 إنت متطوع؟</b><p class="muted small" style="margin:2px 0 0">اشترك في مسابقة أفضل متطوع 2026 وخد شهادة مشاركة باسمك.</p><a class="btn" style="display:block;text-align:center;text-decoration:none;background:var(--gold);color:#3b2600" href="'+GH+'volunteer.html">✍️ سجّل في مسابقة المتطوعين</a></div>','💙 شكرا على ترشيحك!');
   }
   if(MYNOMS.length<3){
     h+='<div class="card"><label>👤 اسم الشخصية</label><input id="nn" maxlength="80" placeholder="الاسم بالكامل">'+
       '<label>💼 المجال</label><input id="nf" maxlength="80" placeholder="مثلا: تمكين المرأة، التعليم، التنمية الريفية">'+
+      '<label>🧑‍💼 الوظيفة (اختياري)</label><input id="nj" maxlength="100" placeholder="مثلا: مدير مشروعات، مؤسس مبادرة">'+
+      '<label>🏢 الجهة (اختياري)</label><input id="no" maxlength="150" placeholder="الجمعية أو المؤسسة اللي بيشتغل فيها">'+
+      '<label>📍 المحافظة (اختياري)</label><select id="ng"><option value="">اختار المحافظة</option>'+GOVS.map(function(g){return '<option>'+g+'</option>';}).join('')+'</select>'+
       '<label>🌟 الأثر من وجهة نظرك</label><textarea id="ni" maxlength="600" placeholder="ليه شايف الشخص ده مؤثر؟ إيه اللي عمله وفرق معاك أو مع الناس؟"></textarea>'+
       '<button class="btn" id="nbtn">رشّح</button><div id="nmsg"></div></div>';
   } else h+='<div class="msg ok">✅ رشحت 3 شخصيات، ودي أقصى عدد. شكرا!</div>';
@@ -290,6 +294,13 @@ async function castVote(){
     if(b) b.disabled=false; msg(m,'❌ ماقدرناش نسجل الصوت. ممكن التصويت يكون قفل، أو اتسجل لك صوت قبل كده. جرب تعمل تحديث للصفحة.','bad');
   }
 }
+function nomDoc(name,field,imp){
+  var d={poll:P,uid:USER.uid,name:name,field:field,impact:imp,createdAt:FV.serverTimestamp()};
+  var j=($('nj')||{}).value, o=($('no')||{}).value, g=($('ng')||{}).value;
+  if(j&&j.trim()) d.job=j.trim().slice(0,100); if(o&&o.trim()) d.org=o.trim().slice(0,150); if(g) d.gov=g;
+  return d;
+}
+function nomMeta(x){ return [x.job,x.org,x.gov].filter(Boolean).join(' • '); }
 async function nominate(){
   var m=$('nmsg'), name=$('nn').value.trim().replace(/\s+/g,' '), field=$('nf').value.trim(), imp=$('ni').value.trim();
   if(name.length<2||field.length<2) return msg(m,'اكتب الاسم والمجال.','bad');
@@ -299,7 +310,7 @@ async function nominate(){
   if(MYNOMS.some(function(n){return norm(n.name)===norm(name);})) return msg(m,'إنت رشحت الشخصية دي قبل كده.','bad');
   $('nbtn').disabled=true;
   try{
-    await db.collection('poll_nominations').doc(P+'_'+USER.uid+'_'+k).set({poll:P,uid:USER.uid,name:name,field:field,impact:imp,createdAt:FV.serverTimestamp()});
+    await db.collection('poll_nominations').doc(P+'_'+USER.uid+'_'+k).set(nomDoc(name,field,imp));
     await loadMine(); render(); msg($('nmsg')||document.createElement('div'),'','');
     var t=document.createElement('div'); t.className='msg ok'; t.textContent='✅ اتسجل ترشيحك. شكرا!'; $('main').prepend(t);
   }catch(e){ $('nbtn').disabled=false; msg(m,'❌ ماقدرناش نسجل الترشيح. ممكن الترشيح يكون قفل.','bad'); }
@@ -492,6 +503,7 @@ function renderEntries(){
     h+='<div class="card" style="text-align:center;border:2px solid var(--cyan)">'+avatar(MYENTRY,80).replace('flex:none','flex:none;margin:0 auto')+'<h2 style="margin-top:8px">إنت مشترك في المسابقة 🎉</h2><p style="font-size:20px;font-weight:900;color:var(--navy);margin:4px 0">'+(COUNTS[MYENTRY.id]||0).toLocaleString('ar-EG')+' صوت</p>'+
       '<p class="muted small">ابعت لينكك لكل اللي يعرفك. كل حساب يقدر يصوتلك مرة واحدة.</p>'+shareBtns(MYENTRY.id,'🏆 أنا مشترك في مسابقة '+(CFG.title||'أفضل متطوع')+' على تنمويين مصر، صوتلي من هنا 👇')+
       '<a class="btn" style="display:block;text-decoration:none;background:var(--gold);color:#3b2600" href="'+certLink(MYENTRY.id)+'">🎓 شهادة المشاركة بتاعتك</a></div>';
+    if(!MYVOTE) h+=joinCard('','💙 أهلا بيك في مجتمع تنمويين مصر!');
   } else if(ro){
     if(MYREQ===true) h+='<div class="card" style="text-align:center"><h2>⏳ بنجهز ملفك…</h2><p class="muted">ثواني وهيظهرلك لينكك الخاص وشهادتك.</p></div>';
     else if(MYREQ==='slow') h+='<div class="card"><div class="msg info">طلبك وصل. لو اللينك ماظهرش خلال دقايق، اعمل تحديث للصفحة.</div></div>';
@@ -542,9 +554,9 @@ async function renderEntriesAdmin(ab){
 var JOIN={fb:'https://www.facebook.com/share/g/19yhbqLJUU/',wa:'https://chat.whatsapp.com/JfQsPFpTH66F587WHPkcXh',
   play:'https://play.google.com/store/apps/details?id=co.median.android.xlpkzqd&referrer=utm_source%3Dvote2026%26utm_medium%3Dafter_vote',
   web:'https://elzieni2007-crypto.github.io/tanmoyeen-masr/?ref=vote2026'};
-function joinCard(volCta){
+function joinCard(volCta,title){
   var android=/Android/i.test(navigator.userAgent||''), a='display:block;text-align:center;text-decoration:none;margin:8px 0 0;';
-  return '<div class="card" style="border:2px solid var(--cyan)"><h2 style="margin-bottom:4px">💙 شكرا إنك دعمت '+(ENTRIES()?'متطوع':'التنمويين')+'!</h2>'+
+  return '<div class="card" style="border:2px solid var(--cyan)"><h2 style="margin-bottom:4px">'+(title||('💙 شكرا إنك دعمت '+(ENTRIES()?'متطوع':'التنمويين')+'!'))+'</h2>'+
     '<p class="muted" style="margin:0 0 6px">تنمويين مصر مجتمع لكل اللي بيشتغل أو بيتطوع في التنمية في مصر:</p>'+
     '<div style="font-size:14px;line-height:2">💼 وظائف ومناقصات القطاع أول بأول<br>🤝 فرص تطوع في محافظتك<br>🎓 تدريبات مجانية بشهادة</div>'+
     '<a class="btn" style="'+a+'background:#1877f2" href="'+JOIN.fb+'" target="_blank" rel="noopener">👥 انضم لجروب الفيسبوك</a>'+
@@ -590,7 +602,7 @@ async function renderAdmin(){
       var arr=Object.keys(G).map(function(k){return G[k];}).sort(function(a,b){return b.items.length-a.items.length;});
       var inList={}; CANDS.forEach(function(c){ inList[norm(c.name)]=1; });
       ab.innerHTML='<p class="muted small">'+s.size+' ترشيح لـ '+arr.length+' شخصية. الأسماء المتشابهة اتجمعت مع بعض، راجعها بعينك.</p><table><tr><th>الشخصية</th><th>عدد</th><th></th></tr>'+
-        arr.map(function(g,i){return '<tr><td><b>'+esc(g.name)+'</b><div class="muted small">'+esc(Object.keys(g.fields).join(' / '))+'</div><details class="small"><summary>الأسباب</summary>'+g.items.map(function(x){return '<div style="border-top:1px dashed var(--line);padding:4px 0">'+esc(x.impact)+'</div>';}).join('')+'</details></td><td><b>'+g.items.length+'</b></td><td>'+(inList[norm(g.name)]?'<span class="small" style="color:var(--ok)">✅ في القايمة</span>':'<button class="btn alt" style="padding:5px 8px;font-size:12px;margin:0" data-add="'+i+'">➕ للقايمة</button>')+'</td></tr>';}).join('')+'</table>'+
+        arr.map(function(g,i){return '<tr><td><b>'+esc(g.name)+'</b><div class="muted small">'+esc(Object.keys(g.fields).join(' / '))+'</div><details class="small"><summary>الأسباب</summary>'+g.items.map(function(x){return '<div style="border-top:1px dashed var(--line);padding:4px 0">'+(nomMeta(x)?'<b>'+esc(nomMeta(x))+'</b><br>':'')+esc(x.impact)+'</div>';}).join('')+'</details></td><td><b>'+g.items.length+'</b></td><td>'+(inList[norm(g.name)]?'<span class="small" style="color:var(--ok)">✅ في القايمة</span>':'<button class="btn alt" style="padding:5px 8px;font-size:12px;margin:0" data-add="'+i+'">➕ للقايمة</button>')+'</td></tr>';}).join('')+'</table>'+
         '<button class="btn alt" id="nexp">⬇️ تنزيل الترشيحات (CSV)</button>';
       ab.querySelectorAll('[data-add]').forEach(function(b){ b.onclick=function(){ var g=arr[+b.getAttribute('data-add')]; ATAB='cands'; renderAdmin().then(function(){ $('an').value=g.name; $('af').value=Object.keys(g.fields)[0]||''; $('an').focus(); }); }; });
       $('nexp').onclick=function(){ dl('nominations-'+P+'.csv',[['الاسم','المجال','الأثر','التاريخ']].concat(s.docs.map(function(d){var x=d.data();return [x.name,x.field,x.impact,x.createdAt&&x.createdAt.toDate?x.createdAt.toDate().toISOString():''];}))); };

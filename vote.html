@@ -52,6 +52,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px
 .small{font-size:12px}
 .row2{display:flex;gap:8px}.row2>*{flex:1;min-width:0}
 input,select,textarea{max-width:100%;min-width:0}
+input[type=checkbox],input[type=radio]{flex:none!important;width:20px!important;height:20px!important;min-width:20px;padding:0!important;margin:0;accent-color:#1a3a6b;cursor:pointer}
 input[type=datetime-local]{-webkit-appearance:none;appearance:none;min-height:44px;font-size:14px}
 html,body{overflow-x:hidden}
 @media (max-width:520px){.row2{flex-direction:column;gap:0}}
@@ -403,7 +404,7 @@ function entryForm(){
     '<label>🛠️ مهاراتك (اختياري)</label><input id="e_s" maxlength="300" placeholder="مثلا: تصوير، تدريس، إسعافات أولية">'+
     '<label>📸 صورتك (اختياري)</label><div style="display:flex;gap:10px;align-items:center"><span id="e_prev">'+avatar({name:nm||'؟'},56)+'</span><input id="e_f" type="file" accept="image/*" style="flex:1"></div>'+
     '<p class="muted small" style="margin:2px 0 0">صورتك هتظهر في صفحة التصويت وعلى شهادتك. ارفع صورة ليك إنت بس.</p>'+
-    '<label style="display:flex;gap:8px;align-items:flex-start;font-weight:600;margin-top:14px"><input id="e_c" type="checkbox" style="width:auto;margin-top:6px"><span>موافق إن ملفي يتضاف لدليل المتطوعين في تطبيق تنمويين مصر ويفضل فيه، عشان الجمعيات توصلي. اسمي ومحافظتي وجمعيتي وصورتي هيظهروا في صفحة التصويت، وإيميلي هيظهر في دليل المتطوعين عشان الجمعيات تتواصل معايا، وموبايلي مش هيظهر لحد. أقدر أعدّل ملفي أو أمسحه في أي وقت.</span></label>'+
+    '<label style="display:flex;gap:10px;align-items:flex-start;font-weight:600;margin-top:14px;background:#f4f8fc;border:1.5px solid #cdd8e4;border-radius:12px;padding:10px;cursor:pointer"><input id="e_c" type="checkbox" style="margin-top:4px"><span>موافق إن ملفي يتضاف لدليل المتطوعين في تطبيق تنمويين مصر ويفضل فيه، عشان الجمعيات توصلي. اسمي ومحافظتي وجمعيتي وصورتي هيظهروا في صفحة التصويت، وإيميلي هيظهر في دليل المتطوعين عشان الجمعيات تتواصل معايا، وموبايلي مش هيظهر لحد. أقدر أعدّل ملفي أو أمسحه في أي وقت.</span></label>'+
     '<button class="btn" id="e_go">🏆 اشترك في المسابقة</button><div id="e_m"></div></div>';
 }
 var PHOTO='';
@@ -443,7 +444,7 @@ function bindEntryForm(){
     if(!gov) return msg(m,'اختار المحافظة.','bad');
     phone=egMobile(phone); if(!phone){ msg(m,'📱 رقم الموبايل إجباري، ولازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.','bad'); $('e_p').focus(); return; }
     if(!ints.length) return msg(m,'اختار مجال تطوع واحد على الأقل.','bad');
-    if(!$('e_c').checked) return msg(m,'لازم توافق على إضافة ملفك لدليل المتطوعين عشان تشترك.','bad');
+    if(!$('e_c').checked){ msg(m,'☑️ علّم على مربع الموافقة اللي فوق الزرار عشان تشترك.','bad'); var lb=$('e_c').closest('label'); if(lb){ lb.style.borderColor='#b42318'; lb.scrollIntoView({behavior:'smooth',block:'center'}); } return; }
     this.disabled=true; msg(m,'⏳ بنسجلك…','info');
     try{
       var d={name:name,gov:gov,phone:phone,email:USER.email||'',org:$('e_o').value.trim(),interests:ints,skills:$('e_s').value.trim(),

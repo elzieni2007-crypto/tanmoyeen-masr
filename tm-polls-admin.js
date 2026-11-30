@@ -37,6 +37,45 @@
       nomOpen:firebase.firestore.Timestamp.now(),nomClose:cairo(2026,12,12,23,59),voteOpen:cairo(2026,12,15,0,0),voteClose:cairo(2026,12,31,23,59)});
       T('✅ الاستفتاء بدأ، والترشيح مفتوح');load()}catch(e){T('❌ '+e.message)}
   }
+  var GOVS=['القاهرة','الإسكندرية','الجيزة','القليوبية','الشرقية','الدقهلية','البحيرة','الغربية','المنوفية','كفر الشيخ','دمياط','بورسعيد','الإسماعيلية','السويس','شمال سيناء','جنوب سيناء','الفيوم','بني سويف','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','الوادي الجديد','مطروح'];
+  function egMobile(v){var s=String(v||'').replace(/[٠-٩]/g,function(c){return String(c.charCodeAt(0)-0x0660)}).replace(/\D/g,'');
+    if(s.indexOf('0020')===0)s=s.slice(4);else if(s.indexOf('20')===0&&s.length===12)s=s.slice(2);if(s.length===10&&s[0]==='1')s='0'+s;return /^01[0125]\d{8}$/.test(s)?s:''}
+  function pnorm(s){return String(s||'').replace(/^(د|أ|ا|م|ا\.د|أ\.د)\s*[./]\s*/,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْـ]/g,'').replace(/\s+/g,' ').trim().toLowerCase()}
+  // تعديل بيانات متطوع: بيتطبق على صفحة المسابقة ودليل المتطوعين مع بعض
+  function editVol(id){
+    var c=S.vols.find(function(x){return x.id===id});if(!c)return;
+    var inp='width:100%;box-sizing:border-box;padding:9px;border:1px solid #cdd8e4;border-radius:9px;font-family:Cairo,sans-serif;font-size:14px';
+    var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(10,25,50,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,sans-serif';
+    d.innerHTML='<div style="background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 16px 22px;max-height:90vh;overflow:auto">'+
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="flex:1;color:#1a3a6e;font-size:15px">✏️ تعديل بيانات المتطوع</b><button data-x="1" style="border:0;background:none;font-size:18px">✕</button></div>'+
+      '<label style="font-size:12.5px;font-weight:700">الاسم</label><input id="ev-n" maxlength="80" style="'+inp+'" value="'+esc(c.name||'')+'">'+
+      '<label style="font-size:12.5px;font-weight:700;display:block;margin-top:8px">المحافظة</label><select id="ev-g" style="'+inp+'">'+GOVS.map(function(gv){return '<option'+(gv===c.gov?' selected':'')+'>'+gv+'</option>'}).join('')+(c.gov&&GOVS.indexOf(c.gov)<0?'<option selected>'+esc(c.gov)+'</option>':'')+'</select>'+
+      '<label style="font-size:12.5px;font-weight:700;display:block;margin-top:8px">الجمعية (اختياري)</label><input id="ev-o" maxlength="120" style="'+inp+'" value="'+esc(c.org||'')+'">'+
+      '<label style="font-size:12.5px;font-weight:700;display:block;margin-top:8px">الموبايل</label><input id="ev-p" type="tel" dir="ltr" maxlength="16" style="'+inp+'" value="'+esc(c.phone||'')+'">'+
+      '<div id="ev-m" style="font-size:12.5px;margin-top:8px"></div>'+
+      '<button id="ev-s" style="width:100%;margin-top:10px;padding:11px;border:0;border-radius:10px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:14px">💾 حفظ التعديل</button>'+
+      '<p style="font-size:11px;color:#5e7282;margin:8px 0 0">الأصوات مش بتتأثر بالتعديل.</p></div>';
+    document.body.appendChild(d);
+    d.onclick=function(e){if(e.target===d||e.target.closest('[data-x]'))d.remove()};
+    d.querySelector('#ev-s').onclick=async function(){
+      var m=d.querySelector('#ev-m'),name=d.querySelector('#ev-n').value.trim().replace(/\s+/g,' '),gov=d.querySelector('#ev-g').value,org=d.querySelector('#ev-o').value.trim(),praw=d.querySelector('#ev-p').value.trim();
+      if(name.length<2){m.innerHTML='<span style="color:#b42318">اكتب الاسم.</span>';return}
+      var phone=praw?egMobile(praw):'';
+      if(praw&&!phone){m.innerHTML='<span style="color:#b42318">الموبايل لازم 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.</span>';return}
+      this.disabled=true;m.textContent='⏳ بنحفظ…';
+      try{
+        var db=D(),b=db.batch();
+        b.update(db.collection('poll_candidates').doc(c.id),{name:name,gov:gov,field:gov,org:org,pn:VOL+'|'+pnorm(name)});
+        if(c.vid){
+          b.update(db.collection('volunteers').doc(c.vid),{name:name,gov:gov,org:org});
+          if(phone&&phone!==c.phone)b.set(db.collection('contacts_priv').doc('volunteers').collection('docs').doc(c.vid),{phone:phone,phoneNorm:phone},{merge:true});
+        }
+        await b.commit();
+        c.name=name;c.gov=gov;c.field=gov;c.org=org;if(phone)c.phone=phone;
+        d.remove();T('✅ اتعدلت بيانات '+name);render();
+      }catch(e){this.disabled=false;m.innerHTML='<span style="color:#b42318">❌ '+esc(e.message)+'</span>'}
+    };
+  }
   function avatar(c){if(c.photo&&/^data:image\/jpeg;base64,/.test(c.photo))return '<img src="'+c.photo+'" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none">';
     return '<span style="width:44px;height:44px;border-radius:50%;background:#e6f2fb;color:#1a3a6e;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none">'+esc(String(c.name||'؟').trim().charAt(0))+'</span>'}
   function fmt(t){try{return t.toDate().toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
@@ -95,6 +134,7 @@
           '<div style="display:flex;gap:6px;margin-top:8px">'+
           (wa?'<button data-wa="'+esc(c.id)+'" style="flex:1.4;padding:8px;border:0;border-radius:9px;background:'+(was?'#7fc8a0':'#00a35a')+';color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:12.5px">'+(was?'✓ اتبعت، ابعت تاني':'💬 ابعتله لينكه واتساب')+'</button>':'<span style="flex:1.4;font-size:11.5px;color:#b42318;align-self:center">مفيش موبايل</span>')+
           '<button data-cp="'+esc(c.id)+'" style="flex:1;padding:8px;border:1px solid #1a3a6e;border-radius:9px;background:#fff;color:#1a3a6e;font-family:Cairo,sans-serif;font-weight:800;font-size:12px">📋 نسخ الرسالة</button>'+
+          '<button data-ed="'+esc(c.id)+'" style="padding:8px 10px;border:1px solid #e3eaf2;border-radius:9px;background:#fff">✏️</button>'+
           '<a href="'+esc(cert(c.id))+'" target="_blank" style="padding:8px 10px;border:1px solid #e3eaf2;border-radius:9px;text-decoration:none">🎓</a></div></div>'}).join('');
     } else {
       var G={};S.noms.forEach(function(x){var k=norm(x.name);(G[k]=G[k]||{name:x.name,fields:{},items:[]}).items.push(x);G[k].fields[x.field]=1});
@@ -127,6 +167,7 @@
       window.open('https://wa.me/'+waNum(c.phone)+'?text='+encodeURIComponent(msgFor(c)),'_blank');markSent(c.id);setTimeout(render,400)}});
     box.querySelectorAll('[data-cp]').forEach(function(b){b.onclick=async function(){var c=S.vols.find(function(x){return x.id===b.dataset.cp});if(!c)return;
       try{await navigator.clipboard.writeText(msgFor(c));T('📋 اتنسخت رسالة '+c.name)}catch(e){prompt('انسخ:',msgFor(c))}}});
+    box.querySelectorAll('[data-ed]').forEach(function(b){b.onclick=function(){editVol(b.dataset.ed)}});
     box.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=async function(){try{await navigator.clipboard.writeText(b.dataset.copy);T('🔗 اتنسخ اللينك')}catch(e){prompt('انسخ:',b.dataset.copy)}}});
   }
 

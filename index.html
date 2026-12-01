@@ -3240,6 +3240,11 @@ function updateAllCounts(){
   var orgsCount  = (ORGS||[]).length;
   var volsCount  = (VOLUNTEERS_DATA&&VOLUNTEERS_DATA.length>0) ?
                     VOLUNTEERS_DATA.length : (VOLUNTEERS_PRELOAD||[]).length;
+  // العدد الحقيقي من Firestore (count) أولى من طول القوايم المحملة على الجهاز، لأنها ممكن تكون ناقصة أو من كاش قديم
+  if(window._fb_consultants>uniqueCons.length) uniqueCons={length:window._fb_consultants};
+  if(window._fb_suppliers>uniqueSups.length) uniqueSups={length:window._fb_suppliers};
+  if(window._fb_volunteers>volsCount) volsCount=window._fb_volunteers;
+  if(window._fb_organizations>orgsCount) orgsCount=window._fb_organizations;
 
   // Hero stats
   var e;
@@ -3393,6 +3398,7 @@ function renderDash(){
     var e4=document.getElementById('sup-cnt'); if(e4) e4.textContent=uniqueSups.length+' مورد';
   }
   var volsTotal=(typeof VOLUNTEERS_DATA!=='undefined'&&VOLUNTEERS_DATA.length>0)?VOLUNTEERS_DATA.length:(VOLUNTEERS_PRELOAD||[]).length;
+  if(window._fb_volunteers>volsTotal) volsTotal=window._fb_volunteers;
   var e5=document.getElementById('dash-vols-n'); if(e5) e5.textContent=volsTotal;
   var e6=document.getElementById('vol-dash-count'); if(e6) e6.textContent=volsTotal+' متطوع';
 }
@@ -4817,7 +4823,7 @@ function loadVolunteers(){
   var badge = document.getElementById('vol-count-badge');
   if(badge) badge.textContent = merged.length + ' متطوع';
   var dashCount = document.getElementById('vol-dash-count');
-  if(dashCount) dashCount.textContent = merged.length + ' متطوع';
+  if(dashCount) dashCount.textContent = Math.max(merged.length, window._fb_volunteers||0) + ' متطوع';
   updateAllCounts();
 }
 

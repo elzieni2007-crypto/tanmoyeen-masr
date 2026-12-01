@@ -8,7 +8,9 @@
   var GH='https://elzieni2007-crypto.github.io/tanmoyeen-masr/';
   var FB='https://tanmoyeen-masr26.firebaseapp.com/';
   var MSG_KEY='tm_poll_wa_msg', SENT_KEY='tm_poll_wa_sent';
-  var DEF_MSG='أهلا {الاسم} 👋\nمبروك اشتراكك في مسابقة أفضل متطوع 2026 من تنمويين مصر 🏆\n\n🔗 ده لينكك الخاص، ابعته لأهلك وأصحابك وزمايلك يصوتولك:\n{اللينك}\n\n🎓 وشهادة المشاركة بتاعتك:\n{الشهادة}\n\nبالتوفيق 💙\nفريق تنمويين مصر';
+  var OLD_MSG='أهلا {الاسم} 👋\nمبروك اشتراكك في مسابقة أفضل متطوع 2026 من تنمويين مصر 🏆\n\n🔗 ده لينكك الخاص، ابعته لأهلك وأصحابك وزمايلك يصوتولك:\n{اللينك}\n\n🎓 وشهادة المشاركة بتاعتك:\n{الشهادة}\n\nبالتوفيق 💙\nفريق تنمويين مصر';
+  var DEF_MSG='أهلا {الاسم} 👋\nمبروك اشتراكك في مسابقة أفضل متطوع 2026 من تنمويين مصر 🏆\n\n🔗 ده لينكك الخاص، ابعته لأهلك وأصحابك وزمايلك يصوتولك:\n{اللينك}\n\n🎓 وشهادة المشاركة بتاعتك:\n{الشهادة}\n\n💙 تنمويين مصر مجتمع لكل اللي بيشتغل أو بيتطوع في التنمية في مصر، وتقدر تستفيد منه بـ:\n• ملفك كمتطوع بيفضل على التطبيق، والجهات اللي بتدور على متطوعين تقدر توصلك\n• فرص تطوع في محافظتك\n• وظائف ومناقصات القطاع أول بأول\n• تدريبات مجانية بشهادة\n\n📲 حمّل التطبيق:\nhttps://play.google.com/store/apps/details?id=co.median.android.xlpkzqd&referrer=utm_source%3Dvote2026%26utm_medium%3Dwa_admin\n\n👥 جروب الفيسبوك:\nhttps://www.facebook.com/share/g/19yhbqLJUU/\n\n💬 جروب الواتساب:\nhttps://chat.whatsapp.com/JfQsPFpTH66F587WHPkcXh\n\nبالتوفيق 💙\nفريق تنمويين مصر';
+  function curMsg(){var m=ls(MSG_KEY);return (!m||m===OLD_MSG)?DEF_MSG:m}
   var g=function(id){return document.getElementById(id)};
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
   var T=function(m){try{toast(m)}catch(e){alert(m)}};
@@ -22,7 +24,7 @@
   function norm(s){return String(s||'').replace(/^(د|أ|ا|م|ا\.د|أ\.د)\s*[./]\s*/,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْـ]/g,'').replace(/\s+/g,'').toLowerCase()}
   function link(id){return GH+'volunteer.html?c='+encodeURIComponent(id)}
   function cert(id){return FB+'vcert.html?p='+VOL+'&id='+encodeURIComponent(id)}
-  function msgFor(c){var m=ls(MSG_KEY)||DEF_MSG;return m.split('{الاسم}').join(String(c.name||'').split(' ')[0]).split('{اللينك}').join(link(c.id)).split('{الشهادة}').join(cert(c.id))}
+  function msgFor(c){var m=curMsg();return m.split('{الاسم}').join(String(c.name||'').split(' ')[0]).split('{اللينك}').join(link(c.id)).split('{الشهادة}').join(cert(c.id))}
   function shareRow(u,t){
     return '<div style="display:flex;gap:6px;margin-bottom:10px"><a href="https://wa.me/?text='+encodeURIComponent(t+'\n'+u)+'" target="_blank" style="flex:1;text-align:center;padding:9px;border-radius:10px;background:#00a35a;color:#fff;font-weight:800;text-decoration:none;font-size:12.5px">💬 شير واتساب</a>'+
       '<a href="https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u)+'" target="_blank" style="flex:1;text-align:center;padding:9px;border-radius:10px;background:#1877f2;color:#fff;font-weight:800;text-decoration:none;font-size:12.5px">📘 فيسبوك</a>'+
@@ -136,7 +138,7 @@
         '<button data-copy="'+esc(GH+'volunteer.html')+'" style="flex:1;padding:9px;border-radius:10px;border:1px solid #1a3a6e;background:#fff;color:#1a3a6e;font-weight:800;font-family:Cairo,sans-serif;font-size:12.5px">🔗 لينك المسابقة</button></div>'+
         shareRow(GH+'volunteer.html',VOL_TXT)+
         '<details style="background:#f4f8fc;border:1px solid #dbe6f1;border-radius:10px;padding:8px 10px;margin-bottom:8px"><summary style="font-weight:800;color:#1a3a6e;font-size:12.5px;cursor:pointer">✏️ نص رسالة الواتساب</summary>'+
-        '<p style="font-size:11px;color:#5e7282;margin:6px 0">استخدم {الاسم} و{اللينك} و{الشهادة} وهيتبدلوا لكل متطوع.</p><textarea id="tpa-msg" style="width:100%;min-height:150px;font-family:Cairo,sans-serif;font-size:12.5px;border:1px solid #cdd8e4;border-radius:8px;padding:8px;box-sizing:border-box">'+esc(ls(MSG_KEY)||DEF_MSG)+'</textarea>'+
+        '<p style="font-size:11px;color:#5e7282;margin:6px 0">استخدم {الاسم} و{اللينك} و{الشهادة} وهيتبدلوا لكل متطوع.</p><textarea id="tpa-msg" style="width:100%;min-height:150px;font-family:Cairo,sans-serif;font-size:12.5px;border:1px solid #cdd8e4;border-radius:8px;padding:8px;box-sizing:border-box">'+esc(curMsg())+'</textarea>'+
         '<div style="display:flex;gap:6px"><button id="tpa-msave" style="flex:1;padding:8px;border:0;border-radius:8px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800">حفظ النص</button><button id="tpa-mdef" style="padding:8px;border:1px solid #1a3a6e;border-radius:8px;background:#fff;color:#1a3a6e;font-family:Cairo,sans-serif">الأصلي</button></div></details>'+
         '<div style="display:flex;gap:6px;margin-bottom:8px"><input id="tpa-q" placeholder="🔎 اسم أو محافظة أو جمعية أو موبايل" value="'+esc(S.q)+'" style="flex:1;min-width:0;padding:9px;border:1px solid #cdd8e4;border-radius:10px;font-family:Cairo,sans-serif">'+
         '<select id="tpa-sort" style="padding:9px;border:1px solid #cdd8e4;border-radius:10px;font-family:Cairo,sans-serif"><option value="votes"'+(S.sort==='votes'?' selected':'')+'>الأعلى أصوات</option><option value="new"'+(S.sort==='new'?' selected':'')+'>الأحدث</option></select></div>';

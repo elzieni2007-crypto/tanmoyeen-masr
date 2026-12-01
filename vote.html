@@ -558,7 +558,7 @@ function joinCard(volCta,title){
   var android=/Android/i.test(navigator.userAgent||''), a='display:block;text-align:center;text-decoration:none;margin:8px 0 0;';
   return '<div class="card" style="border:2px solid var(--cyan)"><h2 style="margin-bottom:4px">'+(title||('💙 شكرا إنك دعمت '+(ENTRIES()?'متطوع':'التنمويين')+'!'))+'</h2>'+
     '<p class="muted" style="margin:0 0 6px">تنمويين مصر مجتمع لكل اللي بيشتغل أو بيتطوع في التنمية في مصر:</p>'+
-    '<div style="font-size:14px;line-height:2">💼 وظائف ومناقصات القطاع أول بأول<br>🤝 فرص تطوع في محافظتك<br>🎓 تدريبات مجانية بشهادة</div>'+
+    '<div style="font-size:14px;line-height:2">'+(ENTRIES()?'🙋 ملفك كمتطوع بيفضل على التطبيق، والجهات تقدر توصلك<br>':'')+'💼 وظائف ومناقصات القطاع أول بأول<br>🤝 فرص تطوع في محافظتك<br>🎓 تدريبات مجانية بشهادة</div>'+
     '<a class="btn" style="'+a+'background:#1877f2" href="'+JOIN.fb+'" target="_blank" rel="noopener">👥 انضم لجروب الفيسبوك</a>'+
     '<a class="btn" style="'+a+'background:var(--navy)" href="'+(android?JOIN.play:JOIN.web)+'" target="_blank" rel="noopener">📲 '+(android?'حمّل التطبيق':'افتح تطبيق تنمويين مصر')+'</a>'+
     '<a class="btn" style="'+a+'background:#00a35a" href="'+JOIN.wa+'" target="_blank" rel="noopener">💬 انضم لجروب الواتساب</a>'+

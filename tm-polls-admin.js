@@ -15,7 +15,9 @@
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
   var T=function(m){try{toast(m)}catch(e){alert(m)}};
   var D=function(){return firebase.firestore()};
-  var S={vols:[],noms:[],cands:[],view:'vol',sort:'votes',q:'',loaded:false};
+  var S={vols:[],noms:[],cands:[],emails:{},view:'vol',sort:'votes',q:'',loaded:false};
+  function PA(data){return firebase.app().functions('europe-west1').httpsCallable('pollAdmin')(data).then(function(r){return r.data})}
+  function fnErr(e){var c=String(e&&e.code||''),m=String(e&&e.message||e);return /not-found|internal|unavailable/i.test(c)&&!/مش موجود/.test(m)?'محتاجة deploy للـ function pollAdmin الأول':m}
   function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
   function sent(){try{return JSON.parse(ls(SENT_KEY)||'{}')}catch(e){return {}}}
   function markSent(id){var s=sent();s[id]=Date.now();ls(SENT_KEY,JSON.stringify(s))}
@@ -82,6 +84,64 @@
     return '<span style="width:44px;height:44px;border-radius:50%;background:#e6f2fb;color:#1a3a6e;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none">'+esc(String(c.name||'؟').trim().charAt(0))+'</span>'}
   function fmt(t){try{return t.toDate().toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
 
+  async function loadEmails(){
+    var need=S.noms.map(function(x){return x.uid}).filter(function(u){return u&&!S.emails[u]});
+    if(!need.length)return;
+    try{var r=await PA({action:'emails',uids:need});S.emailErr='';Object.assign(S.emails,r.map||{});if(S.view==='per')render()}catch(e){S.emailErr=fnErr(e);if(S.view==='per')render()}
+  }
+  function sheet(title,body){
+    var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(10,25,50,.55);z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,sans-serif';
+    d.innerHTML='<div style="background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 16px 22px;max-height:90vh;overflow:auto"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="flex:1;color:#1a3a6e;font-size:15px">'+title+'</b><button data-x="1" style="border:0;background:none;font-size:18px">✕</button></div>'+body+'</div>';
+    document.body.appendChild(d);d.onclick=function(e){if(e.target===d||e.target.closest('[data-x]'))d.remove()};return d}
+  var INP='width:100%;box-sizing:border-box;padding:9px;border:1px solid #cdd8e4;border-radius:9px;font-family:Cairo,sans-serif;font-size:14px';
+  var LBL='font-size:12.5px;font-weight:700;display:block;margin-top:8px';
+  var BTN='width:100%;margin-top:12px;padding:11px;border:0;border-radius:10px;color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:14px';
+  function delCand(poll,id){
+    var isVol=poll===VOL,c=(isVol?S.vols:S.cands).find(function(x){return x.id===id});if(!c)return;
+    var d=sheet('🗑️ حذف '+esc(c.name),
+      '<p style="font-size:13px;margin:4px 0">هيتشال من '+(isVol?'المسابقة':'القايمة النهائية')+'، ومعاه أصواته (<b>'+(c.n||0)+'</b> صوت). واللي صوتوله هيقدروا يصوتوا لحد تاني.</p>'+
+      (isVol&&c.vid?'<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:8px"><input id="dc-v" type="checkbox" style="flex:none!important;width:20px!important;height:20px!important;margin-top:2px"> احذفه كمان من دليل المتطوعين في التطبيق (ملفه وبياناته)</label>':'')+
+      '<p style="font-size:12px;color:#b42318;margin:8px 0 0">⚠️ الحذف نهائي ومفيش رجوع فيه.</p><div id="dc-m" style="font-size:12.5px;margin-top:6px"></div>'+
+      '<button id="dc-s" style="'+BTN+';background:#b42318">🗑️ احذف نهائي</button>');
+    d.querySelector('#dc-s').onclick=async function(){
+      var m=d.querySelector('#dc-m'),av=!!(d.querySelector('#dc-v')&&d.querySelector('#dc-v').checked);
+      this.disabled=true;m.textContent='⏳ بنحذف…';
+      try{var r=await PA({action:'delCand',poll:poll,cid:id,alsoVolunteer:av});
+        if(isVol)S.vols=S.vols.filter(function(x){return x.id!==id});else S.cands=S.cands.filter(function(x){return x.id!==id});
+        d.remove();T('✅ اتحذف '+c.name+(r.votes?' و'+r.votes+' صوت':'')+(r.volDeleted?' ومن دليل المتطوعين':''));render();
+      }catch(e){this.disabled=false;m.innerHTML='<span style="color:#b42318">❌ '+esc(fnErr(e))+'</span>'}
+    };
+  }
+  function editNom(id){
+    var x=S.noms.find(function(n){return n.id===id});if(!x)return;
+    var em=S.emails[x.uid];
+    var d=sheet('✏️ تعديل الترشيح',
+      (em&&em.email?'<div style="font-size:12px;color:#0b6e99" dir="ltr">✉️ '+esc(em.email)+'</div>':'')+
+      '<label style="'+LBL+'">اسم الشخصية</label><input id="en-n" maxlength="80" style="'+INP+'" value="'+esc(x.name||'')+'">'+
+      '<label style="'+LBL+'">المجال</label><input id="en-f" maxlength="60" style="'+INP+'" value="'+esc(x.field||'')+'">'+
+      '<label style="'+LBL+'">الوظيفة (اختياري)</label><input id="en-j" maxlength="100" style="'+INP+'" value="'+esc(x.job||'')+'">'+
+      '<label style="'+LBL+'">الجهة (اختياري)</label><input id="en-o" maxlength="150" style="'+INP+'" value="'+esc(x.org||'')+'">'+
+      '<label style="'+LBL+'">المحافظة (اختياري)</label><select id="en-g" style="'+INP+'"><option value="">—</option>'+GOVS.map(function(gv){return '<option'+(gv===x.gov?' selected':'')+'>'+gv+'</option>'}).join('')+(x.gov&&GOVS.indexOf(x.gov)<0?'<option selected>'+esc(x.gov)+'</option>':'')+'</select>'+
+      '<label style="'+LBL+'">الأثر</label><textarea id="en-i" maxlength="600" style="'+INP+';min-height:90px">'+esc(x.impact||'')+'</textarea>'+
+      '<div id="en-m" style="font-size:12.5px;margin-top:6px"></div>'+
+      '<button id="en-s" style="'+BTN+';background:#1a3a6e">💾 حفظ التعديل</button>'+
+      '<button id="en-d" style="'+BTN+';background:#fff;color:#b42318;border:1px solid #b42318">🗑️ حذف الترشيح</button>');
+    var v=function(k){return d.querySelector('#en-'+k).value.trim()};
+    d.querySelector('#en-s').onclick=async function(){
+      var m=d.querySelector('#en-m'),up={action:'editNom',id:id,name:v('n').replace(/\s+/g,' '),field:v('f'),job:v('j'),org:v('o'),gov:v('g'),impact:v('i')};
+      if(up.name.length<2||up.impact.length<2){m.innerHTML='<span style="color:#b42318">الاسم والأثر مطلوبين.</span>';return}
+      this.disabled=true;m.textContent='⏳ بنحفظ…';
+      try{await PA(up);['name','field','job','org','gov','impact'].forEach(function(k){if(up[k])x[k]=up[k];else delete x[k]});d.remove();T('✅ اتعدل الترشيح');render()}
+      catch(e){this.disabled=false;m.innerHTML='<span style="color:#b42318">❌ '+esc(fnErr(e))+'</span>'}
+    };
+    d.querySelector('#en-d').onclick=async function(){
+      if(!confirm('تحذف ترشيح «'+x.name+'» نهائي؟'))return;
+      var m=d.querySelector('#en-m');this.disabled=true;m.textContent='⏳ بنحذف…';
+      try{await PA({action:'delNom',id:id});S.noms=S.noms.filter(function(n){return n.id!==id});d.remove();T('✅ اتحذف الترشيح');render()}
+      catch(e){this.disabled=false;m.innerHTML='<span style="color:#b42318">❌ '+esc(fnErr(e))+'</span>'}
+    };
+  }
+
   async function load(){
     var box=g('tpa-body');box.innerHTML='<div style="text-align:center;padding:24px;color:#5e7282">⏳ بنحمل…</div>';
     try{
@@ -94,7 +154,8 @@
       }));
       S.vols=vols;
       try{var pc=await db.collection('poll_config').doc(PER).get();S.pcfg=pc.exists?pc.data():null}catch(e){S.pcfg=null}
-      var ns=await db.collection('poll_nominations').where('poll','==',PER).get();S.noms=ns.docs.map(function(d){return d.data()});
+      var ns=await db.collection('poll_nominations').where('poll','==',PER).get();S.noms=ns.docs.map(function(d){var x=d.data();x.id=d.id;return x});
+      loadEmails();
       var ps=await db.collection('poll_candidates').where('poll','==',PER).get();
       S.cands=ps.docs.map(function(d){var x=d.data();x.id=d.id;return x});
       await Promise.all(S.cands.map(async function(c){try{var n=await db.collection('poll_counts').doc(c.id).get();c.n=n.exists?(n.data().n||0):0}catch(e){c.n=0}}));
@@ -113,7 +174,7 @@
   function volList(){
       var h='';
       var sentMap=sent();
-      var L=S.vols.filter(function(c){var q=S.q.trim();return !q||(c.name+' '+(c.gov||'')+' '+(c.org||'')+' '+(c.phone||'')).indexOf(q)>=0});
+      var L=S.vols.filter(function(c){var q=S.q.trim();return !q||(c.name+' '+(c.gov||'')+' '+(c.org||'')+' '+(c.phone||'')+' '+(c.email||'')).indexOf(q)>=0});
       L.sort(S.sort==='votes'?function(a,b){return (b.n||0)-(a.n||0)}:function(a,b){return ((b.createdAt&&b.createdAt.toMillis&&b.createdAt.toMillis())||0)-((a.createdAt&&a.createdAt.toMillis&&a.createdAt.toMillis())||0)});
       if(!L.length)h+='<div style="text-align:center;color:#5e7282;padding:18px">مفيش مشتركين.</div>';
       h+=L.map(function(c,i){var wa=waNum(c.phone), was=sentMap[c.id];
@@ -121,13 +182,14 @@
           '<div style="display:flex;gap:10px;align-items:center">'+(S.sort==='votes'?'<b style="color:#f6a609;width:18px;text-align:center">'+(i+1)+'</b>':'')+avatar(c)+
           '<div style="flex:1;min-width:0"><div style="font-weight:800;color:#1a3a6e">'+esc(c.name)+(c.active===false?' <span style="color:#b42318;font-size:11px">(مخفي)</span>':'')+'</div>'+
           '<div style="font-size:11.5px;color:#5e7282">📍 '+esc(c.gov||'')+(c.org?' • '+esc(c.org):'')+'</div>'+
-          '<div style="font-size:11.5px;color:#5e7282" dir="ltr">'+esc(c.phone||'—')+(c.createdAt?' • '+esc(fmt(c.createdAt)):'')+'</div></div>'+
+          '<div style="font-size:11.5px;color:#5e7282" dir="ltr">'+esc(c.phone||'—')+(c.createdAt?' • '+esc(fmt(c.createdAt)):'')+'</div>'+(c.email?'<div style="font-size:11.5px;color:#5e7282;word-break:break-all" dir="ltr">✉️ '+esc(c.email)+'</div>':'')+'</div>'+
           '<div style="text-align:center"><div style="font-weight:900;font-size:17px;color:#1a3a6e">'+(c.n||0)+'</div><div style="font-size:10px;color:#5e7282">صوت</div></div></div>'+
           '<div style="display:flex;gap:6px;margin-top:8px">'+
           (wa?'<button data-wa="'+esc(c.id)+'" style="flex:1.4;padding:8px;border:0;border-radius:9px;background:'+(was?'#7fc8a0':'#00a35a')+';color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:12.5px">'+(was?'✓ اتبعت، ابعت تاني':'💬 ابعتله لينكه واتساب')+'</button>':'<span style="flex:1.4;font-size:11.5px;color:#b42318;align-self:center">مفيش موبايل</span>')+
           '<button data-cp="'+esc(c.id)+'" style="flex:1;padding:8px;border:1px solid #1a3a6e;border-radius:9px;background:#fff;color:#1a3a6e;font-family:Cairo,sans-serif;font-weight:800;font-size:12px">📋 نسخ الرسالة</button>'+
           '<button data-ed="'+esc(c.id)+'" style="padding:8px 10px;border:1px solid #e3eaf2;border-radius:9px;background:#fff">✏️</button>'+
-          '<a href="'+esc(cert(c.id))+'" target="_blank" style="padding:8px 10px;border:1px solid #e3eaf2;border-radius:9px;text-decoration:none">🎓</a></div></div>'}).join('');
+          '<a href="'+esc(cert(c.id))+'" target="_blank" style="padding:8px 10px;border:1px solid #e3eaf2;border-radius:9px;text-decoration:none">🎓</a>'+
+          '<button data-dv="'+esc(c.id)+'" style="padding:8px 10px;border:1px solid #f3c7c3;border-radius:9px;background:#fff">🗑️</button></div></div>'}).join('');
       return h;
   }
   function render(){
@@ -140,7 +202,7 @@
         '<details style="background:#f4f8fc;border:1px solid #dbe6f1;border-radius:10px;padding:8px 10px;margin-bottom:8px"><summary style="font-weight:800;color:#1a3a6e;font-size:12.5px;cursor:pointer">✏️ نص رسالة الواتساب</summary>'+
         '<p style="font-size:11px;color:#5e7282;margin:6px 0">استخدم {الاسم} و{اللينك} و{الشهادة} وهيتبدلوا لكل متطوع.</p><textarea id="tpa-msg" style="width:100%;min-height:150px;font-family:Cairo,sans-serif;font-size:12.5px;border:1px solid #cdd8e4;border-radius:8px;padding:8px;box-sizing:border-box">'+esc(curMsg())+'</textarea>'+
         '<div style="display:flex;gap:6px"><button id="tpa-msave" style="flex:1;padding:8px;border:0;border-radius:8px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800">حفظ النص</button><button id="tpa-mdef" style="padding:8px;border:1px solid #1a3a6e;border-radius:8px;background:#fff;color:#1a3a6e;font-family:Cairo,sans-serif">الأصلي</button></div></details>'+
-        '<div style="display:flex;gap:6px;margin-bottom:8px"><input id="tpa-q" placeholder="🔎 اسم أو محافظة أو جمعية أو موبايل" value="'+esc(S.q)+'" style="flex:1;min-width:0;padding:9px;border:1px solid #cdd8e4;border-radius:10px;font-family:Cairo,sans-serif">'+
+        '<div style="display:flex;gap:6px;margin-bottom:8px"><input id="tpa-q" placeholder="🔎 اسم أو محافظة أو جمعية أو موبايل أو إيميل" value="'+esc(S.q)+'" style="flex:1;min-width:0;padding:9px;border:1px solid #cdd8e4;border-radius:10px;font-family:Cairo,sans-serif">'+
         '<select id="tpa-sort" style="padding:9px;border:1px solid #cdd8e4;border-radius:10px;font-family:Cairo,sans-serif"><option value="votes"'+(S.sort==='votes'?' selected':'')+'>الأعلى أصوات</option><option value="new"'+(S.sort==='new'?' selected':'')+'>الأحدث</option></select></div>';
       h+='<div id="tpa-vlist">'+volList()+'</div>';
     } else {
@@ -155,9 +217,11 @@
       h+=st+shareRow(GH+'vote.html',PER_TXT);
       h+='<div style="display:flex;gap:6px;margin-bottom:10px"><a href="'+FB+'vote.html?admin\" target="_blank" style="flex:1;text-align:center;padding:9px;border-radius:10px;background:#f6a609;color:#3b2600;font-weight:800;text-decoration:none;font-size:12.5px">⚙️ الإعدادات والقايمة النهائية</a>'+
         '<button data-copy="'+esc(GH+'vote.html')+'" style="flex:1;padding:9px;border-radius:10px;border:1px solid #1a3a6e;background:#fff;color:#1a3a6e;font-weight:800;font-family:Cairo,sans-serif;font-size:12.5px">🔗 لينك الترشيح والتصويت</button></div>';
-      h+='<div style="font-weight:800;color:#1a3a6e;margin:6px 0">✅ القايمة النهائية</div>'+(C.length?C.map(function(c,i){return '<div style="display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #e3eaf2;border-radius:10px;padding:8px 10px;margin-bottom:6px'+(c.active===false?';opacity:.5':'')+'"><b style="color:#f6a609;width:18px">'+(i+1)+'</b><div style="flex:1"><div style="font-weight:800;color:#1a3a6e">'+esc(c.name)+'</div><div style="font-size:11.5px;color:#5e7282">'+esc(c.field||'')+'</div></div><b style="color:#1a3a6e">'+(c.n||0)+'</b></div>'}).join(''):'<div style="font-size:12px;color:#5e7282;margin-bottom:8px">لسه مفيش أسماء في القايمة. بتضيفهم من «الإعدادات والقايمة النهائية» بعد ما الترشيح يقفل.</div>');
-      h+='<div style="font-weight:800;color:#1a3a6e;margin:12px 0 6px">📝 الترشيحات ('+S.noms.length+' ترشيح لـ '+arr.length+' شخصية)</div>'+(arr.length?arr.map(function(gp){return '<div style="background:#fff;border:1px solid #e3eaf2;border-radius:10px;padding:8px 10px;margin-bottom:6px"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1"><div style="font-weight:800;color:#1a3a6e">'+esc(gp.name)+(inList[norm(gp.name)]?' <span style="color:#00703a;font-size:11px">✅ في القايمة</span>':'')+'</div><div style="font-size:11.5px;color:#5e7282">'+esc(Object.keys(gp.fields).join(' / '))+'</div></div><b style="color:#1a3a6e">'+gp.items.length+'</b></div>'+
-        '<details style="font-size:12px;margin-top:4px"><summary style="color:#0094cc;cursor:pointer">ليه رشحوه؟</summary>'+gp.items.map(function(x){var mt=[x.job,x.org,x.gov].filter(Boolean).join(' • ');return '<div style="border-top:1px dashed #e3eaf2;padding:4px 0;color:#16263f">'+(mt?'<b>'+esc(mt)+'</b><br>':'')+esc(x.impact)+'</div>'}).join('')+'</details></div>'}).join(''):'<div style="font-size:12px;color:#5e7282">لسه مفيش ترشيحات.</div>');
+      h+='<div style="font-weight:800;color:#1a3a6e;margin:6px 0">✅ القايمة النهائية</div>'+(C.length?C.map(function(c,i){return '<div style="display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #e3eaf2;border-radius:10px;padding:8px 10px;margin-bottom:6px'+(c.active===false?';opacity:.5':'')+'"><b style="color:#f6a609;width:18px">'+(i+1)+'</b><div style="flex:1"><div style="font-weight:800;color:#1a3a6e">'+esc(c.name)+'</div><div style="font-size:11.5px;color:#5e7282">'+esc(c.field||'')+'</div></div><b style="color:#1a3a6e">'+(c.n||0)+'</b><button data-dp="'+esc(c.id)+'" style="padding:6px 8px;border:1px solid #f3c7c3;border-radius:8px;background:#fff">🗑️</button></div>'}).join(''):'<div style="font-size:12px;color:#5e7282;margin-bottom:8px">لسه مفيش أسماء في القايمة. بتضيفهم من «الإعدادات والقايمة النهائية» بعد ما الترشيح يقفل.</div>');
+      h+=(S.emailErr?'<div style="background:#fff7e6;color:#7a4b00;border-radius:10px;padding:8px 10px;font-size:12px;margin-top:10px">⚠️ الإيميلات مش ظاهرة: '+esc(S.emailErr)+'</div>':'')+'<div style="font-weight:800;color:#1a3a6e;margin:12px 0 6px">📝 الترشيحات ('+S.noms.length+' ترشيح لـ '+arr.length+' شخصية)</div>'+(arr.length?arr.map(function(gp){return '<div style="background:#fff;border:1px solid #e3eaf2;border-radius:10px;padding:8px 10px;margin-bottom:6px"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1"><div style="font-weight:800;color:#1a3a6e">'+esc(gp.name)+(inList[norm(gp.name)]?' <span style="color:#00703a;font-size:11px">✅ في القايمة</span>':'')+'</div><div style="font-size:11.5px;color:#5e7282">'+esc(Object.keys(gp.fields).join(' / '))+'</div></div><b style="color:#1a3a6e">'+gp.items.length+'</b></div>'+
+        '<details style="font-size:12px;margin-top:4px"><summary style="color:#0094cc;cursor:pointer">مين رشحه وليه؟ ✏️</summary>'+gp.items.map(function(x){var mt=[x.job,x.org,x.gov].filter(Boolean).join(' • '),em=S.emails[x.uid];return '<div style="border-top:1px dashed #e3eaf2;padding:6px 0;color:#16263f;display:flex;gap:6px;align-items:flex-start"><div style="flex:1;min-width:0">'+
+          '<div style="font-size:11.5px;color:#0b6e99;word-break:break-all" dir="ltr">✉️ '+esc(em?(em.email||'(من غير إيميل)'):(S.emailErr?'—':'…'))+'</div>'+(x.field?'<div style="font-size:11.5px;color:#5e7282">🏷️ '+esc(x.field)+'</div>':'')+(mt?'<b>'+esc(mt)+'</b><br>':'')+esc(x.impact)+'</div>'+
+          '<button data-en="'+esc(x.id)+'" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff;flex:none">✏️</button></div>'}).join('')+'</details></div>'}).join(''):'<div style="font-size:12px;color:#5e7282">لسه مفيش ترشيحات.</div>');
     }
     box.innerHTML=h;bind();
   }
@@ -172,9 +236,12 @@
     if(box.__tpa) return; box.__tpa=1;
     // ضغطات القايمة متجمعة هنا، عشان تفضل شغالة بعد أي تحديث للقايمة
     box.addEventListener('click',async function(e){
-      var t=e.target.closest('[data-v],[data-wa],[data-cp],[data-ed],[data-copy]');if(!t||!box.contains(t))return;
+      var t=e.target.closest('[data-v],[data-wa],[data-cp],[data-ed],[data-copy],[data-dv],[data-dp],[data-en]');if(!t||!box.contains(t))return;
       if(t.dataset.v){S.view=t.dataset.v;render();return}
       if(t.dataset.ed){editVol(t.dataset.ed);return}
+      if(t.dataset.dv){delCand(VOL,t.dataset.dv);return}
+      if(t.dataset.dp){delCand(PER,t.dataset.dp);return}
+      if(t.dataset.en){editNom(t.dataset.en);return}
       if(t.dataset.wa){var c=S.vols.find(function(x){return x.id===t.dataset.wa});if(!c)return;
         window.open('https://wa.me/'+waNum(c.phone)+'?text='+encodeURIComponent(msgFor(c)),'_blank');markSent(c.id);setTimeout(function(){var l=g('tpa-vlist');if(l)l.innerHTML=volList()},400);return}
       if(t.dataset.cp){var c2=S.vols.find(function(x){return x.id===t.dataset.cp});if(!c2)return;

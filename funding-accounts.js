@@ -133,8 +133,8 @@
     // تعليم الحجوزات إن إيميل العرض اتبعتلها (offerMailAt) علشان تختفي من الدفعات الجاية
     var mark=async function(emails,btn){var L0=get(),set={};emails.forEach(function(e){(L0.ids[e]||[]).forEach(function(id){set[id]=1})});var ids=Object.keys(set);
       if(!ids.length){T('مفيش حجوزات بالإيميلات دي في القايمة');return}if(btn)btn.disabled=true;
-      try{for(var i=0;i<ids.length;i+=400){var bt=db.batch();ids.slice(i,i+400).forEach(function(id){bt.update(db.collection('funding_waitlist').doc(id),{offerMailAt:FV().serverTimestamp()})});await bt.commit()}
-        var now=new Date();S.wait.forEach(function(w){if(set[w.id])w.offerMailAt=now});T('✅ اتعلّم '+ids.length+' حجز إنه اتبعتله، ومش هيظهر في الدفعات تاني');
+      try{for(var i=0;i<ids.length;i+=400){var bt=db.batch();ids.slice(i,i+400).forEach(function(id){var w=S.wait.find(function(x){return x.id===id})||{},up={offerMailAt:FV().serverTimestamp(),updatedAt:FV().serverTimestamp()};if(!w.status||w.status==='pending')up.status='contacted';bt.update(db.collection('funding_waitlist').doc(id),up)});await bt.commit()}
+        var now=new Date();S.wait.forEach(function(w){if(set[w.id]){w.offerMailAt=now;if(!w.status||w.status==='pending')w.status='contacted'}});T('✅ اتعلّم '+ids.length+' حجز إنه اتبعتله، وحالته في «حجز منصة المنح» بقت «📞 تم التواصل»');
         var x=g('fpa-mail');if(x){x.outerHTML=mailHTML();var y=g('fpa-mail');if(y)y.open=true;bindMail()}}
       catch(e){T('❌ '+(e.code==='permission-denied'?'مش مسموح: اتأكد إنك داخل بحساب الأدمن':e.message));if(btn)btn.disabled=false}};
     document.querySelectorAll('[data-msent]').forEach(function(x){x.onclick=function(){var k=+x.dataset.msent,ok=get().ok.slice(k*40,k*40+40);

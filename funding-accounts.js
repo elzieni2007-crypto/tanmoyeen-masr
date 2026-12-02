@@ -103,26 +103,43 @@
     'مع خالص التحية،','فريق تنمويين مصر','',
     'إذا لم ترغبوا في تلقي رسائل منا، يرجى الرد على هذا الإيميل بكلمة «إلغاء».'].join('\n');
   var MAIL_TYPO=/@(gmail\.(co|con|cm|om|comm|cpm|coom)|gmal|gmai|gamil|gmial|gmaill|gimail|yaho|yahoo\.(co|con|cm)|yahooo|yhoo|hotmail\.(co|con)|hotmial|hotmal|hotmil|homail|outlook\.(co|con)|outlok)\b/i;
-  function mailList(){var ok=[],bad=[],seen={};
-    // كل الحجوزات ما عدا المستبعدة واللي اشتركت أو وافقت على عرض أو حوّلت. الحسابات التجريبية بتدخل، لأنها لسه ما اشتركتش
+  function mailList(){var ok=[],bad=[],seen={},ids={},sk={sent:0,quoted:0};
+    // الحجوزات اللي لسه ما اتبعتلهاش عرض سعر بس: من غير المستبعدة واللي اشتركت أو وافقت أو حوّلت، ومن غير اللي اتبعتلها عرض (بإيدك أو تلقائي).
+    // الحسابات التجريبية بتدخل لو لسه ما اتبعتلهاش عرض.
     var OB={};(S.orgs||[]).forEach(function(o){OB[o.id]=o});
     (S.wait||[]).forEach(function(w){if(['rejected','active','accepted','paid'].indexOf(w.status)>-1)return;
       var oid=w.orgId||w.trialOrg;if(oid&&!(OB[oid]&&OB[oid].plan==='trial'))return;
-      [w.contactEmail,w.orgEmail,w.email].forEach(function(e){e=String(e||'').trim().toLowerCase();if(!e||seen[e])return;seen[e]=1;
+      // اتبعتله إيميل العرض قبل كده (زرار «اتبعتت»)، أو عنده عرض سعر بالفعل (من الأدمن أو طلبه بنفسه من offer.html)
+      if(w.offerMailAt){sk.sent++;return}
+      if(w.status==='quoted'||w.quoteToken||w.quoteForm||(w.quote&&(w.quote.status==='sent'||w.quote.no))){sk.quoted++;return}
+      [w.contactEmail,w.orgEmail,w.email].forEach(function(e){e=String(e||'').trim().toLowerCase();if(!e)return;(ids[e]=ids[e]||[]).push(w.id);if(seen[e])return;seen[e]=1;
         if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e)||MAIL_TYPO.test(e))bad.push({e:e,n:w.orgName||'',ph:w.phone||''});else ok.push(e)})});
-    return {ok:ok,bad:bad}}
+    return {ok:ok,bad:bad,ids:ids,sk:sk}}
   function mailHTML(){if(!S.wait||!S.wait.length)return '';var L=mailList(),B=[],n=40;for(var i=0;i<L.ok.length;i+=n)B.push(L.ok.slice(i,i+n));
-    return '<details class="fpa-card" id="fpa-mail"><summary style="font-weight:800;color:#1a3a6e;cursor:pointer">📧 إيميل عرض السعر للحجوزات ('+L.ok.length+' إيميل)</summary>'+
-      '<div class="fpa-m" style="margin:8px 0">إيميل الجمعية وإيميل الشخص المسئول لكل الحجوزات اللي لسه ما اشتركتش (ومعاهم الحسابات التجريبية)، من غير تكرار. الإيميل فيه لينك طلب عرض السعر. ابعت من Gmail دفعة دفعة في «Bcc» علشان محدش يشوف إيميلات التانيين، وسيب بين الدفعات كام دقيقة.</div>'+
+    return '<details class="fpa-card" id="fpa-mail"><summary style="font-weight:800;color:#1a3a6e;cursor:pointer">📧 إيميل عرض السعر للحجوزات ('+L.ok.length+' إيميل لسه ما اتبعتلهمش)</summary>'+
+      ((L.sk.sent||L.sk.quoted)?'<div class="fpa-m" style="margin:8px 0;background:#eef7f1;border-radius:10px;padding:8px 10px">✅ مستبعد من الدفعات: '+(L.sk.sent?L.sk.sent+' حجز اتبعتله الإيميل ده قبل كده':'')+(L.sk.sent&&L.sk.quoted?' · ':'')+(L.sk.quoted?L.sk.quoted+' حجز عنده عرض سعر بالفعل':'')+'</div>':'')+
+      '<div class="fpa-m" style="margin:8px 0">إيميل الجمعية وإيميل الشخص المسئول لكل الحجوزات اللي <b>لسه ما اتبعتلهاش عرض سعر</b> بس (ومعاهم الحسابات التجريبية)، من غير تكرار. اللي اتبعتلهم عرض أو طلبوه بنفسهم مش موجودين هنا. الإيميل فيه لينك طلب عرض السعر. ابعت من Gmail دفعة دفعة في «Bcc» علشان محدش يشوف إيميلات التانيين، وسيب بين الدفعات كام دقيقة.</div>'+
       '<div class="fpa-row" style="margin-bottom:8px"><button class="fpa-b p" id="fpa-msubj">📋 انسخ العنوان</button><button class="fpa-b p" id="fpa-mbody">📋 انسخ نص الإيميل</button></div>'+
       B.map(function(b,k){return '<div class="fpa-row" style="border-top:1px dashed #d3dee8;padding-top:6px;margin-top:6px"><b style="min-width:90px">دفعة '+(k+1)+' ('+b.length+')</b>'+
-        '<button class="fpa-b" data-mcopy="'+k+'">📋 انسخ الإيميلات</button><a class="fpa-b g" style="text-decoration:none" target="_blank" rel="noopener" href="https://mail.google.com/mail/?view=cm&fs=1&bcc='+encodeURIComponent(b.join(','))+'&su='+encodeURIComponent(MAIL_SUBJ)+'">✉️ افتح في Gmail</a><span class="fpa-m" data-mdone="'+k+'"></span></div>'}).join('')+
+        '<button class="fpa-b" data-mcopy="'+k+'">📋 انسخ الإيميلات</button><a class="fpa-b g" style="text-decoration:none" target="_blank" rel="noopener" href="https://mail.google.com/mail/?view=cm&fs=1&bcc='+encodeURIComponent(b.join(','))+'&su='+encodeURIComponent(MAIL_SUBJ)+'">✉️ افتح في Gmail</a><button class="fpa-b" data-msent="'+k+'" style="background:#e0f4ec;color:#0f6b4a">✅ اتبعتت</button><span class="fpa-m" data-mdone="'+k+'"></span></div>'}).join('')+
+      '<details style="margin-top:10px"><summary class="fpa-m" style="cursor:pointer">بعت إيميلات قبل الزرار ده؟ علّمها هنا علشان ماتتبعتلهاش تاني</summary>'+
+      '<textarea class="fpa-in" id="fpa-mprev" rows="3" dir="ltr" placeholder="الصق الإيميلات اللي بعتلها (من خانة Bcc في Gmail)" style="width:100%;margin-top:6px"></textarea><button class="fpa-b p" id="fpa-mprevb" style="margin-top:6px">✅ علّمهم إنهم اتبعتلهم</button></details>'+
       (L.bad.length?'<div class="fpa-m" style="margin-top:10px"><b style="color:#a86300">⚠️ '+L.bad.length+' إيميل شكله غلط ومش في الدفعات</b> (الجمعيات دي تتبلغ على واتساب):<br>'+L.bad.map(function(x){return esc(x.n)+' · <span dir="ltr">'+esc(x.e)+'</span>'+(x.ph?' · <span dir="ltr">'+esc(x.ph)+'</span>':'')}).join('<br>')+'</div>':'')+
       '<div class="fpa-m" style="margin-top:8px">بعد ما يفتح Gmail: الصق نص الإيميل في الرسالة، واتأكد إن الإيميلات في خانة Bcc، وابعت. Gmail بيسمح بحوالي 500 مستلم في اليوم.</div></details>'}
   function bindMail(){var L=null,get=function(){return L||(L=mailList())};
     var cp=async function(t,msg){try{await navigator.clipboard.writeText(t);T('📋 '+msg)}catch(e){window.prompt('انسخ:',t)}};
     var a=g('fpa-msubj');if(a)a.onclick=function(){cp(MAIL_SUBJ,'اتنسخ العنوان')};
     var b=g('fpa-mbody');if(b)b.onclick=function(){cp(MAIL_BODY,'اتنسخ نص الإيميل')};
+    // تعليم الحجوزات إن إيميل العرض اتبعتلها (offerMailAt) علشان تختفي من الدفعات الجاية
+    var mark=async function(emails,btn){var L0=get(),set={};emails.forEach(function(e){(L0.ids[e]||[]).forEach(function(id){set[id]=1})});var ids=Object.keys(set);
+      if(!ids.length){T('مفيش حجوزات بالإيميلات دي في القايمة');return}if(btn)btn.disabled=true;
+      try{for(var i=0;i<ids.length;i+=400){var bt=db.batch();ids.slice(i,i+400).forEach(function(id){bt.update(db.collection('funding_waitlist').doc(id),{offerMailAt:FV().serverTimestamp()})});await bt.commit()}
+        var now=new Date();S.wait.forEach(function(w){if(set[w.id])w.offerMailAt=now});T('✅ اتعلّم '+ids.length+' حجز إنه اتبعتله، ومش هيظهر في الدفعات تاني');
+        var x=g('fpa-mail');if(x){x.outerHTML=mailHTML();var y=g('fpa-mail');if(y)y.open=true;bindMail()}}
+      catch(e){T('❌ '+(e.code==='permission-denied'?'مش مسموح: اتأكد إنك داخل بحساب الأدمن':e.message));if(btn)btn.disabled=false}};
+    document.querySelectorAll('[data-msent]').forEach(function(x){x.onclick=function(){var k=+x.dataset.msent,ok=get().ok.slice(k*40,k*40+40);
+      if(confirm('بعت فعلا إيميل العرض لدفعة '+(k+1)+' ('+ok.length+' إيميل)؟ هيتعلموا ومش هيظهروا في الدفعات تاني.'))mark(ok,x)}});
+    var pv=g('fpa-mprevb');if(pv)pv.onclick=function(){var t=(g('fpa-mprev').value||'').toLowerCase().match(/[^\s,;<>"']+@[^\s,;<>"']+\.[a-z]{2,}/g)||[];if(!t.length){T('الصق إيميلات الأول');return}mark(t,pv)};
     document.querySelectorAll('[data-mcopy]').forEach(function(x){x.onclick=function(){var k=+x.dataset.mcopy,ok=get().ok.slice(k*40,k*40+40);cp(ok.join(', '),'اتنسخت إيميلات الدفعة '+(k+1));var d=document.querySelector('[data-mdone="'+k+'"]');if(d)d.textContent='✓ اتنسخت'}})}
   function trialCfgHTML(){var t=S.trial||{};
     return '<details class="fpa-card" id="fpa-trialcfg"><summary style="font-weight:800;color:#1a3a6e;cursor:pointer">⚙️ إعدادات الحساب التجريبي '+(t.open===false?'(مقفول)':'(مفتوح لحد '+esc(t.until||'2026-11-30')+')')+'</summary>'+

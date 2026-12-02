@@ -975,3 +975,76 @@ exports.onVolunteerContestEntry = onDocumentCreated(
       try { await reqRef.update({contestNote: "error"}); } catch (e2) { /* ignore */ }
     }
   });
+
+// ===== الأدمن: إدارة الاستفتاءات (إيميلات المرشِّحين، تعديل وحذف الترشيحات، حذف مشترك/مرشح) =====
+// بيشتغل بصلاحيات السيرفر، فمش محتاج أي تعديل في الـ rules
+const POLL_RE = /^(person|volunteer)\d{4}$/;
+exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
+  assertAdmin(request);
+  const d = request.data || {};
+  const act = String(d.action || "");
+
+  if (act === "emails") {
+    const uids = [...new Set((Array.isArray(d.uids) ? d.uids : []).map(String).filter(Boolean))].slice(0, 2000);
+    const map = {};
+    for (let i = 0; i < uids.length; i += 100) {
+      const r = await getAuth().getUsers(uids.slice(i, i + 100).map((uid) => ({uid})));
+      r.users.forEach((u) => { map[u.uid] = {email: u.email || "", name: u.displayName || ""}; });
+    }
+    return {map};
+  }
+
+  if (act === "editNom") {
+    const id = String(d.id || "");
+    const ref = db.collection("poll_nominations").doc(id);
+    const s = await ref.get();
+    if (!s.exists) throw new HttpsError("not-found", "الترشيح مش موجود");
+    const name = cleanTxt(d.name, 80);
+    const impact = cleanTxt(d.impact, 600);
+    if (name.length < 2 || impact.length < 2) throw new HttpsError("invalid-argument", "الاسم والأثر مطلوبين");
+    const up = {name, field: cleanTxt(d.field, 60), impact, editedAt: FieldValue.serverTimestamp()};
+    for (const [k, n] of [["job", 100], ["org", 150], ["gov", 40]]) {
+      const v = cleanTxt(d[k], n);
+      up[k] = v ? v : FieldValue.delete();
+    }
+    await ref.update(up);
+    return {ok: true};
+  }
+
+  if (act === "delNom") {
+    await db.collection("poll_nominations").doc(String(d.id || "")).delete();
+    return {ok: true};
+  }
+
+  if (act === "delCand") {
+    const poll = String(d.poll || "");
+    const cid = String(d.cid || "");
+    if (!POLL_RE.test(poll) || !cid) throw new HttpsError("invalid-argument", "بيانات ناقصة");
+    const candRef = db.collection("poll_candidates").doc(cid);
+    const cs = await candRef.get();
+    if (!cs.exists || cs.data().poll !== poll) throw new HttpsError("not-found", "المشترك مش موجود");
+    const cand = cs.data();
+    // الأصوات اللي راحت له بتتمسح، عشان أصحابها يقدروا يصوتوا لحد تاني
+    const votes = await db.collection("poll_votes").where("poll", "==", poll).where("cid", "==", cid).get();
+    let ops = [candRef, db.collection("poll_counts").doc(cid)].concat(votes.docs.map((v) => v.ref));
+    let volDeleted = false;
+    if (d.alsoVolunteer === true && cand.vid) {
+      const vid = String(cand.vid);
+      const privRef = db.collection("contacts_priv").doc("volunteers").collection("docs").doc(vid);
+      const ps = await privRef.get().catch(() => null);
+      const pv = ps && ps.exists ? ps.data() : {};
+      if (pv.phoneNorm) ops.push(db.collection("reg_keys").doc("volunteer_p_" + regKeyHash("volunteer|p|" + pv.phoneNorm)));
+      if (pv.emailNorm) ops.push(db.collection("reg_keys").doc("volunteer_e_" + regKeyHash("volunteer|e|" + pv.emailNorm)));
+      ops.push(privRef, db.collection("volunteers").doc(vid));
+      volDeleted = true;
+    }
+    while (ops.length) {
+      const b = db.batch();
+      ops.splice(0, 450).forEach((r) => b.delete(r));
+      await b.commit();
+    }
+    return {ok: true, votes: votes.size, volDeleted};
+  }
+
+  throw new HttpsError("invalid-argument", "أمر غير معروف");
+});

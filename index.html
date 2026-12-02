@@ -7435,13 +7435,17 @@ async function loadFundingWaitlist(){
 function renderFundingList(){
   var list=document.getElementById('funding-list'); if(!list) return;
   var cnt={all:_fundingRows.length}; _fundingRows.forEach(function(r){ var k=r.status||'pending'; cnt[k]=(cnt[k]||0)+1; });
+  // الجمعيات اللي طلبت عرض السعر بنفسها (من صفحة عرض السعر أو من جوه المنصة التجريبية)
+  var reqT=function(r){ return r.quoteRequestedAt&&r.quoteRequestedAt.toMillis?r.quoteRequestedAt.toMillis():0; };
+  cnt.req=_fundingRows.filter(reqT).length;
   var st=document.getElementById('funding-stats');
   // الفلترة بالحالة: دوس على أي حالة تظهر جمعياتها بس، ودوس تاني (أو «الكل») ترجع الكل
   var F=window._fundFilter||'all'; if(F!=='all'&&!cnt[F]) F=window._fundFilter='all';
   var chip=function(k,label,col,n){ var on=F===k; return '<button type="button" onclick="setFundFilter(\''+k+'\')" aria-pressed="'+on+'" style="cursor:pointer;font-family:Cairo,sans-serif;border:2px solid '+(on?col:'transparent')+';background:'+(on?col:col+'22')+';color:'+(on?'#fff':col)+';border-radius:20px;padding:4px 11px;font-size:11px;font-weight:800;min-height:32px">'+(on&&k!=='all'?'✓ ':'')+label+': '+n+'</button>'; };
-  if(st) st.innerHTML=chip('all','الكل','#1a3a6e',cnt.all)+Object.keys(FUND_ST).filter(function(k){return cnt[k];}).map(function(k){return chip(k,FUND_ST[k].t,FUND_ST[k].c,cnt[k]);}).join('');
+  if(st) st.innerHTML=chip('all','الكل','#1a3a6e',cnt.all)+(cnt.req?chip('req','🙋 طلبوا عرض بنفسهم','#c0392b',cnt.req):'')+Object.keys(FUND_ST).filter(function(k){return cnt[k];}).map(function(k){return chip(k,FUND_ST[k].t,FUND_ST[k].c,cnt[k]);}).join('');
   var q=String((document.getElementById('funding-q')||{}).value||'').trim().toLowerCase();
-  var rows=_fundingRows.filter(function(r){ return (F==='all'||(r.status||'pending')===F)&&(!q||[r.orgName,r.gov,r.contactName,r.phone,r.regNumber].join(' ').toLowerCase().indexOf(q)>-1); });
+  var rows=_fundingRows.filter(function(r){ return (F==='all'||(F==='req'?reqT(r)>0:(r.status||'pending')===F))&&(!q||[r.orgName,r.gov,r.contactName,r.phone,r.regNumber].join(' ').toLowerCase().indexOf(q)>-1); });
+  if(F==='req') rows=rows.slice().sort(function(a,b){ return reqT(b)-reqT(a); });
   if(!rows.length){ list.innerHTML='<div style="text-align:center;padding:20px;color:var(--muted)">📭 لا توجد حجوزات'+(F!=='all'?' في الحالة دي':'')+'</div>'; return; }
   var E=escapeHtml;
   // الحجوزات المكررة (نفس رقم الإشهار أو نفس التليفون)
@@ -7460,6 +7464,7 @@ function renderFundingList(){
       '<table style="width:100%;font-size:11px;border-collapse:collapse;margin-bottom:8px">'+
         row('📋 رقم الإشهار',r.regNumber)+row('📍 المحافظة',r.gov)+row('📞 التليفون',r.phone,1)+row('✉️ إيميل الجمعية',r.orgEmail,1)+
         row('👤 مسؤول التواصل',r.contactName)+row('📧 إيميل شخصي',r.contactEmail,1)+row('📝 طلبات',r.requests)+row('💬 ملاحظات',r.notes)+row('📅 التاريخ',date)+
+        (reqT(r)?row('🙋 طلب العرض',new Date(reqT(r)).toLocaleString('ar-EG',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})+(r.source==='quote_form'?' · من صفحة عرض السعر':(r.quoteForm?' · من صفحة عرض السعر':' · من جوه المنصة'))):'')+
       '</table>'+(dd.length?'<div style="background:#fff4e0;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:11px;color:#8a5a00;font-weight:700">⚠️ حجز مكرر مع: '+dd.map(function(x){ return E(x.orgName||'—')+(x.timestamp&&x.timestamp.toMillis?' ('+new Date(x.timestamp.toMillis()).toLocaleDateString('ar-EG')+')':''); }).join('، ')+'. امسح النسخة الزيادة واحتفظ بواحدة.</div>':'')+(window.fqCardExtra?fqCardExtra(r):'')+
       '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
         (r.phone?'<a href="'+'https://wa.me/'+cleanPhone(r.phone)+'?text='+encodeURIComponent('السلام عليكم '+(r.contactName||'')+'، بخصوص حجز جمعية '+(r.orgName||'')+' في منصة تنمويين مصر لفرص التمويل والمنح')+'" target="_blank" style="flex:1;padding:7px;background:#e7faf3;color:#00703a;border-radius:8px;text-align:center;text-decoration:none;font-size:11px;font-weight:700">💬 واتساب</a>':'')+

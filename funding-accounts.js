@@ -15,7 +15,8 @@
   var fmt=function(d){return d?d.toLocaleDateString('ar-EG-u-nu-latn',{year:'numeric',month:'short',day:'numeric'}):'—'};
   var ymd=function(d){return d?new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10):''};
   var addMonths=function(base,n){var d=new Date(Math.max(Date.now(),base?base.getTime():0));d.setMonth(d.getMonth()+n);d.setHours(23,59,0,0);return d};
-  var S={orgs:[],wait:[],mem:{},q:'',f:'',trial:{}};
+  var S={orgs:[],wait:[],mem:{},q:'',f:'',trial:{},tab:'paid'};
+  var isTr=function(o){return o.plan==='trial'};
   var ROLE={owner:'مدير الحساب',editor:'مُعِد',reviewer:'مراجع'};
   function state(o){var until=toD(o.paidUntil);if(o.status!=='active')return {k:'off',t:'موقوف',c:'#b33a3a',bg:'#fbe6e6'};
     if(!until||until<new Date())return {k:'exp',t:'الاشتراك انتهى',c:'#a86300',bg:'#fdf0d7'};
@@ -54,16 +55,23 @@
     '.fpa-in{padding:9px 10px;border:1px solid #d9e5e8;border-radius:10px;font:inherit;min-width:0;flex:1}.fpa-b{border:0;border-radius:9px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;background:#e6f3fb;color:#0a6fa3}'+
     '.fpa-b.p{background:#1a3a6e;color:#fff}.fpa-b.r{background:#fbe6e6;color:#b33a3a}.fpa-b.g{background:#e0f4ec;color:#0f8a5f}.fpa-pill{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}'+
     '.fpa-k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 12px}.fpa-k div{background:#fff;border:1px solid #e2e9f1;border-radius:12px;padding:10px;text-align:center}.fpa-k b{display:block;font-size:20px}.fpa-k small{color:#64758a}'+
-    '.fpa-m{font-size:12.5px;color:#64758a}@media(max-width:600px){.fpa-k{grid-template-columns:repeat(2,1fr)}}';
-  function head(){var c={on:0,soon:0,exp:0,off:0};S.orgs.forEach(function(o){c[state(o).k]++});
-    return '<style>'+css+'</style><div class="fpa-k"><div><b>'+(c.on+c.soon)+'</b><small>نشط</small></div><div><b>'+c.soon+'</b><small>ينتهي خلال أسبوع</small></div><div><b>'+c.exp+'</b><small>اشتراك منتهي</small></div><div><b>'+c.off+'</b><small>موقوف</small></div></div>'+
-    hotHTML()+mailHTML()+trialCfgHTML()+
+    '.fpa-m{font-size:12.5px;color:#64758a}@media(max-width:600px){.fpa-k{grid-template-columns:repeat(2,1fr)}}'+
+    '.fpa-tabs{display:flex;gap:6px;margin:4px 0 12px;border-bottom:2px solid #e2e9f1}.fpa-tab{flex:1;border:0;background:none;padding:10px 8px;font:800 14px inherit;font-family:inherit;color:#64758a;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}.fpa-tab.on{color:#1a3a6e;border-bottom-color:#1a3a6e}.fpa-tab .n{display:inline-block;min-width:22px;padding:0 6px;border-radius:999px;background:#eef3ff;font-size:12px;margin-inline-start:4px}.fpa-tab[data-tab="trial"].on{color:#6b4a00;border-bottom-color:#e0a100}.fpa-tab[data-tab="trial"] .n{background:#fff4d6}';
+  function tabsHTML(){var nt=S.orgs.filter(isTr).length,np=S.orgs.length-nt;
+    return '<div class="fpa-tabs" role="tablist"><button type="button" class="fpa-tab'+(S.tab==='paid'?' on':'')+'" data-tab="paid" role="tab" aria-selected="'+(S.tab==='paid')+'">✅ الحسابات المفعلة<span class="n">'+np+'</span></button><button type="button" class="fpa-tab'+(S.tab==='trial'?' on':'')+'" data-tab="trial" role="tab" aria-selected="'+(S.tab==='trial')+'">🧪 الحسابات التجريبية<span class="n">'+nt+'</span></button></div>'}
+  function searchRow(){var opts=S.tab==='trial'?[['','كل التجريبي'],['on','التجربة شغالة'],['exp','التجربة خلصت'],['off','موقوف'],['hot','🔥 عملاء ساخنين']]:[['','الكل'],['on','نشط'],['soon','ينتهي قريب'],['exp','منتهي'],['off','موقوف']];
+    return '<div class="fpa-row" style="margin:10px 0"><input class="fpa-in" id="fpa-q" placeholder="'+(S.tab==='trial'?'🔍 ابحث في الحسابات التجريبية: الاسم، الإيميل، الموبايل':'🔍 ابحث في الحجوزات والحسابات: الاسم، الإيميل، الموبايل، رقم العرض')+'" value="'+esc(S.q)+'"><select class="fpa-in" id="fpa-f" style="flex:none">'+opts.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('')+'</select></div>'}
+  function head(){var L=S.orgs.filter(function(o){return S.tab==='trial'?isTr(o):!isTr(o)});var c={on:0,soon:0,exp:0,off:0};L.forEach(function(o){c[state(o).k]++});
+    if(S.tab==='trial')return '<style>'+css+'</style>'+tabsHTML()+'<div class="fpa-k"><div><b>'+L.length+'</b><small>حساب تجريبي</small></div><div><b>'+(c.on+c.soon)+'</b><small>التجربة شغالة</small></div><div><b>'+c.exp+'</b><small>التجربة خلصت</small></div><div><b>'+L.filter(function(o){return o.hot}).length+'</b><small>🔥 عملاء ساخنين</small></div></div>'+
+      hotHTML()+trialCfgHTML()+searchRow();
+    return '<style>'+css+'</style>'+tabsHTML()+'<div class="fpa-k"><div><b>'+(c.on+c.soon)+'</b><small>نشط</small></div><div><b>'+c.soon+'</b><small>ينتهي خلال أسبوع</small></div><div><b>'+c.exp+'</b><small>اشتراك منتهي</small></div><div><b>'+c.off+'</b><small>موقوف</small></div></div>'+
+    mailHTML()+
     '<div class="fpa-card"><div style="font-weight:800;color:#1a3a6e;margin-bottom:8px">➕ حساب جديد لجمعية</div>'+
     '<div class="fpa-row" style="margin-bottom:8px"><input class="fpa-in" id="fpa-name" placeholder="اسم الجمعية"><input class="fpa-in" id="fpa-email" type="email" dir="ltr" placeholder="إيميل الجمعية (هيوصله رابط كلمة المرور)"></div>'+
     '<div class="fpa-row" style="margin-bottom:8px"><input class="fpa-in" id="fpa-reg" placeholder="رقم الإشهار"><input class="fpa-in" id="fpa-phone" placeholder="الموبايل (اختياري)"><input class="fpa-in" id="fpa-gov" placeholder="المحافظة (اختياري)"><label class="fpa-m" style="display:flex;gap:6px;align-items:center">الاشتراك ساري حتى <input class="fpa-in" id="fpa-until" type="date" value="'+ymd(addMonths(null,12))+'" style="flex:none"></label></div>'+
     '<input type="hidden" id="fpa-wid"><input type="hidden" id="fpa-cn"><div class="fpa-row"><button class="fpa-b p" id="fpa-create">إنشاء الحساب وإرسال رابط كلمة المرور</button><span class="fpa-m" id="fpa-st"></span></div>'+
     '<div class="fpa-m" style="margin-top:6px">الإيميل ده هيبقى «مدير الحساب» للجمعية: هيوصله إيميل يحط منه كلمة المرور بنفسه، ومن لوحته يضيف زمايله (لحد 3 مستخدمين)، وبعدها تدخل من <span dir="ltr">'+esc(PORTAL_URL)+'</span>. انت مش هتعرف كلمة المرور.</div></div>'+
-    '<div class="fpa-row" style="margin:10px 0"><input class="fpa-in" id="fpa-q" placeholder="🔍 ابحث في الحجوزات والحسابات: الاسم، الإيميل، الموبايل، رقم العرض" value="'+esc(S.q)+'"><select class="fpa-in" id="fpa-f" style="flex:none"><option value="">الكل</option><option value="on">نشط</option><option value="soon">ينتهي قريب</option><option value="exp">منتهي</option><option value="off">موقوف</option><option value="trial">🧪 تجريبي</option><option value="hot">🔥 عملاء ساخنين</option></select></div>'+
+    searchRow()+
     '<div id="fpa-wait">'+waitHTML()+'</div>'}
   // ---------- الحساب التجريبي ----------
   var waLink=function(p,t){var d=phone(p);return d?'https://wa.me/20'+d+'?text='+encodeURIComponent(t||''):''};
@@ -142,10 +150,16 @@
       '<div class="fpa-m" style="margin-top:6px">«جهّز الحساب» بيملا بيانات الجمعية في فورم الحساب الجديد فوق، وبعد الإنشاء الحجز بيتحول لـ «مفعّل» ويتربط بالحساب.</div></div>'}
   function nq(x){return String(x||'').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c)}).replace(/\s+/g,' ').trim()}
   function hay(o){var w=bk(o)||{};return nq([o.name,o.email,o.phone,o.regNumber,o.gov,o.contactName,o.notes,w.orgName,w.contactName,w.contactEmail,w.orgEmail,w.phone,w.quote&&w.quote.no].concat(mems(o).map(function(m){return m.email+' '+(m.name||'')})).join(' '))}
-  function listHTML(){var q=nq(S.q);var rows=S.orgs.filter(function(o){return (!q||q.split(' ').every(function(t){return hay(o).indexOf(t)>-1}))&&(!S.f||(S.f==='trial'?o.plan==='trial':S.f==='hot'?!!(o.plan==='trial'&&o.hot):state(o).k===S.f))});
+  function listHTML(){var q=nq(S.q),tr=S.tab==='trial';var qm=function(o){return !q||q.split(' ').every(function(t){return hay(o).indexOf(t)>-1})};
+    var fm=function(o){var k=state(o).k;return !S.f||(S.f==='hot'?!!o.hot:tr&&S.f==='on'?(k==='on'||k==='soon'):k===S.f)};
+    var rows=S.orgs.filter(function(o){return (tr?isTr(o):!isTr(o))&&qm(o)&&fm(o)});
     if(S.f==='hot')rows.sort(function(a,b){return (toD(b.hot&&b.hot.last)||0)-(toD(a.hot&&a.hot.last)||0)});
-    if(!rows.length)return '<div class="fpa-m" style="text-align:center;padding:20px">مفيش حسابات'+(q||S.f?' بالفلتر ده':' لسه')+'</div>';
-    return rows.map(function(o){var st=state(o),until=toD(o.paidUntil);
+    var other=q?S.orgs.filter(function(o){return (tr?!isTr(o):isTr(o))&&qm(o)}).length:0;
+    var hint=other?'<div class="fpa-m" style="text-align:center;padding:6px 0 10px">فيه '+other+' نتيجة كمان في تبويب «'+(tr?'الحسابات المفعلة':'الحسابات التجريبية')+'» <button type="button" class="fpa-b" data-tabgo="'+(tr?'paid':'trial')+'" style="padding:3px 10px">افتحه</button></div>':'';
+    if(!rows.length)return '<div class="fpa-m" style="text-align:center;padding:20px">مفيش حسابات '+(tr?'تجريبية':'مفعلة')+(q||S.f?' بالفلتر ده':' لسه')+'</div>'+hint;
+    return hint+listRows(rows)}
+  function listRows(rows){
+    return rows.map(function(o){var st=state(o),until=toD(o.paidUntil);if(isTr(o)&&st.k==='exp')st=Object.assign({},st,{t:'التجربة خلصت'});
       return '<div class="fpa-card" data-org="'+o.id+'"><div class="fpa-row" style="justify-content:space-between"><div><b style="font-size:15px">'+esc(o.name)+'</b> <span class="fpa-pill" style="color:'+st.c+';background:'+st.bg+'">'+st.t+'</span>'+(o.plan==='trial'?' <span class="fpa-pill" style="color:#6b4a00;background:#fff1c7">🧪 تجريبي</span>':'')+(o.plan==='trial'&&o.hot?' <span class="fpa-pill" style="color:#b33a3a;background:#fde8e1">🔥 ساخن</span>':'')+
         '<div class="fpa-m" dir="ltr" style="text-align:right">'+esc(o.email)+(o.phone?' · '+esc(o.phone):'')+'</div></div>'+
         (function(){var w=bk(o);return w?'<div class="fpa-m">🔗 الحجز: '+esc(WST[w.status]||w.status||'')+(w.quote&&w.quote.no?' · عرض '+esc(w.quote.no):'')+(w._rc?' · مدفوع '+Math.round(w._paid).toLocaleString('en-US')+' ج ('+w._rc.length+' إيصال)':'')+'</div>':''})()+'<div class="fpa-m">الاشتراك حتى: <b style="color:#11243a">'+fmt(until)+'</b><br>آخر دخول: '+fmt(lastIn(o))+'<br>'+useTxt(o)+(o.quoteReq?'<br><b style="color:#0a8f6a">📄 طلب عرض السعر '+(o.quoteReq.count||1)+' مرة · آخر مرة '+fmt(toD(o.quoteReq.last))+'</b>':'')+'</div></div>'+
@@ -212,6 +226,7 @@
           until:u?new Date(u+'T23:59:00'):null,waitlistId:g('fpa-wid').value});
         T(S.lastExisted?'✅ اتعمل حساب الجمعية. الإيميل ده عليه حساب على تنمويين مصر بالفعل، فهيدخلوا المنصة بنفس كلمة المرور بتاعته':'✅ اتعمل الحساب واتبعت للجمعية إيميل تحط منه كلمة المرور');['fpa-name','fpa-email','fpa-reg','fpa-phone','fpa-gov','fpa-wid','fpa-cn'].forEach(function(k){g(k).value=''});c.disabled=false;g('fpa-st').textContent='';await load()}
       catch(e){st.textContent='❌ '+e.message;c.disabled=false}};
+    document.querySelectorAll('#fpa-head [data-tab]').forEach(function(b){b.onclick=function(){if(S.tab===b.dataset.tab)return;S.tab=b.dataset.tab;S.f='';render()}});
     bindFill();bindTrial();bindMail();
     var q=g('fpa-q');if(q)q.oninput=function(){S.q=q.value;var a=g('adm-search');if(a)a.value=q.value;renderList()};
     // خانة البحث اللي فوق خالص في لوحة الأدمن بتبحث هنا كمان لما تبويب حسابات المنصة مفتوح
@@ -219,7 +234,7 @@
     bindList()}
   function bindFill(){document.querySelectorAll('[data-fill]').forEach(function(b){b.onclick=function(){var w=S.wait.find(function(x){return x.id===b.dataset.fill});if(!w)return;
       g('fpa-name').value=w.orgName||'';g('fpa-email').value=w.contactEmail||w.email||'';g('fpa-phone').value=w.phone||'';g('fpa-gov').value=w.gov||'';g('fpa-reg').value=w.regNumber||'';g('fpa-cn').value=w.contactName||'';g('fpa-wid').value=w.id;g('fpa-name').scrollIntoView({behavior:'smooth',block:'center'})}});}
-  function bindList(){document.querySelectorAll('#fpa-list [data-org]').forEach(function(card){var id=card.dataset.org;var o=S.orgs.find(function(x){return x.id===id});if(!o)return;
+  function bindList(){document.querySelectorAll('#fpa-list [data-tabgo]').forEach(function(b){b.onclick=function(){S.tab=b.dataset.tabgo;S.f='';render();var x=g('adm-form-fpaccounts');if(x)x.scrollIntoView({behavior:'smooth'})}});document.querySelectorAll('#fpa-list [data-org]').forEach(function(card){var id=card.dataset.org;var o=S.orgs.find(function(x){return x.id===id});if(!o)return;
     card.querySelectorAll('[data-ext]').forEach(function(b){b.onclick=function(){var d=addMonths(toD(o.paidUntil),+b.dataset.ext),x={paidUntil:TS(d),status:'active'};if(o.plan==='trial'){if(!confirm('تحويل «'+o.name+'» من حساب تجريبي لاشتراك مدفوع لحد '+fmt(d)+'؟'))return;x.plan='paid';x.seats=Math.max(3,+o.seats||0)}upd(id,x,o.plan==='trial'?'✅ اتحول لاشتراك لحد '+fmt(d):'✅ اتمد الاشتراك حتى '+fmt(d))}});
     var s=card.querySelector('[data-set]');if(s)s.onclick=function(){var v=card.querySelector('[data-date]').value;if(!v){T('اختار التاريخ');return}var d=new Date(v+'T23:59:00'),x={paidUntil:TS(d),status:'active'};if(o.plan==='trial'&&confirm('تحوّل «'+o.name+'» لاشتراك مدفوع؟\n\nOK = اشتراك مدفوع بـ 3 مستخدمين\nCancel = يفضل تجريبي ويتمد بس')){x.plan='paid';x.seats=Math.max(3,+o.seats||0)}upd(id,x,'✅ الحساب شغال حتى '+fmt(d))};
     var off=card.querySelector('[data-off]');if(off)off.onclick=function(){if(confirm('إيقاف حساب '+o.name+'؟ الجمعية مش هتقدر تستخدم المنصة لحد ما تشغله تاني.'))upd(id,{status:'suspended'},'⏸ اتوقف الحساب')};

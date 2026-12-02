@@ -85,32 +85,35 @@
           (waLink(o.phone)?'<a class="fpa-b g" style="text-decoration:none" target="_blank" rel="noopener" href="'+waLink(o.phone,t)+'">💬 واتساب</a>':'')+'</div>'}).join(''):'<div class="fpa-m">لسه مفيش عملاء ساخنين.</div>')+
       '<div class="fpa-m" style="margin-top:8px">لما جمعية تجريبية تدفع، دوس «+ شهر» أو «+ سنة» على حسابها وهيتحول لاشتراك عادي بـ 3 مستخدمين.</div></div>'}
   var FEAT={write:'كتابة المقترح','كتابة المقترح':'كتابة المقترح'};
-  // ---------- إيميل التجربة المجانية للحجوزات ----------
-  // مفيش خدمة إرسال إيميلات، فالأدمن بيبعت من Gmail على دفعات (Bcc) والنص جاهز للنسخ
-  var MAIL_SUBJ='تجربة مجانية لمنصة فرص التمويل حتى 30 نوفمبر – تنمويين مصر';
+  // ---------- إيميل عرض السعر للحجوزات ----------
+  // مفيش خدمة إرسال جماعي، فالأدمن بيبعت من Gmail على دفعات (Bcc) والنص جاهز للنسخ
+  var MAIL_SUBJ='عرض سعر خاص لجمعيتكم – منصة فرص التمويل من تنمويين مصر';
   var MAIL_BODY=['السلام عليكم ورحمة الله،','',
-    'نشكركم على تسجيل بيانات جمعيتكم على منصة فرص التمويل من تنمويين مصر.','',
-    'بمناسبة الوايت فرايداي، فتحنا المنصة لتجربة مجانية حتى 30 نوفمبر 2026، تقدرون خلالها:',
+    'نشكركم على اهتمامكم بمنصة فرص التمويل من تنمويين مصر.','',
+    'انتهت الفترة التجريبية المجانية، ويسعدنا أن نقدم لجمعيتكم عرض سعر خاص للاشتراك في المنصة، التي توفر على الجمعية الوقت والمجهود في:',
     '• متابعة فرص التمويل المفتوحة لمصر ونسبة توافق كل فرصة مع ملف جمعيتكم',
-    '• تحليل أي دعوة: الشروط والمخاطر وقرار التقديم من عدمه',
-    '• تصفح دليل الممولين في مصر وطريقة التقديم لكل جهة',
-    '• الحصول على أفكار مقترحات للفرصة التي تختارونها','',
-    'ومن الفرص المتاحة حاليا دعوة صندوق دعم مشروعات الجمعيات والمؤسسات الأهلية، وآخر موعد للتقديم عليها 13 ديسمبر 2026.','',
-    'لتفعيل التجربة في دقيقة، بنفس رقم الموبايل ورقم الإشهار المسجلين في الحجز:',PORTAL_URL+'trial.html','',
-    'دليل استخدام المنصة بالصور:',PORTAL_URL+'guide.html','',
-    'كتابة المقترح الكامل والموازنة وخطة العمل والنسخة الإنجليزية وإيميل التقديم متاحة للجمعيات المشتركة، ويمكنكم طلب عرض السعر من داخل المنصة في أي وقت.','',
+    '• تحليل أي دعوة: الشروط والمستندات المطلوبة والمخاطر وقرار التقديم من عدمه',
+    '• دليل الجهات المانحة التي تمول في مصر وطريقة التقديم لكل جهة',
+    '• كتابة مقترح خاص بجمعيتكم مبني على بياناتها وخبراتها، بالعربية والإنجليزية، ومعه إيميل التقديم',
+    '• إعداد الموازنة حسب شروط المانح ومراجعة جاهزية الطلب قبل التقديم',
+    '• حساب للجمعية يدخل عليه أكثر من عضو من فريقكم بصلاحيات مختلفة','',
+    'للحصول على عرض السعر فورا، اكتبوا بيانات جمعيتكم في الرابط التالي، وسيظهر لكم العرض مباشرة ويصلكم على الإيميل، ويمكنكم الموافقة عليه من نفس الصفحة:',PORTAL_URL+'offer.html','',
+    'لمشاهدة المنصة وهي تعمل فعليا:','https://youtu.be/CHYFHgbMaNo','',
     'ملاحظة: تنمويين مصر ليست جهة مانحة ولا تضمن الحصول على التمويل، ودورنا تسهيل وصولكم للفرص المناسبة وتقديم طلبات قوية.','',
     'مع خالص التحية،','فريق تنمويين مصر','',
     'إذا لم ترغبوا في تلقي رسائل منا، يرجى الرد على هذا الإيميل بكلمة «إلغاء».'].join('\n');
   var MAIL_TYPO=/@(gmail\.(co|con|cm|om|comm|cpm|coom)|gmal|gmai|gamil|gmial|gmaill|gimail|yaho|yahoo\.(co|con|cm)|yahooo|yhoo|hotmail\.(co|con)|hotmial|hotmal|hotmil|homail|outlook\.(co|con)|outlok)\b/i;
   function mailList(){var ok=[],bad=[],seen={};
-    (S.wait||[]).forEach(function(w){if(w.orgId||w.orgUid||w.status==='rejected'||w.status==='active')return;
+    // كل الحجوزات ما عدا المستبعدة واللي اشتركت أو وافقت على عرض أو حوّلت. الحسابات التجريبية بتدخل، لأنها لسه ما اشتركتش
+    var OB={};(S.orgs||[]).forEach(function(o){OB[o.id]=o});
+    (S.wait||[]).forEach(function(w){if(['rejected','active','accepted','paid'].indexOf(w.status)>-1)return;
+      var oid=w.orgId||w.trialOrg;if(oid&&!(OB[oid]&&OB[oid].plan==='trial'))return;
       [w.contactEmail,w.orgEmail,w.email].forEach(function(e){e=String(e||'').trim().toLowerCase();if(!e||seen[e])return;seen[e]=1;
         if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e)||MAIL_TYPO.test(e))bad.push({e:e,n:w.orgName||'',ph:w.phone||''});else ok.push(e)})});
     return {ok:ok,bad:bad}}
   function mailHTML(){if(!S.wait||!S.wait.length)return '';var L=mailList(),B=[],n=40;for(var i=0;i<L.ok.length;i+=n)B.push(L.ok.slice(i,i+n));
-    return '<details class="fpa-card" id="fpa-mail"><summary style="font-weight:800;color:#1a3a6e;cursor:pointer">📧 إيميل التجربة المجانية للحجوزات ('+L.ok.length+' إيميل)</summary>'+
-      '<div class="fpa-m" style="margin:8px 0">إيميل الجمعية وإيميل الشخص المسئول لكل الحجوزات اللي لسه ما اتفعلش لها حساب، من غير تكرار. ابعت من Gmail دفعة دفعة في «Bcc» علشان محدش يشوف إيميلات التانيين، وسيب بين الدفعات كام دقيقة.</div>'+
+    return '<details class="fpa-card" id="fpa-mail"><summary style="font-weight:800;color:#1a3a6e;cursor:pointer">📧 إيميل عرض السعر للحجوزات ('+L.ok.length+' إيميل)</summary>'+
+      '<div class="fpa-m" style="margin:8px 0">إيميل الجمعية وإيميل الشخص المسئول لكل الحجوزات اللي لسه ما اشتركتش (ومعاهم الحسابات التجريبية)، من غير تكرار. الإيميل فيه لينك طلب عرض السعر. ابعت من Gmail دفعة دفعة في «Bcc» علشان محدش يشوف إيميلات التانيين، وسيب بين الدفعات كام دقيقة.</div>'+
       '<div class="fpa-row" style="margin-bottom:8px"><button class="fpa-b p" id="fpa-msubj">📋 انسخ العنوان</button><button class="fpa-b p" id="fpa-mbody">📋 انسخ نص الإيميل</button></div>'+
       B.map(function(b,k){return '<div class="fpa-row" style="border-top:1px dashed #d3dee8;padding-top:6px;margin-top:6px"><b style="min-width:90px">دفعة '+(k+1)+' ('+b.length+')</b>'+
         '<button class="fpa-b" data-mcopy="'+k+'">📋 انسخ الإيميلات</button><a class="fpa-b g" style="text-decoration:none" target="_blank" rel="noopener" href="https://mail.google.com/mail/?view=cm&fs=1&bcc='+encodeURIComponent(b.join(','))+'&su='+encodeURIComponent(MAIL_SUBJ)+'">✉️ افتح في Gmail</a><span class="fpa-m" data-mdone="'+k+'"></span></div>'}).join('')+

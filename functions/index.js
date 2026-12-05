@@ -1165,6 +1165,20 @@ exports.academyAttend = onCall({region: "europe-west1"}, async (request) => {
     return {sessions: total, codes: out};
   }
 
+  // ضغطة على لينك جروب الواتساب (بعد التسجيل أو بعد تأكيد الحضور): بنسجل إنه داس علشان الأدمن يعرف مين محتاج يتضاف يدوي
+  if (d.action === "wa") {
+    if (await attBlocked(request)) throw new HttpsError("resource-exhausted", "محاولات غلط كتير.");
+    const phone = normEgPhone(d.phone);
+    if (!/^\d{8,15}$/.test(phone)) throw new HttpsError("invalid-argument", "الرقم مش صحيح");
+    const regRef = db.collection("course_registrations").doc(cid + "_" + phone);
+    const rs = await regRef.get();
+    if (!rs.exists) { await attFail(request); throw new HttpsError("not-found", "التسجيل مش موجود"); }
+    const up = {waClicks: FieldValue.increment(1), waLastAt: FieldValue.serverTimestamp()};
+    if (!rs.data().waClickedAt) up.waClickedAt = FieldValue.serverTimestamp();
+    await regRef.update(up);
+    return {ok: true};
+  }
+
   if (d.action === "confirm" || d.action === "checkin") {
     if (await attBlocked(request)) throw new HttpsError("resource-exhausted", "محاولات غلط كتير. استنى ربع ساعة وجرب تاني.");
     const phone = normEgPhone(d.phone);

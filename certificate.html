@@ -70,6 +70,11 @@ body{background:#eef3f8;font-family:Cairo,Tahoma,sans-serif;color:#1d2733;min-he
 .qr div{font-size:10.5px;color:#64748b;margin-top:2px}
 .foot{position:absolute;bottom:46px;right:80px;left:230px;display:flex;justify-content:space-between;font-size:12.5px;color:#64748b}
 .foot b{color:#1a3a6e}
+.co{display:flex;align-items:center;justify-content:center;gap:18px}
+.co .x{font-size:15px;font-weight:800;color:#64748b;border-right:1.5px solid #cbd5e1;border-left:1.5px solid #cbd5e1;padding:4px 16px}
+.co .pl{height:54px;max-width:230px;object-fit:contain}
+/* التدريب المشترك: سطر زيادة للمحاضرين، فبنقرّب المسافات علشان مايلمسش الـ QR */
+.page.pt .title{margin-top:2px;font-size:52px}.page.pt .lead{margin-top:10px}.page.pt .course-l{margin-top:6px}.page.pt .name{font-size:58px}
 </style>
 </head>
 <body>
@@ -94,11 +99,12 @@ body{background:#eef3f8;font-family:Cairo,Tahoma,sans-serif;color:#1d2733;min-he
     <div class="course-l">التدريب الأونلاين</div>
     <div class="course" data-f="course"></div>
     <div class="meta" data-f="meta"></div>
+    <div class="meta" data-f="lect" style="display:none;margin-top:4px;font-weight:700;color:#1a3a6e"></div>
   </div>
   <div class="sig">
     <div class="s"><div class="ln"></div><b data-f="trainer"></b><i>المدرب</i></div>
     <div class="qr"><img data-f="qr" alt="QR"><div>امسح للتحقق من الشهادة</div></div>
-    <div class="s"><div class="ln"></div><b>مصطفى الزيني</b><i>مؤسس أكاديمية تنمويين مصر</i></div>
+    <div class="s" data-f="founder"><div class="ln"></div><b>مصطفى الزيني</b><i>مؤسس أكاديمية تنمويين مصر</i></div>
   </div>
   <div class="foot"><span>رقم الشهادة: <b dir="ltr" data-f="id"></b></span><span data-f="issued"></span><span dir="ltr">elzieni2007-crypto.github.io/tanmoyeen-masr</span></div>
 </div>
@@ -184,6 +190,22 @@ body{background:#eef3f8;font-family:Cairo,Tahoma,sans-serif;color:#1d2733;min-he
     var node=document.getElementById('tpl').content.firstElementChild.cloneNode(true);
     function set(k,v){ var el=node.querySelector('[data-f="'+k+'"]'); if(el) el.textContent=v; }
     set('name',c.name); set('course',c.courseTitle); set('trainer',c.trainer||'—'); set('id',id);
+    // تدريب مشترك: لوجو الجهة الشريكة جنب لوجو الأكاديمية، واسمها في نص الشهادة، وتوقيع ممثلها لو موجود
+    var PN=c.partnerName||'';
+    if(PN){
+      node.classList.add('pt');
+      var lg=node.querySelector('.logo'), co=document.createElement('div'); co.className='co';
+      lg.parentNode.insertBefore(co,lg); co.appendChild(lg);
+      var x=document.createElement('span'); x.className='x'; x.textContent='بالتعاون مع'; co.appendChild(x);
+      if(c.partnerLogo){ var pl=document.createElement('img'); pl.className='pl'; pl.alt=PN; pl.crossOrigin='anonymous'; pl.src=c.partnerLogo; co.appendChild(pl); }
+      else { var pt=document.createElement('b'); pt.style.cssText='font-size:28px;color:#1a3a6e'; pt.textContent=PN; co.appendChild(pt); }
+      node.querySelector('.lead').textContent='تشهد أكاديمية تنمويين مصر للتعلم عن بعد بالتعاون مع '+PN+' بحضور';
+      // التدريبات المشتركة: تحت باسم الجهتين (من غير أسماء أشخاص ولا خطوط توقيع)، والمحاضرين في سطر المعلومات
+      var fo=node.querySelector('[data-f="founder"]'); fo.querySelector('b').textContent='أكاديمية تنمويين مصر'; fo.querySelector('i').textContent='الجهة المنظمة';
+      var s1=node.querySelector('.sig .s'), sb=s1.querySelector('b'); sb.textContent=c.partnerFullName||PN; s1.querySelector('i').textContent=c.partnerSignTitle||'شريك التدريب';
+      s1.style.width='330px'; if(sb.textContent.length>28){ sb.style.fontSize='15px'; sb.style.lineHeight='1.4'; }
+      node.querySelectorAll('.sig .ln').forEach(function(l){ l.style.borderBottom='0'; });
+    }
     var meta=[];
     if(c.courseDate&&c.courseEndDate&&c.courseEndDate!==c.courseDate){
       var d1=toDate(c.courseDate), d2=toDate(c.courseEndDate);
@@ -191,6 +213,7 @@ body{background:#eef3f8;font-family:Cairo,Tahoma,sans-serif;color:#1d2733;min-he
         ? 'المنعقد في الفترة من '+d1.getDate()+' إلى '+d2.getDate()+' '+MONTHS[d2.getMonth()]+' '+d2.getFullYear()
         : 'المنعقد في الفترة من '+arDate(c.courseDate)+' إلى '+arDate(c.courseEndDate));
     } else if(c.courseDate) meta.push('المنعقد يوم '+arDate(c.courseDate)); if(c.hours) meta.push('بإجمالي '+c.hours+' ساعات تدريبية');
+    if(PN&&c.trainer){ var le=node.querySelector('[data-f="lect"]'); le.textContent=(/[-–،,]|\sو/.test(c.trainer)?'المحاضرون: ':'المحاضر: ')+c.trainer; le.style.display=''; }
     set('meta',meta.join('  •  ')); set('issued','تاريخ الإصدار: '+arDate(c.issuedAt));
     var qr=qrcode(0,'M'); qr.addData(url); qr.make();
     node.querySelector('[data-f="qr"]').src=qr.createDataURL(6,1);
@@ -200,10 +223,10 @@ body{background:#eef3f8;font-family:Cairo,Tahoma,sans-serif;color:#1d2733;min-he
     var issued=toDate(c.issuedAt)||new Date();
     var li='https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME'+
       '&name='+encodeURIComponent('شهادة حضور: '+c.courseTitle)+
-      '&organizationName='+encodeURIComponent('أكاديمية تنمويين مصر للتعلم عن بعد')+
+      '&organizationName='+encodeURIComponent('أكاديمية تنمويين مصر للتعلم عن بعد'+(PN?' بالتعاون مع '+PN:''))+
       '&issueYear='+issued.getFullYear()+'&issueMonth='+(issued.getMonth()+1)+
       '&certUrl='+encodeURIComponent(url)+'&certId='+encodeURIComponent(id);
-    wrap.innerHTML='<div class="ok">✅ <div><b>شهادة صحيحة وموثّقة</b><br>صادرة من أكاديمية تنمويين مصر للتعلم عن بعد باسم <b>'+esc(c.name)+'</b> — رقم <span dir="ltr">'+esc(id)+'</span></div></div>'+
+    wrap.innerHTML='<div class="ok">✅ <div><b>شهادة صحيحة وموثّقة</b><br>صادرة من أكاديمية تنمويين مصر للتعلم عن بعد'+(PN?' بالتعاون مع '+esc(PN):'')+' باسم <b>'+esc(c.name)+'</b> — رقم <span dir="ltr">'+esc(id)+'</span></div></div>'+
       '<div class="stage" id="stage"><div class="scaler" id="scaler"></div></div>'+
       '<div class="actions"><button type="button" id="b-pdf">📄 تحميل PDF</button><button type="button" id="b-png" class="alt">🖼️ تحميل صورة</button>'+
       '<a class="li" id="b-li" href="'+li+'" target="_blank" rel="noopener">in أضفها على LinkedIn</a>'+

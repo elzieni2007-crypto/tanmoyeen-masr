@@ -9460,6 +9460,8 @@ var ST={new:{t:'⏳ جديد',c:'#d49a00'},confirmed:{t:'✅ مؤكد',c:'#00a37
 var CST={open:'🟢 التسجيل مفتوح',closed:'🔒 التسجيل مقفول',finished:'🏁 انتهى'};
 var DEFAULT_TPL=[
   {name:'✅ تأكيد التسجيل',title:'✅ تم تأكيد تسجيلك',text:'أهلاً {الاسم} 👋\nتم تأكيد تسجيلك في تدريب "{الكورس}" مع {المدرب}.\n🗓️ الموعد: {الموعد}\nهنبعتلك لينك الحضور قبل التدريب.\n👥 انضم لجروب التدريب على واتساب: {الجروب}\nأكاديمية تنمويين مصر للتعلم عن بعد'},
+  {name:'📅 أكّد حضورك',title:'📅 أكّد حضورك في التدريب',text:'أهلاً {الاسم} 👋\nتدريب "{الكورس}" {الموعد}.\nعلشان نحجزلك مكانك ويظهرلك لينك الدخول، أكّد حضورك من هنا:\n{الحضور}\n⚠️ لينك الدخول بيظهر للي أكّدوا بس.\nأكاديمية تنمويين مصر 🌱'},
+  {name:'📍 كود الحضور (وقت الجلسة)',title:'📍 سجّل حضورك',text:'يا {الاسم} 👋\nعلشان حضورك يتسجل وتاخد الشهادة، افتح اللينك ده واكتب رقم موبايلك والكود اللي قاله المحاضر:\n{الحضور}'},
   {name:'🔗 لينك الحضور',title:'🔗 لينك حضور التدريب',text:'أهلاً {الاسم}\nده لينك حضور تدريب "{الكورس}":\n{الرابط}\n🗓️ {الموعد}\nياريت تدخل قبل الموعد بـ 5 دقايق. مستنيينك 🌱'},
   {name:'⏰ تذكير قبل الموعد',title:'⏰ تذكير: التدريب قرّب',text:'تذكير يا {الاسم} ⏰\nتدريب "{الكورس}" {الموعد}.\nلينك الدخول: {الرابط}'},
   {name:'🎓 الشهادات جاهزة (رسالة واحدة للكل)',title:'🎓 شهادات الحضور جاهزة',text:'🎓 شهادات الحضور جاهزة!\n\nمبروك لكل اللي حضروا تدريب "{الكورس}" مع {المدرب} 🎉\n\n📥 تستلم شهادتك إزاي؟\n1️⃣ افتح اللينك ده:\n{الشهادات}\n2️⃣ اكتب رقم الموبايل اللي سجلت بيه في التدريب\n3️⃣ اكتب الإيميل اللي سجلت بيه\n4️⃣ دوس "🔎 اعرض شهادتي" وهتظهرلك شهادتك\n5️⃣ من نفس الصفحة تقدر تحمّلها PDF أو صورة، وتضيفها على LinkedIn، وتشاركها على فيسبوك وواتساب\n\n⚠️ لازم نفس الموبايل والإيميل اللي سجلت بيهم بالظبط، عشان شهادتك محمية ومحدش غيرك يفتحها.\n\n💚 ولو شاركتها على فيسبوك أو لينكدإن، منشن تنمويين مصر ونفرح بيك!\n#تنمويين_مصر #أكاديمية_تنمويين_مصر'},
@@ -9524,11 +9526,11 @@ function fill(text,course,reg){
   var name=reg&&reg.name?String(reg.name).split(/\s+/)[0]:'';
   var vals={'الاسم':name,'الكورس':course.title||'','التدريب':course.title||'','المدرب':course.trainer||'',
     'الموعد':[dateRange(course),course.timeText].filter(Boolean).join(' — '),'الرابط':course.link||'',
-    'الجروب':course.waGroup||'','الشهادة':reg&&reg.certId?certUrl(reg.certId):'','الشهادات':APP_URL+'certificate.html'};
+    'الجروب':course.waGroup||'','الشهادة':reg&&reg.certId?certUrl(reg.certId):'','الشهادات':APP_URL+'certificate.html','الحضور':course.id?APP_URL+'attend.html?c='+encodeURIComponent(course.id):''};
   return String(text||'').split('\n').filter(function(line){
     // لو السطر فيه لينك أو جروب أو شهادة مش موجودين، بيتشال السطر كله بدل ما يفضل ناقص
     var m=line.match(/\{(الرابط|الجروب|الشهادة)\}/g); return !m||m.every(function(t){ return vals[t.slice(1,-1)]; });
-  }).join('\n').replace(/\{(الاسم|الكورس|التدريب|المدرب|الموعد|الرابط|الجروب|الشهادة|الشهادات)\}/g,function(_,k){ return vals[k]; })
+  }).join('\n').replace(/\{(الاسم|الكورس|التدريب|المدرب|الموعد|الرابط|الجروب|الشهادة|الشهادات|الحضور)\}/g,function(_,k){ return vals[k]; })
     .replace(/[ \t]{2,}/g,' ').replace(/[ \t]+([،,.!؟])/g,'$1');
 }
 function withOS(fn){ window.OneSignalDeferred=window.OneSignalDeferred||[]; window.OneSignalDeferred.push(fn); }
@@ -9657,7 +9659,7 @@ function renderForm(c){
   var pushOk=(('Notification' in window)&&('serviceWorker' in navigator))||(window.tmInMedianApp&&window.tmInMedianApp());
   body.innerHTML=
     '<div class="tma-form-ttl"><b>'+FORM_TITLE+'</b><span>سجّل بياناتك وهيوصلك تأكيد ولينك الحضور</span></div>'+
-    '<div class="tma-card"><div class="tma-ttl">🎓 '+esc(c.title)+'</div>'+courseMeta(c)+shareRow(c)+'</div>'+
+    '<div class="tma-card"><div class="tma-ttl">🎓 '+esc(c.title)+'</div>'+(c.partnerName?'<div class="aca-small" style="font-weight:800;color:#0b6a93;margin:2px 0 4px">🤝 بالتعاون مع '+esc(c.partnerName)+'</div>':'')+courseMeta(c)+shareRow(c)+'</div>'+
     '<div class="tma-card">'+
       f('tma-name','الاسم بالكامل',true,'text','مثال: أحمد محمد علي حسن')+
       '<div class="tma-meta" style="margin:-6px 0 8px">اكتب اسمك ثلاثي أو رباعي بالعربي، زي ما هو في البطاقة.</div>'+
@@ -9672,7 +9674,7 @@ function renderForm(c){
       '<div class="tma-f"><label>حضرت تدريبات مع الأكاديمية قبل كده؟</label><select id="tma-prev"><option value="">اختار</option><option>لا، دي أول مرة</option><option>أيوه، حضرت قبل كده</option></select></div>'+
       '<div class="tma-f"><label>عرفت بالتدريب منين؟</label><select id="tma-heard"><option value="">اختار</option><option>جروب تنمويين مصر على فيسبوك</option><option>تطبيق تنمويين مصر</option><option>واتساب</option><option>لينكدإن</option><option>صديق أو زميل</option><option>غير ذلك</option></select></div>'+
       '<div class="tma-f"><label>عندك سؤال أو ملاحظة للمدرب؟</label><textarea id="tma-notes" rows="3" placeholder="اختياري"></textarea></div>'+
-      '<label class="tma-chk"><input type="checkbox" id="tma-consent"> <span>أوافق إن أكاديمية تنمويين مصر تتواصل معايا بخصوص التدريب (واتساب / إيميل / إشعارات). <b style="color:#e05050">*</b></span></label>'+
+      '<label class="tma-chk"><input type="checkbox" id="tma-consent"> <span>أوافق إن أكاديمية تنمويين مصر تتواصل معايا بخصوص التدريب (واتساب / إيميل / إشعارات)'+(c.partnerName?'، وإن بيانات التسجيل تتشارك مع '+esc(c.partnerName)+' شريك التدريب للتواصل بخصوص التدريب':'')+'. <b style="color:#e05050">*</b></span></label>'+
       (pushOk?'<label class="tma-chk"><input type="checkbox" id="tma-push" checked> <span>🔔 ابعتولي تأكيد التسجيل ولينك الحضور كإشعار على الموبايل</span></label>':'')+
       '<div class="tma-err" id="tma-err"></div>'+
       '<button class="tma-btn" type="button" id="tma-submit">✅ تأكيد التسجيل</button>'+
@@ -9845,10 +9847,17 @@ function courseForm(c){
     inp('ac-time','الموعد (اليوم والساعة)',c.timeText,'text','مثال: الثلاثاء 7 مساءً')+
     inp('ac-dur','المدة',c.duration,'text','مثال: 3 جلسات × ساعتين')+
     inp('ac-hours','عدد الساعات التدريبية (بيتكتب في الشهادة)',c.hours,'number','مثال: 6')+
+    inp('ac-sess','عدد الجلسات (للحضور بالكود — الشهادة للي يحضر كلها)',c.sessions||1,'number','مثال: 2')+
     '<div class="tma-f"><label>المنصة</label><select id="ac-plat">'+['Zoom','Google Meet','Microsoft Teams','فيسبوك لايف','أخرى'].map(function(p){return '<option'+(c.platform===p?' selected':'')+'>'+p+'</option>';}).join('')+'</select></div>'+
     inp('ac-link','لينك الحضور (مش بيظهر للناس — بيتبعت في الرسائل بس)',c.link,'url','https://...')+
     inp('ac-group','لينك جروب واتساب التدريب (بيظهر بعد التسجيل)',c.waGroup,'url','https://chat.whatsapp.com/...')+
     inp('ac-seats','عدد المقاعد (سيبه فاضي لو مفتوح)',c.seats,'number')+
+    '<div class="tma-f" style="background:#f6f9fc;border-radius:10px;padding:8px;margin-top:6px"><label style="font-weight:900;color:#1a3a6e">🤝 جهة شريكة (اختياري — لو التدريب مشترك)</label>'+
+      '<div class="aca-small" style="margin-bottom:6px">لو كتبت اسم الجهة: لوجوها بيظهر على الشهادة جنب لوجو الأكاديمية واسمها تحت، والمحاضرين (من خانة المدرب) بيتكتبوا في سطر المعلومات، وفورم التسجيل بيقول إن البيانات بتتشارك معاها، وتقدر تعمل لها لينك متابعة.</div></div>'+
+    inp('ac-pname','اسم الجهة الشريكة',c.partnerName,'text','مثال: Enablix')+
+    inp('ac-plogo','لوجو الجهة الشريكة (اسم الملف في الريبو أو لينك صورة)',c.partnerLogo,'text','partners/enablix.png')+
+    inp('ac-pfull','اسم الجهة كامل (بيظهر تحت في الشهادة مكان التوقيع)',c.partnerFullName,'text','Enablix Consultancy & Integrated Services Hub')+
+    inp('ac-psignt','الصفة تحت اسم الجهة',c.partnerSignTitle,'text','الرئيس التنفيذي')+
     '<div class="tma-f"><label>حالة التسجيل</label><select id="ac-status">'+Object.keys(CST).map(function(k){return '<option value="'+k+'"'+(c.status===k?' selected':'')+'>'+CST[k]+'</option>';}).join('')+'</select></div>'+
     '<div class="tma-f"><label>وصف التدريب</label><textarea id="ac-desc" rows="5" placeholder="محاور التدريب، الفئة المستهدفة، الشهادة...">'+esc(c.desc||'')+'</textarea></div>'+
     '<button class="tma-btn" id="ac-save">💾 حفظ</button>'+(c.id?'<button class="tma-btn alt" id="ac-del" style="color:#b42318">🗑️ حذف التدريب</button>':'')+'</div>';
@@ -9856,7 +9865,9 @@ function courseForm(c){
   $('ac-save').onclick=async function(){
     var title=$('ac-title').value.trim(); if(!title){ say('⚠️ اكتب اسم التدريب'); return; }
     var data={title:title,trainer:$('ac-trainer').value.trim(),startDate:$('ac-date').value,endDate:($('ac-end').value&&$('ac-end').value>$('ac-date').value)?$('ac-end').value:'',timeText:$('ac-time').value.trim(),duration:$('ac-dur').value.trim(),
-      hours:Number($('ac-hours').value)||0,platform:$('ac-plat').value,link:$('ac-link').value.trim(),waGroup:$('ac-group').value.trim(),seats:Number($('ac-seats').value)||0,status:$('ac-status').value,desc:$('ac-desc').value.trim(),updatedAt:FV().serverTimestamp()};
+      hours:Number($('ac-hours').value)||0,sessions:Math.max(1,Math.min(10,Number($('ac-sess').value)||1)),platform:$('ac-plat').value,link:$('ac-link').value.trim(),waGroup:$('ac-group').value.trim(),seats:Number($('ac-seats').value)||0,status:$('ac-status').value,desc:$('ac-desc').value.trim(),
+      partnerName:$('ac-pname').value.trim(),partnerLogo:$('ac-plogo').value.trim(),partnerFullName:$('ac-pfull').value.trim(),partnerSignTitle:$('ac-psignt').value.trim(),updatedAt:FV().serverTimestamp()};
+    if(data.partnerName&&!data.partnerLogo){ say('⚠️ حط لوجو الجهة الشريكة (اسم الملف أو اللينك)'); return; }
     try{
       if(c.id){ await getDb().collection('courses').doc(c.id).update(data); say('✅ اتحفظ'); await loadAll(); courseView(c.id); }
       else{ data.createdAt=FV().serverTimestamp(); data.registeredCount=0; var ref=await getDb().collection('courses').add(data); say('✅ اتضاف التدريب'); await loadAll(); courseView(ref.id); }
@@ -9904,6 +9915,53 @@ function certBtnText(){
 async function loadTpls(){
   try{ var s=await getDb().collection('settings').doc('academy_templates').get(); A.tpls=(s.exists&&s.data().list)||[]; }catch(e){ A.tpls=[]; }
 }
+// بيانات الجهة الشريكة اللي بتتنسخ في الشهادة (لو التدريب مشترك)
+function certPartner(c){ return {partnerName:c.partnerName||'',partnerLogo:c.partnerLogo||'',partnerFullName:c.partnerFullName||'',partnerSignTitle:c.partnerSignTitle||''}; }
+// لينك متابعة للجهة الشريكة: بيشوفوا المسجلين في التدريب ده بس، من غير دخول لوحة الأدمن
+async function partnerLink(c,renew){
+  try{ say('⏳ بنجهز اللينك…');
+    var r=await firebase.app().functions('europe-west1').httpsCallable('academyPartner')({action:'link',cid:c.id,renew:!!renew});
+    var url=location.origin+location.pathname.replace(/[^\/]*$/,'')+'partner.html?c='+encodeURIComponent(c.id)+'&k='+encodeURIComponent(r.data.key);
+    var box=document.createElement('div');box.style.cssText='position:fixed;inset:0;background:rgba(10,25,50,.55);z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,sans-serif';
+    box.innerHTML='<div style="background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 16px 22px"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1;color:#1a3a6e">🤝 لينك متابعة '+esc(c.partnerName)+'</b><button data-x style="border:0;background:none;font-size:18px">✕</button></div>'+
+      '<div class="aca-small" style="margin:6px 0">اللي معاه اللينك ده يشوف المسجلين في «'+esc(c.title)+'» بس (الاسم والجهة والوظيفة والمحافظة والموبايل والإيميل والحالة)، ويقدر ينزلهم Excel. ابعته لمسؤول الجهة بس.</div>'+
+      '<div dir="ltr" style="background:#f6f9fc;border-radius:10px;padding:8px;font-size:12px;word-break:break-all">'+esc(url)+'</div>'+
+      '<div style="display:flex;gap:6px;margin-top:10px"><button class="tma-btn" data-cp style="flex:1">📋 نسخ اللينك</button><a class="tma-btn" style="flex:1;text-align:center;text-decoration:none;background:#00a35a" target="_blank" href="https://wa.me/?text='+encodeURIComponent('لينك متابعة المسجلين في تدريب «'+c.title+'»:\n'+url)+'">💬 واتساب</a></div>'+
+      '<button class="tma-btn alt" data-renew style="width:100%;margin-top:8px;color:#b42318">🔄 اعمل لينك جديد (اللينك القديم يبطل)</button></div>';
+    document.body.appendChild(box);
+    box.onclick=function(e){ if(e.target===box||e.target.closest('[data-x]')) box.remove(); };
+    box.querySelector('[data-cp]').onclick=function(){ copy(url,'✅ اتنسخ لينك المتابعة'); };
+    box.querySelector('[data-renew]').onclick=function(){ if(confirm('اللينك القديم هيبطل يشتغل. نكمل؟')){ box.remove(); partnerLink(c,true); } };
+  }catch(e){ say('❌ '+(/not-found|internal/i.test(String(e.code||''))?'محتاجة deploy للـ function academyPartner':(e.message||e))); }
+}
+// ---------- تأكيد الحضور + كود الحضور وقت الجلسة ----------
+function attCall(d){ return firebase.app().functions('europe-west1').httpsCallable('academyAttend')(d).then(function(r){return r.data;}); }
+function attUrl(c){ return APP_URL+'attend.html?c='+encodeURIComponent(c.id); }
+function attMarks(r){ var a=r.att||{}, n=+(A.course&&A.course.sessions)||1, out=[];
+  for(var s=1;s<=n;s++){ var t=a['s'+s]; out.push((n>1?'ج'+s+' ':'')+(t&&t.toDate?'✅ '+t.toDate().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):'—')); }
+  return Object.keys(a).length?'<div class="aca-small">📍 الحضور بالكود: '+out.join(' • ')+'</div>':''; }
+async function attPanel(c,op,s){
+  var box=$('aca-attbox'); if(!box) return;
+  box.innerHTML='<div class="aca-small">⏳ بنحمّل أكواد الحضور…</div>';
+  try{ var st=await attCall(op?{action:'code',cid:c.id,op:op,s:s}:{action:'state',cid:c.id}); }
+  catch(e){ box.innerHTML='<div class="aca-small" style="color:#b42318">❌ '+esc(/not-found|internal/i.test(String(e.code||''))?'محتاجة deploy للـ function academyAttend':(e.message||e))+'</div>'; return; }
+  var regs=regsOf(c.id), act=regs.filter(function(r){return r.status!=='cancelled';}), conf=regs.filter(function(r){return r.status==='confirmed'||r.status==='attended';}).length;
+  var h='<div class="aca-small" style="margin-bottom:8px">✅ أكّدوا: <b>'+conf+'</b> من <b>'+act.length+'</b> مسجل • 🎓 حضروا كل الجلسات: <b>'+regs.filter(function(r){return r.status==='attended';}).length+'</b></div>';
+  for(var k=1;k<=st.sessions;k++){ var x=st.codes[k]||{}, n=regs.filter(function(r){return r.att&&r.att['s'+k];}).length;
+    h+='<div style="border:1.5px solid '+(x.open?'#00a37a':'#e2e8f0')+';border-radius:12px;padding:10px;margin-bottom:8px;background:'+(x.open?'#eefaf4':'#fff')+'">'+
+      '<div class="aca-row"><div class="t">الجلسة '+k+'</div><span style="font-size:11px;font-weight:800;color:'+(x.open?'#00a37a':'#64748b')+'">'+(x.open?'🟢 مفتوح لحد '+new Date(x.closesAt).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):'⚪ مقفول')+'</span></div>'+
+      '<div style="font-size:34px;font-weight:900;letter-spacing:8px;color:#1a3a6e;text-align:center;direction:ltr">'+esc(x.code||'----')+'</div>'+
+      '<div class="aca-small" style="text-align:center">📍 سجّلوا حضورهم: <b>'+n+'</b></div>'+
+      '<div class="aca-row" style="margin-top:6px">'+(x.open?'<button class="aca-b r" data-att="close" data-s="'+k+'" style="flex:1">⏹️ اقفل الكود</button>':'<button class="aca-b g" data-att="open" data-s="'+k+'" style="flex:1">▶️ افتح الكود</button>')+
+      '<button class="aca-b" data-att="new" data-s="'+k+'">🔄 كود جديد</button></div></div>';
+  }
+  h+='<div class="aca-row"><button class="aca-b p" id="att-copy" style="flex:1">📋 نسخ لينك الحضور</button><button class="aca-b" id="att-ref">🔄 تحديث الأرقام</button></div>'+
+    '<div class="aca-small" style="margin-top:6px">نفس اللينك للتأكيد قبل التدريب ولكود الحضور وقت الجلسة. ابعته برسالة «📅 أكّد حضورك» قبلها بيومين، وحطه في شات الجلسة مع الكود. الكود بيتقفل لوحده بعد 4 ساعات.</div>';
+  box.innerHTML=h;
+  box.querySelectorAll('[data-att]').forEach(function(b){ b.onclick=function(){ var o=b.getAttribute('data-att'); if(o==='new'&&!confirm('الكود القديم هيبطل. نكمل؟')) return; attPanel(c,o,+b.getAttribute('data-s')); }; });
+  $('att-copy').onclick=function(){ copy(attUrl(c),'✅ اتنسخ لينك الحضور'); };
+  $('att-ref').onclick=async function(){ await loadAll(); courseView(c.id); };
+}
 async function courseView(id){
   A.course=A.courses.filter(function(c){return c.id===id;})[0]; if(!A.course){ admHome(); return; }
   A.filter='all'; A.q='';
@@ -9911,9 +9969,10 @@ async function courseView(id){
   var c=A.course, box=$('adm-form-academy');
   var link=courseLink(c);
   box.innerHTML='<div class="aca-bar"><button class="aca-b" id="aca-back">← كل التدريبات</button><button class="aca-b" id="aca-edit">✏️ تعديل</button>'+
-      '<button class="aca-b" id="aca-share">🔗 نسخ لينك التسجيل</button><button class="aca-b y" id="aca-cert">🎓 إصدار الشهادات</button></div>'+
+      '<button class="aca-b" id="aca-share">🔗 نسخ لينك التسجيل</button><button class="aca-b y" id="aca-cert">🎓 إصدار الشهادات</button>'+(c.partnerName?'<button class="aca-b" id="aca-partner">🤝 لينك متابعة '+esc(c.partnerName)+'</button>':'')+'</div>'+
     '<div class="aca-card"><div class="tma-ttl">🎓 '+esc(c.title)+'</div><div class="aca-small">'+esc(CST[c.status]||'')+(c.trainer?' • 👤 '+esc(c.trainer):'')+((c.startDate||c.timeText)?' • 🗓️ '+esc([c.startDate,c.timeText].filter(Boolean).join(' — ')):'')+(c.seats?' • 🪑 '+c.seats+' مقعد':'')+'</div>'+
       (c.link?'<div class="aca-small" dir="ltr" style="text-align:right;word-break:break-all">'+esc(c.link)+'</div>':'<div class="aca-small" style="color:#b42318">⚠️ لسه مفيش لينك حضور — ضيفه من "تعديل" عشان يتبعت في الرسائل</div>')+shareRow(c)+'</div>'+
+    '<div class="aca-card"><div class="t" style="font-weight:800;color:#1a2a3a;font-size:13px;margin-bottom:6px">📍 تأكيد الحضور وكود الجلسة</div><div id="aca-attbox"></div></div>'+
     msgPanel()+
     '<div class="aca-card"><div class="aca-row"><div class="t">👥 المسجلين</div><button class="aca-b g" id="aca-xl">📥 Excel</button><button class="aca-b r" id="aca-pdf">📄 PDF</button></div>'+
       '<button class="aca-b p" id="aca-att" style="width:100%;margin-top:8px;padding:11px">📥 رفع ملف الحضور (Zoom / Meet / Teams / Excel) وتعليم الحاضرين تلقائي</button>'+
@@ -9930,6 +9989,8 @@ async function courseView(id){
   $('aca-edit').onclick=function(){ courseForm(c); };
   $('aca-share').onclick=function(){ copy(link,'✅ اتنسخ لينك التسجيل — انشره على فيسبوك وواتساب'); };
   $('aca-cert').onclick=issueCerts;
+  if($('aca-partner')) $('aca-partner').onclick=function(){ partnerLink(c,false); };
+  attPanel(c);
   $('aca-cert').textContent=certBtnText();
   $('aca-xl').onclick=function(){ window.tmExportRows('تسجيلات '+c.title,filtered().map(cleanReg),'xlsx'); };
   $('aca-pdf').onclick=function(){ window.tmExportRows('تسجيلات '+c.title,filtered().map(cleanReg),'pdf'); };
@@ -9953,7 +10014,7 @@ function renderRegs(){
     return '<div style="border-top:1px solid #eef2f6;padding:10px 0"><div class="aca-row"><input type="checkbox" data-sel="'+esc(r.id)+'"'+(A.sel&&A.sel[r.id]?' checked':'')+' style="width:18px;height:18px;flex:none"><div class="t">'+esc(r.name)+'</div><span style="font-size:10px;font-weight:800;color:'+s.c+'">'+s.t+'</span></div>'+
       '<div class="aca-small">📱 <a href="https://wa.me/'+waNumber(r.phone)+'" target="_blank" dir="ltr">'+esc(r.phone)+'</a> • ✉️ <span dir="ltr">'+esc(r.email||'')+'</span>'+(r.pushId?' • 🔔':'')+(r.sent&&Object.keys(r.sent).length?' • ✉️ '+Object.keys(r.sent).length+' رسالة':'')+'</div>'+
       '<div class="aca-small">'+[r.gov,r.org,r.jobTitle].filter(Boolean).map(esc).join(' • ')+(r.notes?'<br>💬 '+esc(r.notes):'')+'</div>'+
-      (r.certId?'<div class="aca-small">🎓 <a href="'+certUrl(r.certId)+'&a=1" target="_blank" dir="ltr">'+esc(r.certId)+'</a> • '+certBadge(r)+'</div>':'')+
+      attMarks(r)+(r.certId?'<div class="aca-small">🎓 <a href="'+certUrl(r.certId)+'&a=1" target="_blank" dir="ltr">'+esc(r.certId)+'</a> • '+certBadge(r)+'</div>':'')+
       '<div class="aca-row" style="margin-top:6px"><select data-r="'+esc(r.id)+'" style="flex:1;border:1.5px solid #d6dee8;border-radius:9px;padding:6px;font-family:Cairo,sans-serif;font-size:12px">'+
         Object.keys(ST).map(function(k){return '<option value="'+k+'"'+((r.status||'new')===k?' selected':'')+'>'+ST[k].t+'</option>';}).join('')+'</select>'+
       '<button class="aca-b r" data-del="'+esc(r.id)+'">🗑️</button></div></div>';
@@ -10099,7 +10160,7 @@ function msgPanel(){
     '<select id="aca-tpl"><option value="">📋 اختار رسالة محفوظة...</option>'+tpls.map(function(t,i){return '<option value="'+i+'">'+esc(t.name)+'</option>';}).join('')+'</select>'+
     '<input id="aca-mtitle" placeholder="عنوان الرسالة (للإشعار والإيميل)">'+
     '<textarea id="aca-mtext" rows="6" placeholder="اكتب الرسالة..."></textarea>'+
-    '<div class="aca-small" style="margin-bottom:6px">بيتغيروا تلقائيًا: <b>{الاسم}</b> <b>{الكورس}</b> <b>{المدرب}</b> <b>{الموعد}</b> <b>{الرابط}</b> <b>{الجروب}</b> <b>{الشهادة}</b> (لكل شخص) <b>{الشهادات}</b> (لينك واحد للكل)</div>'+
+    '<div class="aca-small" style="margin-bottom:6px">بيتغيروا تلقائيًا: <b>{الاسم}</b> <b>{الكورس}</b> <b>{المدرب}</b> <b>{الموعد}</b> <b>{الرابط}</b> <b>{الجروب}</b> <b>{الشهادة}</b> (لكل شخص) <b>{الشهادات}</b> (لينك واحد للكل) <b>{الحضور}</b> (تأكيد الحضور وكود الجلسة)</div>'+
     '<select id="aca-to"><option value="active">👥 كل المسجلين (ماعدا الملغي)</option><option value="confirmed">✅ المؤكدين بس</option><option value="waitlist">🕒 قائمة الانتظار بس</option><option value="attended">🎓 اللي حضروا بس</option><option value="nocert">🙈 اللي لسه ماشافوش شهادتهم</option></select>'+
     '<label class="aca-small" style="display:flex;gap:6px;align-items:center;margin-bottom:6px;font-weight:800;color:#1a3a6e"><input type="checkbox" id="aca-skip" checked style="width:16px;height:16px"> تخطي اللي وصلتهم نفس الرسالة قبل كده (بأي طريقة)</label>'+
     '<div class="aca-small" id="aca-cnt" style="margin-bottom:8px"></div>'+
@@ -10221,7 +10282,7 @@ async function issueCerts(){
   var todo=att.filter(function(r){return !r.certId;});
   // الشهادات اللي اتصدرت قبل كده: نضيفلها بصمة الموبايل عشان صفحة "استلم شهادتك" تلاقيها
   var old=att.filter(function(r){return r.certId;});
-  if(old.length){ try{ var bb=getDb().batch(); for(var k=0;k<old.length;k++){ var hh=await phHash(old[k].phone,old[k].email); bb.set(getDb().collection('certificates').doc(old[k].certId),{ph:hh||'',courseTitle:c.title,trainer:c.trainer||'',courseDate:c.startDate||'',courseEndDate:c.endDate||'',hours:c.hours||0},{merge:true}); } await bb.commit(); }catch(e){ console.warn('backfill ph',e); } }
+  if(old.length){ try{ var bb=getDb().batch(); for(var k=0;k<old.length;k++){ var hh=await phHash(old[k].phone,old[k].email); bb.set(getDb().collection('certificates').doc(old[k].certId),Object.assign({ph:hh||'',courseTitle:c.title,trainer:c.trainer||'',courseDate:c.startDate||'',courseEndDate:c.endDate||'',hours:c.hours||0},certPartner(c)),{merge:true}); } await bb.commit(); }catch(e){ console.warn('backfill ph',e); } }
   if(!todo.length){ say('✅ كل الحاضرين ('+att.length+') ليهم شهادات بالفعل'+(old.length?' — واتحدّثت بياناتها (التواريخ والساعات)':'')); return; }
   if(!c.hours&&!confirm('عدد الساعات مش متسجل في التدريب، وسطر الساعات مش هيظهر في الشهادة. نكمل؟')) return;
   if(!confirm('هيتم إصدار '+todo.length+' شهادة حضور لتدريب "'+c.title+'". نكمل؟')) return;
@@ -10235,7 +10296,7 @@ async function issueCerts(){
     for(var hi=0;hi<todo.length;hi++) hashes.push(await phHash(todo[hi].phone,todo[hi].email));
     todo.forEach(function(r,i){
       var id='TMA-'+year+'-'+String(start+i+1).padStart(4,'0');
-      batch.set(d.collection('certificates').doc(id),{name:r.name,courseTitle:c.title,courseId:c.id,trainer:c.trainer||'',courseDate:c.startDate||'',courseEndDate:c.endDate||'',hours:c.hours||0,regId:r.id,ph:hashes[i]||'',issuedAt:FV().serverTimestamp()});
+      batch.set(d.collection('certificates').doc(id),Object.assign({name:r.name,courseTitle:c.title,courseId:c.id,trainer:c.trainer||'',courseDate:c.startDate||'',courseEndDate:c.endDate||'',hours:c.hours||0,regId:r.id,ph:hashes[i]||'',issuedAt:FV().serverTimestamp()},certPartner(c)));
       batch.update(d.collection('course_registrations').doc(r.id),{certId:id,updatedAt:FV().serverTimestamp()});
       r.certId=id;
     });

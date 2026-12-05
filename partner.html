@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>متابعة المسجلين | أكاديمية تنمويين مصر</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-functions-compat.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f8;font-family:Cairo,Tahoma,sans-serif;color:#16263f}
+.top{background:#1a3a6e;color:#fff;padding:14px 16px;border-bottom:4px solid #00aeef}
+.top b{font-size:16px;display:block}.top small{opacity:.85;font-size:12.5px}
+.wrap{max-width:1100px;margin:0 auto;padding:14px 12px 40px}
+.card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(26,58,110,.08);margin-bottom:12px}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.k div{background:#f4f8fb;border-radius:12px;padding:10px;text-align:center}
+.k b{display:block;font-size:24px;color:#1a3a6e}.k small{font-size:12px;color:#5b6675}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select{font-family:inherit;font-size:14px;padding:9px;border:1.5px solid #d6dee8;border-radius:10px}
+input{flex:1;min-width:180px}
+button{font-family:inherit;font-weight:800;font-size:14px;border:0;border-radius:10px;padding:10px 14px;background:#00a35a;color:#fff;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 6px;border-bottom:1px solid #e6edf4;text-align:right;vertical-align:top}
+th{background:#f4f8fb;color:#1a3a6e;position:sticky;top:0}
+.tbl{overflow:auto;max-height:70vh}
+.pill{display:inline-block;border-radius:8px;padding:1px 8px;font-size:11.5px;font-weight:800}
+.msg{text-align:center;padding:50px 16px;color:#5b6675;line-height:2}
+.note{font-size:12px;color:#5b6675;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="top"><b id="ttl">متابعة المسجلين</b><small id="sub">أكاديمية تنمويين مصر</small></div>
+<div class="wrap" id="wrap"><div class="msg">⏳ جاري التحميل…</div></div>
+<script>
+(function(){
+  firebase.initializeApp({apiKey:"AIzaSyCk98_i0ozMuQumsO4PUDpXGRga5aWI4C8",authDomain:"tanmoyeen-masr26.firebaseapp.com",projectId:"tanmoyeen-masr26",appId:"1:335780209700:web:c2839bb31364b5b18664b1"});
+  var fns=firebase.app().functions('europe-west1');
+  if(window.TM_EMU&&TM_EMU.fn) fns.useEmulator('127.0.0.1',TM_EMU.fn);
+  var P=new URLSearchParams(location.search),cid=P.get('c')||'',key=P.get('k')||'';
+  var ST={new:['⏳ جديد','#d49a00'],confirmed:['✅ مؤكد','#00a37a'],waitlist:['🕒 انتظار','#6b7280'],cancelled:['❌ ملغي','#e05050'],attended:['🎓 حضر','#1463a5']};
+  var wrap=document.getElementById('wrap'),D=null,q='',f='';
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function fmt(ms){return ms?new Date(ms).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}
+  function fail(t){wrap.innerHTML='<div class="card msg">❌ '+esc(t)+'</div>'}
+  if(!cid||!key){fail('اللينك ناقص. اطلب اللينك تاني من تنمويين مصر.');return}
+  function rows(){var Q=q.trim().toLowerCase();return D.regs.filter(function(r){return (!f||r.status===f)&&(!Q||[r.name,r.org,r.jobTitle,r.gov,r.phone,r.email].join(' ').toLowerCase().indexOf(Q)>-1)})}
+  function table(){var L=rows();document.getElementById('cnt').textContent=L.length+' مسجل';
+    document.getElementById('tb').innerHTML=L.map(function(r,i){var s=ST[r.status]||[r.status,'#6b7280'];
+      return '<tr><td>'+(i+1)+'</td><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.org)+'</td><td>'+esc(r.jobTitle)+'</td><td>'+esc(r.gov)+'</td><td dir="ltr">'+esc(r.phone)+'</td><td dir="ltr" style="word-break:break-all">'+esc(r.email)+'</td><td><span class="pill" style="background:'+s[1]+'22;color:'+s[1]+'">'+s[0]+'</span>'+(r.cert?' 🎓':'')+'</td><td>'+fmt(r.at)+'</td></tr>'}).join('')||'<tr><td colspan="9" style="text-align:center;color:#5b6675;padding:20px">مفيش مسجلين</td></tr>'}
+  function csv(){var L=rows(),H=['الاسم','الجهة','الوظيفة','المحافظة','الموبايل','الإيميل','الحالة','شهادة','تاريخ التسجيل'];
+    var c=function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+    var t='﻿'+[H].concat(L.map(function(r){return [r.name,r.org,r.jobTitle,r.gov,r.phone,r.email,(ST[r.status]||[r.status])[0].replace(/^\S+\s/,''),r.cert?'نعم':'',r.at?new Date(r.at).toLocaleString('en-GB'):'']})).map(function(a){return a.map(c).join(',')}).join('\r\n');
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download='مسجلين - '+D.course.title+'.csv';document.body.appendChild(a);a.click();a.remove()}
+  function render(){var c=D.course,cnt={};D.regs.forEach(function(r){cnt[r.status]=(cnt[r.status]||0)+1});
+    var active=D.regs.filter(function(r){return r.status!=='cancelled'}).length;
+    document.getElementById('ttl').textContent='🎓 '+c.title;
+    document.getElementById('sub').textContent='أكاديمية تنمويين مصر'+(c.partnerName?' بالتعاون مع '+c.partnerName:'')+' — متابعة المسجلين';
+    wrap.innerHTML='<div class="card"><div class="k"><div><b>'+active+'</b><small>مسجل (من غير الملغي)</small></div><div><b>'+(cnt.confirmed||0)+'</b><small>مؤكد</small></div><div><b>'+(cnt.attended||0)+'</b><small>حضر</small></div>'+(c.seats?'<div><b>'+c.seats+'</b><small>عدد المقاعد</small></div>':'')+'</div>'+
+      '<div class="note" style="margin-top:8px">آخر تحديث: '+fmt(D.at)+' — افتح اللينك تاني أو دوس «تحديث» علشان تشوف آخر الأرقام.</div></div>'+
+      '<div class="card"><div class="row" style="margin-bottom:10px"><input id="q" placeholder="🔍 بحث بالاسم أو الجهة أو المحافظة"><select id="f"><option value="">كل الحالات</option>'+Object.keys(ST).map(function(k){return '<option value="'+k+'">'+ST[k][0]+(cnt[k]?' ('+cnt[k]+')':'')+'</option>'}).join('')+'</select>'+
+      '<button id="x">📥 Excel</button><button id="r" style="background:#1a3a6e">🔄 تحديث</button><b id="cnt" style="color:#1a3a6e"></b></div>'+
+      '<div class="tbl"><table><thead><tr><th>#</th><th>الاسم</th><th>الجهة</th><th>الوظيفة</th><th>المحافظة</th><th>الموبايل</th><th>الإيميل</th><th>الحالة</th><th>التسجيل</th></tr></thead><tbody id="tb"></tbody></table></div></div>'+
+      '<div class="note" style="text-align:center">🔒 البيانات دي سرية ومتاحة لشريك التدريب بس، للتواصل بخصوص التدريب ده. من فضلك ماتشاركش اللينك.</div>';
+    document.getElementById('q').oninput=function(){q=this.value;table()};document.getElementById('f').onchange=function(){f=this.value;table()};
+    document.getElementById('x').onclick=csv;document.getElementById('r').onclick=load;table()}
+  function load(){fns.httpsCallable('academyPartner')({action:'view',cid:cid,key:key}).then(function(r){D=r.data;render()}).catch(function(e){fail(e&&e.message||'حصلت مشكلة، جرب تاني')})}
+  load();
+})();
+</script>
+</body>
+</html>

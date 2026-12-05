@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الحضور | أكاديمية تنمويين مصر</title>
+<meta property="og:title" content="أكّد حضورك | أكاديمية تنمويين مصر">
+<meta property="og:description" content="أكّد حضورك في التدريب، وسجّل حضورك بكود الجلسة علشان تاخد شهادتك.">
+<meta property="og:image" content="https://elzieni2007-crypto.github.io/tanmoyeen-masr/academy-og.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-functions-compat.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f8;font-family:Cairo,Tahoma,sans-serif;color:#16263f}
+.top{background:#1a3a6e;color:#fff;padding:14px 16px;border-bottom:4px solid #00aeef;text-align:center}
+.top b{font-size:14px;opacity:.9}
+.wrap{max-width:480px;margin:0 auto;padding:16px 12px 40px}
+.card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 8px 24px rgba(26,58,110,.10);margin-bottom:12px}
+h1{font-size:20px;color:#1a3a6e;margin:0 0 4px;line-height:1.5;text-align:center}
+.sub{text-align:center;color:#5b6675;font-size:13.5px;line-height:1.8}
+.big{font-size:46px;text-align:center}
+label{display:block;font-weight:800;font-size:13.5px;margin:12px 0 4px}
+input{width:100%;font-family:inherit;font-size:20px;padding:12px;border:1.5px solid #d6dee8;border-radius:12px;text-align:center;direction:ltr}
+input.code{letter-spacing:10px;font-size:28px;font-weight:900}
+.btn{display:block;width:100%;margin-top:14px;border:0;border-radius:12px;padding:13px;font-family:inherit;font-size:16px;font-weight:900;color:#fff;background:#1a3a6e;cursor:pointer;text-align:center;text-decoration:none}
+.btn.g{background:#00a35a}.btn.o{background:#fff;color:#1a3a6e;border:1.5px solid #1a3a6e}
+.btn:disabled{opacity:.6}
+.msg{margin-top:12px;font-size:14px;line-height:1.8;text-align:center}
+.err{color:#b42318;font-weight:700}
+.ok{background:#e7f6ee;border-radius:12px;padding:12px;color:#065f46;font-weight:800;text-align:center;line-height:1.8}
+.pill{display:inline-block;background:#e8f7ee;color:#0a7a3e;border-radius:20px;padding:3px 12px;font-size:12.5px;font-weight:900;margin-bottom:6px}
+.sw{display:block;text-align:center;margin-top:12px;color:#0b6a93;font-weight:800;font-size:13.5px;cursor:pointer;background:none;border:0;font-family:inherit;width:100%}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="top"><b>🎓 أكاديمية تنمويين مصر للتعلم عن بعد</b></div>
+<div class="wrap" id="wrap"><div class="card sub">⏳ جاري التحميل…</div></div>
+<script>
+(function(){
+  firebase.initializeApp({apiKey:"AIzaSyCk98_i0ozMuQumsO4PUDpXGRga5aWI4C8",authDomain:"tanmoyeen-masr26.firebaseapp.com",projectId:"tanmoyeen-masr26",appId:"1:335780209700:web:c2839bb31364b5b18664b1"});
+  var fns=firebase.app().functions('europe-west1');
+  if(window.TM_EMU&&TM_EMU.fn) fns.useEmulator('127.0.0.1',TM_EMU.fn);
+  var call=function(d){return fns.httpsCallable('academyAttend')(d).then(function(r){return r.data})};
+  var cid=new URLSearchParams(location.search).get('c')||'',wrap=document.getElementById('wrap'),I=null,mode='';
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function lsGet(){try{return localStorage.getItem('tm_att_phone')||''}catch(e){return ''}}
+  function lsSet(v){try{localStorage.setItem('tm_att_phone',v)}catch(e){}}
+  function errMsg(e){return (e&&e.message)||'حصلت مشكلة، جرب تاني'}
+  function head(){return '<h1>'+esc(I.title)+'</h1>'+(I.partnerName?'<div class="sub" style="font-weight:800;color:#0b6a93">🤝 بالتعاون مع '+esc(I.partnerName)+'</div>':'')+(I.timeText?'<div class="sub">🗓️ '+esc(I.timeText)+'</div>':'')}
+  function render(){
+    if(I.finished){wrap.innerHTML='<div class="card">'+head()+'<div class="big" style="margin-top:10px">🏁</div><div class="sub">التدريب ده خلص. لو حضرت، شهادتك هتوصلك على الموبايل والإيميل.</div></div>';return}
+    if(mode==='checkin'){
+      wrap.innerHTML='<div class="card">'+head()+'<div style="text-align:center;margin-top:12px"><span class="pill">'+(I.open?'🟢 تسجيل الحضور مفتوح — الجلسة '+(I.sessions>1?I.open:''):'📍 تسجيل الحضور')+'</span></div>'+
+        '<div class="sub">اكتب رقم الموبايل اللي سجلت بيه، والكود اللي قاله المحاضر في الجلسة.</div>'+
+        '<label>رقم الموبايل</label><input id="ph" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(lsGet())+'">'+
+        '<label>كود الحضور</label><input id="cd" class="code" inputmode="numeric" maxlength="4" placeholder="••••">'+
+        '<button class="btn g" id="go">✅ سجّل حضوري</button><div class="msg" id="m"></div>'+
+        (I.sessions>1?'<div class="sub" style="margin-top:10px">التدريب '+I.sessions+' جلسات، والشهادة للي يسجل حضوره في كل الجلسات.</div>':'')+
+        '<button class="sw" id="sw">لسه ماأكدتش حضورك؟ أكّد من هنا</button></div>';
+      document.getElementById('sw').onclick=function(){mode='confirm';render()};
+      document.getElementById('go').onclick=async function(){var b=this,m=document.getElementById('m'),ph=document.getElementById('ph').value,cd=document.getElementById('cd').value;
+        b.disabled=true;m.innerHTML='⏳ لحظة…';
+        try{var r=await call({action:'checkin',cid:cid,phone:ph,code:cd});lsSet(ph);
+          m.innerHTML='<div class="ok">'+(r.already?'👍 حضورك في الجلسة '+r.s+' متسجل من قبل كده يا '+esc(r.name):'🎉 أهلا '+esc(r.name)+'، حضورك في الجلسة '+(r.total>1?r.s+' ':'')+'اتسجل')+
+            (r.total>1?'<br><span style="font-weight:600">حضرت '+r.done+' من '+r.total+' جلسات'+(r.done>=r.total?' — كده شهادتك مضمونة 🎓':'، كمّل باقي الجلسات علشان الشهادة')+'</span>':'<br><span style="font-weight:600">شهادتك هتوصلك بعد التدريب 🎓</span>')+'</div>'}
+        catch(e){m.innerHTML='<span class="err">'+esc(errMsg(e))+'</span>'}finally{b.disabled=false}};
+      return}
+    wrap.innerHTML='<div class="card">'+head()+'<div class="big" style="margin-top:10px">🎟️</div><h1 style="font-size:18px">أكّد حضورك</h1>'+
+      '<div class="sub">أكّد إنك هتحضر علشان نحجزلك مكانك ويظهرلك لينك الدخول.</div>'+
+      '<label>رقم الموبايل اللي سجلت بيه</label><input id="ph" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(lsGet())+'">'+
+      '<button class="btn" id="go">✅ أكّد حضوري</button><div class="msg" id="m"></div>'+
+      '<button class="sw" id="sw">إنت في الجلسة ومعاك كود الحضور؟ سجّل حضورك من هنا</button></div>';
+    document.getElementById('sw').onclick=function(){mode='checkin';render()};
+    document.getElementById('go').onclick=async function(){var b=this,m=document.getElementById('m'),ph=document.getElementById('ph').value;
+      b.disabled=true;m.innerHTML='⏳ لحظة…';
+      try{var r=await call({action:'confirm',cid:cid,phone:ph});lsSet(ph);
+        if(r.status==='confirmed'||r.status==='attended'){
+          m.innerHTML='<div class="ok">✅ تمام يا '+esc(r.name)+'، حضورك اتأكد</div>'+
+            (r.link?'<a class="btn g" href="'+esc(r.link)+'" target="_blank" rel="noopener">🎥 لينك الدخول للتدريب</a><div class="sub" style="margin-top:6px">احفظ الصفحة دي أو اللينك، وادخل قبل الموعد بـ 5 دقايق باسمك الثلاثي.</div>':'<div class="sub" style="margin-top:8px">لينك الدخول هيوصلك قبل التدريب على الموبايل.</div>')+
+            (r.waGroup?'<a class="btn o" href="'+esc(r.waGroup)+'" target="_blank" rel="noopener">👥 جروب التدريب على واتساب</a>':'')+
+            '<div class="sub" style="margin-top:10px">📍 وقت الجلسة، المحاضر هيقول <b>كود حضور</b>. افتح نفس اللينك ده واكتبه علشان حضورك يتسجل وتاخد الشهادة.</div>'}
+        else if(r.status==='waitlist') m.innerHTML='<div class="ok" style="background:#fff7e6;color:#7a4b00">🕒 إنت في قايمة الانتظار يا '+esc(r.name)+'. هنبلغك لو فضي مكان.</div>';
+        else if(r.status==='cancelled') m.innerHTML='<span class="err">تسجيلك متلغي. لو عايز تحضر كلم الأكاديمية.</span>';
+        else m.innerHTML='<div class="ok">تمام يا '+esc(r.name)+'</div>'}
+      catch(e){m.innerHTML='<span class="err">'+esc(errMsg(e))+'</span>'}finally{b.disabled=false}};
+  }
+  if(!cid){wrap.innerHTML='<div class="card sub">❌ اللينك ناقص. افتح اللينك اللي وصلك من الأكاديمية.</div>';return}
+  call({action:'info',cid:cid}).then(function(r){I=r;mode=r.open?'checkin':'confirm';render()}).catch(function(e){wrap.innerHTML='<div class="card sub">❌ '+esc(errMsg(e))+'</div>'});
+})();
+</script>
+</body>
+</html>

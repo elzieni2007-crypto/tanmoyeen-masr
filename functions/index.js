@@ -1048,3 +1048,163 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
 
   throw new HttpsError("invalid-argument", "أمر غير معروف");
 });
+
+// ===== الأكاديمية: لينك متابعة للجهة الشريكة في تدريب مشترك =====
+// الأدمن بيعمل لينك فيه مفتاح سري، والجهة الشريكة بتشوف بيه المسجلين في التدريب ده بس (من غير دخول لوحة الأدمن).
+// المفتاح محفوظ في academy_partner_keys (السيرفر بس يقراه)، مش في مستند التدريب لأنه مفتوح للكل.
+exports.academyPartner = onCall({region: "europe-west1"}, async (request) => {
+  const d = request.data || {};
+  const cid = String(d.cid || "").slice(0, 80);
+  if (!/^[A-Za-z0-9_-]{6,80}$/.test(cid)) throw new HttpsError("invalid-argument", "التدريب مش صحيح");
+  const keyRef = db.collection("academy_partner_keys").doc(cid);
+
+  if (d.action === "link") {
+    assertAdmin(request);
+    const cs = await db.collection("courses").doc(cid).get();
+    if (!cs.exists) throw new HttpsError("not-found", "التدريب مش موجود");
+    const ks = await keyRef.get();
+    if (ks.exists && ks.data().key && d.renew !== true) return {key: ks.data().key};
+    const key = require("crypto").randomBytes(18).toString("hex");
+    await keyRef.set({key, partnerName: String(cs.data().partnerName || ""), createdAt: FieldValue.serverTimestamp()});
+    return {key};
+  }
+
+  if (d.action === "view") {
+    const key = String(d.key || "");
+    const ks = await keyRef.get();
+    const real = ks.exists ? String(ks.data().key || "") : "";
+    const crypto = require("crypto");
+    const ok = real && key.length === real.length && crypto.timingSafeEqual(Buffer.from(key), Buffer.from(real));
+    if (!ok) throw new HttpsError("permission-denied", "اللينك مش صحيح أو اتغير. اطلب لينك جديد من تنمويين مصر.");
+    const cs = await db.collection("courses").doc(cid).get();
+    if (!cs.exists) throw new HttpsError("not-found", "التدريب مش موجود");
+    const c = cs.data();
+    const q = await db.collection("course_registrations").where("courseId", "==", cid).get();
+    const ts = (v) => (v && v.toMillis ? v.toMillis() : 0);
+    const regs = q.docs.map((x) => {
+      const r = x.data();
+      return {name: r.name || "", org: r.org || "", jobTitle: r.jobTitle || "", gov: r.gov || "", phone: r.phone || "", email: r.email || "",
+        status: r.status || "new", cert: !!r.certId, at: ts(r.createdAt)};
+    }).sort((a, b) => b.at - a.at);
+    return {course: {title: c.title || "", partnerName: c.partnerName || "", startDate: c.startDate || "", endDate: c.endDate || "",
+      timeText: c.timeText || "", seats: +c.seats || 0, status: c.status || ""}, regs, at: Date.now()};
+  }
+
+  throw new HttpsError("invalid-argument", "أمر غير معروف");
+});
+
+// ===== الأكاديمية: تأكيد الحضور قبل التدريب + كود الحضور وقت الجلسة =====
+// المتدرب بيكتب رقم الموبايل اللي سجل بيه (وكود الجلسة وقت التدريب) في attend.html، والسيرفر بيعلّم التسجيل.
+// الأكواد محفوظة في academy_att (السيرفر بس يقراها)، فمحدش يقدر يعرف الكود غير من الجلسة نفسها.
+const ATT_OPEN_HOURS = 4; // الكود بيتقفل لوحده بعد 4 ساعات لو نسيت تقفله
+function normEgPhone(p) {
+  let d = String(p || "").replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[۰-۹]/g, (c) => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/[^\d]/g, "");
+  if (/^0020\d{10}$/.test(d)) d = "0" + d.slice(4);
+  else if (/^20\d{10}$/.test(d)) d = "0" + d.slice(2);
+  else if (/^1\d{9}$/.test(d)) d = "0" + d;
+  return d;
+}
+// الحد بيتحسب على المحاولات الغلط بس (رقم مش مسجل أو كود غلط)، علشان ناس كتير على نفس شبكة الموبايل يقدروا يسجلوا عادي
+function attIpRef(request) {
+  const ip = String((request.rawRequest && (request.rawRequest.headers["x-forwarded-for"] || request.rawRequest.ip)) || "").split(",")[0].trim();
+  return db.collection("academy_rl").doc(require("crypto").createHash("sha256").update("att" + ip).digest("hex").slice(0, 32));
+}
+const ATT_WIN = 15 * 60e3, ATT_MAX_FAIL = 30;
+async function attBlocked(request) {
+  const s = await attIpRef(request).get().catch(() => null), d = s && s.exists ? s.data() : {};
+  return !!(d.t && Date.now() - d.t < ATT_WIN && (d.n || 0) >= ATT_MAX_FAIL);
+}
+async function attFail(request) {
+  const ref = attIpRef(request);
+  await db.runTransaction(async (tx) => {
+    const s = await tx.get(ref), d = s.exists ? s.data() : {};
+    const fresh = !d.t || Date.now() - d.t > ATT_WIN;
+    tx.set(ref, {t: fresh ? Date.now() : d.t, n: (fresh ? 0 : (d.n || 0)) + 1});
+  }).catch(() => {});
+}
+exports.academyAttend = onCall({region: "europe-west1"}, async (request) => {
+  const d = request.data || {};
+  const cid = String(d.cid || "").slice(0, 80);
+  if (!/^[A-Za-z0-9_-]{6,80}$/.test(cid)) throw new HttpsError("invalid-argument", "التدريب مش صحيح");
+  const attRef = db.collection("academy_att").doc(cid);
+  const cs = await db.collection("courses").doc(cid).get();
+  if (!cs.exists) throw new HttpsError("not-found", "التدريب مش موجود");
+  const c = cs.data();
+  const total = Math.max(1, Math.min(10, +c.sessions || 1));
+  const now = Date.now();
+  const isOpen = (x) => x && x.open && x.closesAt && x.closesAt > now;
+
+  if (d.action === "info") {
+    const as = await attRef.get(), codes = (as.exists && as.data().codes) || {};
+    let open = 0;
+    for (let s = 1; s <= total; s++) if (isOpen(codes[s])) { open = s; break; }
+    return {title: c.title || "", partnerName: c.partnerName || "", timeText: c.timeText || "", startDate: c.startDate || "", endDate: c.endDate || "",
+      sessions: total, open, finished: c.status === "finished"};
+  }
+
+  if (d.action === "state" || d.action === "code") {
+    assertAdmin(request);
+    if (d.action === "code") {
+      const s = String(Math.max(1, Math.min(total, +d.s || 1)));
+      await db.runTransaction(async (tx) => {
+        const as = await tx.get(attRef), codes = (as.exists && as.data().codes) || {};
+        const cur = codes[s] || {};
+        if (d.op === "new" || !cur.code) cur.code = String(require("crypto").randomInt(1000, 10000));
+        if (d.op === "open") { cur.open = true; cur.openedAt = now; cur.closesAt = now + ATT_OPEN_HOURS * 3600e3; }
+        if (d.op === "close") { cur.open = false; cur.closesAt = now; }
+        codes[s] = cur;
+        tx.set(attRef, {codes}, {merge: true});
+      });
+    }
+    const as = await attRef.get(), codes = (as.exists && as.data().codes) || {};
+    const out = {};
+    for (let s = 1; s <= total; s++) {
+      const x = codes[s] || {};
+      out[s] = {code: x.code || "", open: !!isOpen(x), closesAt: x.closesAt || 0};
+    }
+    return {sessions: total, codes: out};
+  }
+
+  if (d.action === "confirm" || d.action === "checkin") {
+    if (await attBlocked(request)) throw new HttpsError("resource-exhausted", "محاولات غلط كتير. استنى ربع ساعة وجرب تاني.");
+    const phone = normEgPhone(d.phone);
+    if (!/^01[0125]\d{8}$/.test(phone)) throw new HttpsError("invalid-argument", "اكتب رقم الموبايل صح (11 رقم)");
+    const regRef = db.collection("course_registrations").doc(cid + "_" + phone);
+    const rs = await regRef.get();
+    if (!rs.exists) { await attFail(request); throw new HttpsError("not-found", "الرقم ده مش مسجل في التدريب ده. اكتب الرقم اللي سجلت بيه."); }
+    const r = rs.data();
+    const first = String(r.name || "").trim().split(/\s+/)[0] || "";
+
+    if (d.action === "confirm") {
+      if (c.status === "finished") throw new HttpsError("failed-precondition", "التدريب ده خلص.");
+      let st = r.status || "new";
+      if (st === "new") { st = "confirmed"; await regRef.update({status: st, confirmedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()}); }
+      const ok = st === "confirmed" || st === "attended";
+      return {name: first, status: st, link: ok ? (c.link || "") : "", waGroup: ok ? (c.waGroup || "") : "", timeText: c.timeText || ""};
+    }
+
+    // checkin
+    const code = String(d.code || "").replace(/[٠-٩]/g, (x) => "٠١٢٣٤٥٦٧٨٩".indexOf(x)).replace(/\D/g, "");
+    if (!/^\d{4}$/.test(code)) throw new HttpsError("invalid-argument", "الكود 4 أرقام");
+    const as = await attRef.get(), codes = (as.exists && as.data().codes) || {};
+    let hit = 0, closed = false;
+    for (let s = 1; s <= total; s++) {
+      const x = codes[s];
+      if (x && x.code === code) { if (isOpen(x)) { hit = s; break; } closed = true; }
+    }
+    if (!hit) await attFail(request);
+    if (!hit) throw new HttpsError("permission-denied", closed ? "الكود ده مقفول. الكود بيشتغل وقت الجلسة بس." : "الكود مش صحيح. اتأكد منه من المحاضر.");
+    const att = Object.assign({}, r.att || {});
+    const already = !!att["s" + hit];
+    if (!already) att["s" + hit] = FieldValue.serverTimestamp();
+    let done = 0;
+    for (let s = 1; s <= total; s++) if (att["s" + s]) done++;
+    const up = {updatedAt: FieldValue.serverTimestamp()};
+    if (!already) up["att.s" + hit] = FieldValue.serverTimestamp();
+    if (done >= total && r.status !== "attended") up.status = "attended";
+    await regRef.update(up);
+    return {name: first, s: hit, already, done, total};
+  }
+
+  throw new HttpsError("invalid-argument", "أمر غير معروف");
+});

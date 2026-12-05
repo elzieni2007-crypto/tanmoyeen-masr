@@ -9730,11 +9730,15 @@ function success(c,name,hasPush,phone,email){
     '<div class="tma-meta" style="font-size:13px">في تدريب <b>'+esc(c.title)+'</b>'+(left===0?'<br>🕒 المقاعد اكتملت، فإنت في <b>قائمة الانتظار</b> وهنبلغك لو اتفتح مكان.':'<br>هيوصلك تأكيد ولينك الحضور قبل الموعد.')+'</div>'+
     (hasPush?'<div class="tma-meta" style="margin-top:10px;color:#0b7a43">🔔 الإشعارات مفعّلة — هيوصلك كل جديد عن التدريب.</div>':'<div class="tma-meta" style="margin-top:10px">💡 ممكن توصلك رسايل التدريب على واتساب أو الإيميل اللي سجلته.</div>')+
     (phone?'<div style="background:#fff8e6;border:1.5px dashed #c9932e;border-radius:12px;padding:10px 12px;margin-top:14px;font-size:12.5px;color:#5b4a1f;line-height:1.9;text-align:right">🎓 <b>احتفظ بالبيانات دي لاستلام شهادة الحضور:</b><br>📱 <span dir="ltr">'+esc(phone)+'</span><br>✉️ <span dir="ltr">'+esc(email||'')+'</span><br><span style="font-size:11.5px">تقدر تاخد لقطة شاشة للصفحة دي.</span></div>':'')+
-    (c.waGroup?'<a class="tma-btn" href="'+esc(c.waGroup)+'" target="_blank" rel="noopener" style="display:block;text-decoration:none;background:linear-gradient(135deg,#00703a,#00b894)">👥 انضم لجروب التدريب على واتساب</a><div class="tma-meta" style="margin-top:6px">كل التحديثات ولينك الحضور هتنزل في الجروب</div>':'')+
+    (c.waGroup?'<a class="tma-btn" id="tma-wa" href="'+esc(c.waGroup)+'" target="_blank" rel="noopener" style="display:block;text-decoration:none;background:linear-gradient(135deg,#00703a,#00b894)">👥 انضم لجروب التدريب على واتساب</a><div class="tma-meta" style="margin-top:6px">كل التحديثات ولينك الحضور هتنزل في الجروب</div>':'')+
     '<div class="tma-meta" style="margin-top:14px;font-weight:800;color:#1a3a6e">💚 شارك التدريب مع زمايلك</div>'+shareRow(c)+
     '<button class="tma-btn alt" type="button" id="tma-more">🎓 تدريبات تانية</button></div>';
   bindShare(body,[c]);
   $('tma-more').onclick=function(){ window.tmOpenAcademy(); };
+  // بنسجل إنه داس على لينك الجروب (الأدمن بيشوف مين داس ومين محتاج يتضاف يدوي)
+  if($('tma-wa')&&phone) $('tma-wa').addEventListener('click',function(){
+    try{ firebase.app().functions('europe-west1').httpsCallable('academyAttend')({action:'wa',cid:c.id,phone:phone}).catch(function(){}); }catch(e){}
+  });
 }
 
 /* مداخل للأكاديمية: بانر في الرئيسية + بند في القائمة + روابط مباشرة */
@@ -9882,6 +9886,7 @@ function courseForm(c){
 function filtered(){
   var rs=regsOf(A.course.id);
   if(A.filter==='nocert') rs=rs.filter(function(r){ return r.certId&&!certSeen(r).seen; });
+  else if(A.filter==='nowa') rs=rs.filter(function(r){ return r.status!=='cancelled'&&!r.waClickedAt&&!r.waAdded; });
   else if(A.filter!=='all') rs=rs.filter(function(r){ return (r.status||'new')===A.filter; });
   if(A.q){ var q=A.q.toLowerCase(); rs=rs.filter(function(r){ return [r.name,r.phone,r.email,r.org,r.gov].join(' ').toLowerCase().indexOf(q)>-1; }); }
   return rs;
@@ -10001,24 +10006,41 @@ async function courseView(id){
   $('aca-att').onclick=openAttendanceImport;
   bindMsg(); renderRegs(); loadLog();
 }
+// جروب الواتساب: داس على اللينك؟ ولو مادسش، الأدمن يبعتله اللينك أو يعلّم إنه ضافه يدوي
+function waT(t){ return t&&t.toDate?t.toDate().toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''; }
+function waLine(r){
+  if(!A.course||!A.course.waGroup) return '';
+  var h=r.waClickedAt?'✅ داس على لينك الجروب '+waT(r.waClickedAt):(r.waAdded?'✔️ اتضاف يدوي':'⚪ مادسش على لينك الجروب');
+  var msg='أهلاً '+String(r.name||'').split(' ')[0]+' 👋\nده لينك جروب الواتساب لتدريب «'+(A.course.title||'')+'»، كل التحديثات ولينك الحضور هتنزل فيه:\n'+A.course.waGroup;
+  return '<div class="aca-small">👥 '+h+(r.waClickedAt?'':
+    ' <a href="https://wa.me/'+waNumber(r.phone)+'?text='+encodeURIComponent(msg)+'" target="_blank" style="font-weight:800">💬 ابعتله اللينك</a>'+
+    ' • <a href="#" data-waadd="'+esc(r.id)+'" style="font-weight:800">'+(r.waAdded?'↩️ شيل علامة الإضافة':'✔️ ضفته يدوي')+'</a>')+'</div>';
+}
 function renderRegs(){
   var all=regsOf(A.course.id), cnt={all:all.length};
   all.forEach(function(r){ var s=r.status||'new'; cnt[s]=(cnt[s]||0)+1; });
   $('aca-chips').innerHTML=[['all','الكل']].concat(Object.keys(ST).map(function(k){return [k,ST[k].t];})).filter(function(x){return x[0]==='all'||cnt[x[0]];})
     .map(function(x){ return '<button class="aca-chip'+(A.filter===x[0]?' on':'')+'" data-f="'+x[0]+'">'+x[1]+' ('+(cnt[x[0]]||0)+')</button>'; }).join('')+
-    (function(){ var n=all.filter(function(r){return r.certId&&!certSeen(r).seen;}).length; return n?'<button class="aca-chip'+(A.filter==='nocert'?' on':'')+'" data-f="nocert">🙈 ماشافوش الشهادة ('+n+')</button>':''; })();
+    (function(){ var n=all.filter(function(r){return r.certId&&!certSeen(r).seen;}).length; return n?'<button class="aca-chip'+(A.filter==='nocert'?' on':'')+'" data-f="nocert">🙈 ماشافوش الشهادة ('+n+')</button>':''; })()+
+    (function(){ if(!A.course.waGroup) return ''; var n=all.filter(function(r){return r.status!=='cancelled'&&!r.waClickedAt&&!r.waAdded;}).length;
+      return '<button class="aca-chip'+(A.filter==='nowa'?' on':'')+'" data-f="nowa">👥 مش في الجروب ('+n+')</button>'+(A.filter==='nowa'&&n?'<button class="aca-chip" id="aca-nowa-copy">📋 نسخ أرقامهم</button>':''); })();
   $('aca-chips').querySelectorAll('[data-f]').forEach(function(b){ b.onclick=function(){ A.filter=b.getAttribute('data-f'); renderRegs(); }; });
+  if($('aca-nowa-copy')) $('aca-nowa-copy').onclick=function(){ copy(filtered().map(function(r){return r.phone;}).join('\n'),'✅ اتنسخت الأرقام — ضيفهم للجروب من واتساب'); };
   var rs=filtered();
   $('aca-regs').innerHTML=rs.length?rs.map(function(r){
     var s=ST[r.status||'new']||ST.new;
     return '<div style="border-top:1px solid #eef2f6;padding:10px 0"><div class="aca-row"><input type="checkbox" data-sel="'+esc(r.id)+'"'+(A.sel&&A.sel[r.id]?' checked':'')+' style="width:18px;height:18px;flex:none"><div class="t">'+esc(r.name)+'</div><span style="font-size:10px;font-weight:800;color:'+s.c+'">'+s.t+'</span></div>'+
       '<div class="aca-small">📱 <a href="https://wa.me/'+waNumber(r.phone)+'" target="_blank" dir="ltr">'+esc(r.phone)+'</a> • ✉️ <span dir="ltr">'+esc(r.email||'')+'</span>'+(r.pushId?' • 🔔':'')+(r.sent&&Object.keys(r.sent).length?' • ✉️ '+Object.keys(r.sent).length+' رسالة':'')+'</div>'+
       '<div class="aca-small">'+[r.gov,r.org,r.jobTitle].filter(Boolean).map(esc).join(' • ')+(r.notes?'<br>💬 '+esc(r.notes):'')+'</div>'+
-      attMarks(r)+(r.certId?'<div class="aca-small">🎓 <a href="'+certUrl(r.certId)+'&a=1" target="_blank" dir="ltr">'+esc(r.certId)+'</a> • '+certBadge(r)+'</div>':'')+
+      waLine(r)+attMarks(r)+(r.certId?'<div class="aca-small">🎓 <a href="'+certUrl(r.certId)+'&a=1" target="_blank" dir="ltr">'+esc(r.certId)+'</a> • '+certBadge(r)+'</div>':'')+
       '<div class="aca-row" style="margin-top:6px"><select data-r="'+esc(r.id)+'" style="flex:1;border:1.5px solid #d6dee8;border-radius:9px;padding:6px;font-family:Cairo,sans-serif;font-size:12px">'+
         Object.keys(ST).map(function(k){return '<option value="'+k+'"'+((r.status||'new')===k?' selected':'')+'>'+ST[k].t+'</option>';}).join('')+'</select>'+
       '<button class="aca-b r" data-del="'+esc(r.id)+'">🗑️</button></div></div>';
   }).join(''):'<div class="aca-small" style="text-align:center;padding:16px">مفيش مسجلين هنا</div>';
+  $('aca-regs').querySelectorAll('[data-waadd]').forEach(function(a){ a.onclick=async function(e){ e.preventDefault();
+    var id=a.getAttribute('data-waadd'), r=A.regs.filter(function(x){return x.id===id;})[0]; if(!r) return; var v=!r.waAdded;
+    try{ await getDb().collection('course_registrations').doc(id).update({waAdded:v,updatedAt:FV().serverTimestamp()}); r.waAdded=v; say(v?'✅ اتعلّم إنه اتضاف':'↩️ اتشالت العلامة'); renderRegs(); }
+    catch(err){ say('❌ '+(err.message||err)); } }; });
   $('aca-regs').querySelectorAll('input[data-sel]').forEach(function(cb){ cb.onchange=function(){ var id=cb.getAttribute('data-sel'); if(cb.checked) A.sel[id]=1; else delete A.sel[id]; updSel(); }; });
   updSel();
   $('aca-regs').querySelectorAll('select[data-r]').forEach(function(sel){

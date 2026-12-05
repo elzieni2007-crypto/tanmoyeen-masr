@@ -79,8 +79,9 @@ input.code{letter-spacing:10px;font-size:28px;font-weight:900}
         if(r.status==='confirmed'||r.status==='attended'){
           m.innerHTML='<div class="ok">✅ تمام يا '+esc(r.name)+'، حضورك اتأكد</div>'+
             (r.link?'<a class="btn g" href="'+esc(r.link)+'" target="_blank" rel="noopener">🎥 لينك الدخول للتدريب</a><div class="sub" style="margin-top:6px">احفظ الصفحة دي أو اللينك، وادخل قبل الموعد بـ 5 دقايق باسمك الثلاثي.</div>':'<div class="sub" style="margin-top:8px">لينك الدخول هيوصلك قبل التدريب على الموبايل.</div>')+
-            (r.waGroup?'<a class="btn o" href="'+esc(r.waGroup)+'" target="_blank" rel="noopener">👥 جروب التدريب على واتساب</a>':'')+
-            '<div class="sub" style="margin-top:10px">📍 وقت الجلسة، المحاضر هيقول <b>كود حضور</b>. افتح نفس اللينك ده واكتبه علشان حضورك يتسجل وتاخد الشهادة.</div>'}
+            (r.waGroup?'<a class="btn o" id="wa" href="'+esc(r.waGroup)+'" target="_blank" rel="noopener">👥 جروب التدريب على واتساب</a>':'')+
+            '<div class="sub" style="margin-top:10px">📍 وقت الجلسة، المحاضر هيقول <b>كود حضور</b>. افتح نفس اللينك ده واكتبه علشان حضورك يتسجل وتاخد الشهادة.</div>';
+          var wa=document.getElementById('wa'); if(wa) wa.addEventListener('click',function(){ call({action:'wa',cid:cid,phone:ph}).catch(function(){}); });}
         else if(r.status==='waitlist') m.innerHTML='<div class="ok" style="background:#fff7e6;color:#7a4b00">🕒 إنت في قايمة الانتظار يا '+esc(r.name)+'. هنبلغك لو فضي مكان.</div>';
         else if(r.status==='cancelled') m.innerHTML='<span class="err">تسجيلك متلغي. لو عايز تحضر كلم الأكاديمية.</span>';
         else m.innerHTML='<div class="ok">تمام يا '+esc(r.name)+'</div>'}

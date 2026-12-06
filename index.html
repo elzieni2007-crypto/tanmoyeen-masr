@@ -9714,6 +9714,14 @@ async function submit(c){
     var data={courseId:c.id,courseTitle:c.title||'',name:name,phone:phone,email:email,gov:gov,
       org:($('tma-org').value||'').trim(),jobTitle:($('tma-job').value||'').trim(),prevTraining:$('tma-prev').value,heardFrom:$('tma-heard').value,
       notes:($('tma-notes').value||'').trim().slice(0,1000),consent:true,pushId:pushId||'',status:'new',source:'app',createdAt:FV().serverTimestamp()};
+    // منع التكرار: نفس الرقم أو نفس الإيميل في نفس التدريب
+    try{
+      var chk=(await firebase.app().functions('europe-west1').httpsCallable('academyAttend')({action:'check',cid:c.id,phone:phone,email:email})).data||{};
+      if(chk.phone||chk.email){
+        err.innerHTML='⚠️ '+(chk.phone?'الرقم ده':'الإيميل ده')+' متسجل في التدريب ده قبل كده'+(chk.email&&!chk.phone?' برقم تاني':'')+'.<br>مش محتاج تسجل تاني. لو عايز تعدّل بياناتك كلمنا على صفحة تنمويين مصر.';
+        btn.disabled=false; btn.textContent='✅ تأكيد التسجيل'; return;
+      }
+    }catch(ce){ console.warn('dup check',ce); }
     await getDb().collection('course_registrations').doc(c.id+'_'+phone).set(data);
     success(c,name,!!pushId,phone,email);
   }catch(e){
@@ -10043,7 +10051,7 @@ function renderRegs(){
     return '<div style="border-top:1px solid #eef2f6;padding:10px 0"><div class="aca-row"><input type="checkbox" data-sel="'+esc(r.id)+'"'+(A.sel&&A.sel[r.id]?' checked':'')+' style="width:18px;height:18px;flex:none"><div class="t">'+esc(r.name)+'</div><span style="font-size:10px;font-weight:800;color:'+s.c+'">'+s.t+'</span></div>'+
       '<div class="aca-small">📱 <a href="https://wa.me/'+waNumber(r.phone)+'" target="_blank" dir="ltr">'+esc(r.phone)+'</a> • ✉️ <span dir="ltr">'+esc(r.email||'')+'</span>'+(r.pushId?' • 🔔':'')+(r.sent&&Object.keys(r.sent).length?' • ✉️ '+Object.keys(r.sent).length+' رسالة':'')+'</div>'+
       '<div class="aca-small">'+[r.gov,r.org,r.jobTitle].filter(Boolean).map(esc).join(' • ')+(r.notes?'<br>💬 '+esc(r.notes):'')+'</div>'+
-      (r.selfConfirmedAt?'<div class="aca-small">🎟️ أكّد حضوره بنفسه '+waT(r.selfConfirmedAt)+'</div>':'')+waLine(r)+attMarks(r)+(r.certId?'<div class="aca-small">🎓 <a href="'+certUrl(r.certId)+'&a=1" target="_blank" dir="ltr">'+esc(r.certId)+'</a> • '+certBadge(r)+'</div>':'')+
+      (r.dupOf?'<div class="aca-small" style="color:#b42318">🔁 تسجيل مكرر بنفس الإيميل — اتلغى تلقائي</div>':'')+(r.selfConfirmedAt?'<div class="aca-small">🎟️ أكّد حضوره بنفسه '+waT(r.selfConfirmedAt)+'</div>':'')+waLine(r)+attMarks(r)+(r.certId?'<div class="aca-small">🎓 <a href="'+certUrl(r.certId)+'&a=1" target="_blank" dir="ltr">'+esc(r.certId)+'</a> • '+certBadge(r)+'</div>':'')+
       '<div class="aca-row" style="margin-top:6px"><select data-r="'+esc(r.id)+'" style="flex:1;border:1.5px solid #d6dee8;border-radius:9px;padding:6px;font-family:Cairo,sans-serif;font-size:12px">'+
         Object.keys(ST).map(function(k){return '<option value="'+k+'"'+((r.status||'new')===k?' selected':'')+'>'+ST[k].t+'</option>';}).join('')+'</select>'+
       '<button class="aca-b r" data-del="'+esc(r.id)+'">🗑️</button></div></div>';

@@ -518,9 +518,10 @@ exports.onCourseRegistration = onDocumentCreated(
       const course = c.data();
       const count = (course.registeredCount || 0) + 1;
       const seats = Number(course.seats || 0);
-      const status = seats && count > seats ? "waitlist" : "confirmed";
+      // لو التدريب مطلوب فيه تأكيد حضور: المسجل بيفضل «جديد» لحد ما يأكد بنفسه من صفحة الحضور
+      const status = seats && count > seats ? "waitlist" : (course.requireConfirm ? "new" : "confirmed");
       tx.update(courseRef, {registeredCount: count, updatedAt: FieldValue.serverTimestamp()});
-      tx.update(event.data.ref, {status, confirmedAt: FieldValue.serverTimestamp()});
+      tx.update(event.data.ref, status === "confirmed" ? {status, confirmedAt: FieldValue.serverTimestamp()} : {status});
       return {course, status};
     });
     if (!result || !reg.pushId) return;
@@ -1192,7 +1193,10 @@ exports.academyAttend = onCall({region: "europe-west1"}, async (request) => {
     if (d.action === "confirm") {
       if (c.status === "finished") throw new HttpsError("failed-precondition", "التدريب ده خلص.");
       let st = r.status || "new";
-      if (st === "new") { st = "confirmed"; await regRef.update({status: st, confirmedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()}); }
+      const cup = {updatedAt: FieldValue.serverTimestamp()};
+      if (!r.selfConfirmedAt) cup.selfConfirmedAt = FieldValue.serverTimestamp();
+      if (st === "new") { st = "confirmed"; cup.status = st; cup.confirmedAt = FieldValue.serverTimestamp(); }
+      if (st !== "cancelled") await regRef.update(cup);
       const ok = st === "confirmed" || st === "attended";
       return {name: first, status: st, link: ok ? (c.link || "") : "", waGroup: ok ? (c.waGroup || "") : "", timeText: c.timeText || ""};
     }

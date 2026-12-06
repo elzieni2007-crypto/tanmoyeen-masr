@@ -511,6 +511,16 @@ exports.onCourseRegistration = onDocumentCreated(
   async (event) => {
     const reg = event.data && event.data.data();
     if (!reg || !reg.courseId) return;
+    // منع التكرار بالإيميل: لو نفس الإيميل متسجل قبل كده في نفس التدريب برقم تاني، التسجيل الجديد بيتلغي ومايتحسبش في المقاعد
+    const em = String(reg.email || "").trim().toLowerCase();
+    if (em) {
+      const dq = await db.collection("course_registrations").where("courseId", "==", reg.courseId).where("email", "==", em).get();
+      const other = dq.docs.find((x) => x.id !== event.data.ref.id);
+      if (other) {
+        await event.data.ref.update({status: "cancelled", dupOf: other.id, dupReason: "email", updatedAt: FieldValue.serverTimestamp()});
+        return;
+      }
+    }
     const courseRef = db.collection("courses").doc(reg.courseId);
     const result = await db.runTransaction(async (tx) => {
       const c = await tx.get(courseRef);
@@ -1164,6 +1174,20 @@ exports.academyAttend = onCall({region: "europe-west1"}, async (request) => {
       out[s] = {code: x.code || "", open: !!isOpen(x), closesAt: x.closesAt || 0};
     }
     return {sessions: total, codes: out};
+  }
+
+  // قبل التسجيل: هل الرقم أو الإيميل متسجل في التدريب ده قبل كده؟ (بيرجع نعم/لأ بس)
+  if (d.action === "check") {
+    if (await attBlocked(request)) throw new HttpsError("resource-exhausted", "محاولات كتير. استنى شوية وجرب تاني.");
+    const phone = normEgPhone(d.phone);
+    const email = String(d.email || "").trim().toLowerCase().slice(0, 120);
+    let phoneUsed = false, emailUsed = false;
+    if (/^\d{8,15}$/.test(phone)) phoneUsed = (await db.collection("course_registrations").doc(cid + "_" + phone).get()).exists;
+    if (email.includes("@")) {
+      const q = await db.collection("course_registrations").where("courseId", "==", cid).where("email", "==", email).limit(1).get();
+      emailUsed = !q.empty;
+    }
+    return {phone: phoneUsed, email: emailUsed};
   }
 
   // ضغطة على لينك جروب الواتساب (بعد التسجيل أو بعد تأكيد الحضور): بنسجل إنه داس علشان الأدمن يعرف مين محتاج يتضاف يدوي

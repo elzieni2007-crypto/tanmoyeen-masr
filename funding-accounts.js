@@ -188,8 +188,22 @@
         (o.status==='active'?'<button class="fpa-b r" data-off>⏸ إيقاف الحساب</button>':'<button class="fpa-b g" data-on>▶ تشغيل الحساب</button>')+
         '<button class="fpa-b" data-reset>🔑 إرسال رابط كلمة المرور</button><button class="fpa-b" data-rlink>📋 انسخ رابط كلمة المرور</button>'+
         '<a class="fpa-b" style="text-decoration:none;background:#f3e8ff;color:#7c3aed" target="_blank" rel="noopener" href="'+PORTAL_URL+'app.html?org='+encodeURIComponent(o.id)+'">🛠 دعم فني: افتح حسابهم</a></div>'+
+        rcHTML(bk(o))+
         teamHTML(o)+
         '<div class="fpa-row" style="margin-top:8px"><input class="fpa-in" data-notes placeholder="ملاحظات الأدمن (رقم الإيصال، طريقة الدفع…)" value="'+esc(o.notes||'')+'"></div></div>'}).join('')}
+  // إيصالات السداد (نفس الإيصالات اللي في «حجز منصة المنح» — مصدر واحد، فأي تعديل بيظهر في المكانين)
+  function rcHTML(w){if(!w||!window.TMReceipt)return '';var L=w._rcAll||[],K=TMReceipt.KINDS||{};
+    var paid=L.filter(function(x){return x.status!=='void'}).reduce(function(a,x){return a+(+x.amount||0)},0);
+    return '<div style="background:#f4f8fb;border-radius:10px;padding:8px 10px;margin-top:10px;font-size:12px">'+
+      '<div style="display:flex;align-items:center;gap:6px"><b style="flex:1;color:#0e2a44">🧾 إيصالات السداد'+(L.length?' · المسدد: '+paid.toLocaleString('en-US')+' ج.م':'')+'</b>'+
+      '<button type="button" class="fpa-b" onclick="fpaRcpt(\''+esc(w.id)+'\')" style="padding:4px 10px;background:#0e2a44;color:#fff">+ إيصال جديد</button></div>'+
+      (L.length?L.map(function(x){return '<div style="display:flex;gap:6px;align-items:center;margin-top:5px'+(x.status==='void'?';opacity:.55;text-decoration:line-through':'')+'"><span dir="ltr" style="font-weight:700">'+esc(x.no||'')+'</span>'+
+        '<span style="flex:1">'+esc((K[x.kind]||{}).t||'')+' · '+(+x.amount||0).toLocaleString('en-US')+' ج.م'+(x.date?' · '+esc(x.date):'')+(x.status==='void'?' · ملغي'+(x.voidReason?' ('+esc(x.voidReason)+')':''):'')+'</span>'+
+        '<button type="button" onclick="fpaRcpt(\''+esc(w.id)+'\',\''+esc(x.no||'')+'\')" style="padding:3px 9px;background:#fff;border:1px solid #d6e4ee;border-radius:7px;font-family:Cairo,sans-serif;font-size:11px;cursor:pointer">فتح</button></div>'}).join(''):'<div class="fpa-m" style="margin-top:4px">لسه مفيش إيصالات.</div>')+'</div>'}
+  window.fpaRcpt=function(wid,no){var w=(S.wait||[]).find(function(x){return x.id===wid});if(!w||!window.TMReceipt){T('❌ الإيصالات مش متحمّلة');return}
+    var L=w._rcAll=w._rcAll||[];var ex=no?L.filter(function(x){return x.no===no})[0]:null;
+    TMReceipt.open(w,{receipts:L,receipt:ex,onChange:function(rec){var i=L.findIndex(function(x){return x.no===rec.no});var c=Object.assign({},rec);if(i>=0)L[i]=c;else L.push(c);
+      var v=L.filter(function(x){return x.status!=='void'});w._rc=v.length?v:null;w._paid=v.reduce(function(a,x){return a+(+x.amount||0)},0);render()}})};
   function mems(o){return S.mem[o.id]||[]}
   function bk(o){return (S.wait||[]).find(function(w){return (o.waitlistId&&w.id===o.waitlistId)||w.orgId===o.id})}
   var WST={pending:'⏳ جديد',contacted:'📞 تم التواصل',quoted:'📄 العرض اتبعت',accepted:'🤝 وافق على العرض',paid:'💰 حوّل الجدية',active:'✅ مفعّل',rejected:'❌ مستبعد'};
@@ -230,7 +244,9 @@
     try{var qr=await db.collection('quote_responses').get();var RESP={};qr.docs.forEach(function(d){RESP[d.id]=d.data()});
       S.wait.forEach(function(w){var tok=w.quoteToken||(w.quote&&w.quote.token);var x=tok&&RESP[tok];if(x&&x.decision==='accepted'&&['pending','contacted','quoted'].indexOf(w.status||'pending')>-1)w.status='accepted'})}catch(e){}
     // أي حجز عليه إيصال صالح (عربون أو إعداد أو اشتراك) يبقى «حوّل الجدية» حتى لو حالته في الحجوزات لسه متحدثتش
-    try{var rq=await db.collection('receipts').get();var RC={};rq.docs.forEach(function(d){var x=d.data();if(x.status==='void'||!x.bookingId)return;(RC[x.bookingId]=RC[x.bookingId]||[]).push(x)});
+    try{var rq=await db.collection('receipts').get();var RC={},RA={};rq.docs.forEach(function(d){var x=d.data();if(!x.bookingId)return;(RA[x.bookingId]=RA[x.bookingId]||[]).push(x);if(x.status==='void')return;(RC[x.bookingId]=RC[x.bookingId]||[]).push(x)});
+      // كل الإيصالات بالتاريخ (ومعاها الملغية) علشان تظهر في كارت الحساب زي حجز المنصة بالظبط
+      S.wait.forEach(function(w){w._rcAll=(RA[w.id]||[]).sort(function(a,b){return String(a.no).localeCompare(String(b.no))})});
       S.wait.forEach(function(w){var L=RC[w.id];if(!L)return;w._rc=L.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))});w._paid=L.reduce(function(a,x){return a+(+x.amount||0)},0);
         if(['pending','contacted','quoted','accepted'].indexOf(w.status||'pending')>-1)w.status='paid'})}catch(e){console.warn('receipts',e)}
     S.use={};if(r[2])r[2].docs.forEach(function(d){var x=d.data();S.use[x.orgId]=x});

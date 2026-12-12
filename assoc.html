@@ -46,7 +46,10 @@ input{flex:1.4}select{flex:1}
 .cta{background:linear-gradient(135deg,#00a35a,#008a4c);color:#fff;text-align:center}
 .cta b{font-size:15px;display:block;margin-bottom:4px}
 .cta p{font-size:12.5px;margin:0 0 10px;opacity:.95;line-height:1.8}
-.cta a{background:#fff;color:#006b3b;margin:3px}
+.cta a.btn{background:#fff;color:#006b3b;margin:3px}
+.cta .big{font-size:15px;padding:12px 22px}
+.ben{list-style:none;padding:0;margin:0 auto 12px;text-align:right;display:inline-block;font-size:13px;line-height:2}
+.cta .org{font-size:12.5px;margin-top:10px;opacity:.95}.cta .org a{color:#fff;font-weight:800}
 .note{font-size:11.5px;color:#5b6675;line-height:1.8;text-align:center}
 .empty{text-align:center;color:#5b6675;padding:20px}
 </style>
@@ -104,8 +107,11 @@ input{flex:1.4}select{flex:1}
     q.oninput=function(){Q=q.value;document.getElementById('list').innerHTML=list()};
     g.onchange=function(){G=g.value;document.getElementById('list').innerHTML=list()};
   }
-  function cta(){return '<div class="card cta"><b>🏢 جمعيتك مش في دليل تنمويين مصر؟</b><p>سجّلها ببلاش عشان الجهات المانحة والمتطوعين والاستشاريين يوصلولها، وتابع فرص التمويل والمناقصات والتدريبات أول بأول.</p>'+
-    '<a class="btn" href="'+GH+'?form=org" target="_blank" rel="noopener">✍️ سجّل جمعيتك</a><a class="btn" href="'+APP+'" target="_blank" rel="noopener">📲 حمّل التطبيق</a></div>'}
+  function cta(){return '<div class="card cta"><b>📲 إنت كمان تقدر تستفيد من تنمويين مصر</b>'+
+    '<p>تنمويين مصر مجتمع لكل اللي بيشتغل أو بيتطوع أو مهتم بالعمل التنموي في مصر. ومن التطبيق تقدر:</p>'+
+    '<ul class="ben"><li>💼 تتابع وظائف الجمعيات والمنظمات أول بأول</li><li>🤝 تلاقي فرص تطوع في محافظتك</li><li>🎓 تحضر تدريبات مجانية بشهادة حضور</li><li>📢 تعرف المناقصات وفرص التمويل للجمعيات</li><li>🏆 تشارك في مسابقات زي أفضل متطوع وأفضل شخصية تنموية</li></ul>'+
+    '<a class="btn big" href="'+APP+'" target="_blank" rel="noopener">📲 حمّل التطبيق ببلاش</a>'+
+    '<div class="org">عندك جمعية؟ <a href="'+GH+'?form=org" target="_blank" rel="noopener">سجّلها في دليل تنمويين مصر</a></div></div>'}
   W.addEventListener('click',function(e){
     var t=e.target.closest('[data-sh]');if(!t)return;
     var a=D.items.find(function(x){return x.id===t.dataset.sh});if(!a)return;

@@ -1250,3 +1250,152 @@ exports.academyAttend = onCall({region: "europe-west1"}, async (request) => {
 
   throw new HttpsError("invalid-argument", "أمر غير معروف");
 });
+
+// ===== بوابة «أفضل جمعية 2026»: قايمة الجمعيات المرشحة بالمحافظة + لينكات ألبومات التصويت على فيسبوك =====
+// التصويت الرسمي على فيسبوك بالريأكت، والصفحة دي بتعرض القايمة وبتودي للألبوم بس (مفيش عد أصوات هنا).
+// البيانات في assoc2026 و assoc2026_cfg، والسيرفر بس اللي بيقراها ويكتبها، فمش محتاجة أي تعديل في الـ rules.
+const ASSOC_COL = "assoc2026";
+const ASSOC_GOVS = ["القاهرة", "الإسكندرية", "الجيزة", "القليوبية", "الشرقية", "الدقهلية", "البحيرة", "الغربية", "المنوفية", "كفر الشيخ", "دمياط", "بورسعيد", "الإسماعيلية", "السويس", "شمال سيناء", "جنوب سيناء", "الفيوم", "بني سويف", "المنيا", "أسيوط", "سوهاج", "قنا", "الأقصر", "أسوان", "البحر الأحمر", "الوادي الجديد", "مطروح"];
+function assocGov(v) {
+  const s = String(v || "").trim().replace(/\s+/g, " ");
+  if (!s || /غير\s*محدد/.test(s)) return "";
+  const n = (x) => x.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/^ال/, "").replace(/\s+/g, "");
+  return ASSOC_GOVS.find((g) => n(g) === n(s)) || null;
+}
+function assocUrl(v) {
+  const s = String(v || "").trim();
+  if (!s) return "";
+  if (!/^https:\/\/([a-z0-9-]+\.)*(facebook\.com|fb\.com|fb\.watch)\//i.test(s) || s.length > 500) return null;
+  return s;
+}
+function assocKey(s) {
+  return String(s || "").replace(/^(جمعية|جمعيه|مؤسسة|مؤسسه)\s+/, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ْـ]/g, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+}
+let assocCache = null;
+exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
+  const d = request.data || {};
+  const act = String(d.action || "list");
+  const cfgRef = db.collection("assoc2026_cfg").doc("main");
+  const isAdmin = !!(request.auth && String(request.auth.token.email || "").toLowerCase() === ADMIN_EMAIL);
+
+  if (act === "list") {
+    if (!isAdmin && assocCache && Date.now() - assocCache.t < 60000) return assocCache.v;
+    const [cs, ls] = await Promise.all([cfgRef.get(), db.collection(ASSOC_COL).get()]);
+    const cfg = cs.exists ? cs.data() : {};
+    let items = ls.docs.map((x) => {
+      const v = x.data();
+      return {id: x.id, name: v.name || "", gov: v.gov || "", photo: v.photo || "", hidden: v.hidden === true};
+    });
+    if (!isAdmin) {
+      if (cfg.live !== true) {
+        const v = {live: false};
+        assocCache = {t: Date.now(), v};
+        return v;
+      }
+      items = items.filter((x) => !x.hidden).map((x) => ({id: x.id, name: x.name, gov: x.gov, photo: x.photo}));
+    }
+    const v = {live: cfg.live === true, albums: cfg.albums || {}, voteClose: cfg.voteClose || "", items};
+    if (!isAdmin) assocCache = {t: Date.now(), v};
+    return v;
+  }
+
+  assertAdmin(request);
+  assocCache = null;
+
+  if (act === "save") {
+    const name = cleanTxt(d.name, 150).replace(/\s+/g, " ");
+    if (name.length < 2) throw new HttpsError("invalid-argument", "اكتب اسم الجمعية");
+    const gov = assocGov(d.gov);
+    if (gov === null) throw new HttpsError("invalid-argument", "المحافظة مش صحيحة");
+    const photo = assocUrl(d.photo);
+    if (photo === null) throw new HttpsError("invalid-argument", "لينك الصورة لازم يكون لينك فيسبوك");
+    const up = {name, gov, photo, hidden: d.hidden === true, key: assocKey(name), updatedAt: FieldValue.serverTimestamp()};
+    const id = String(d.id || "");
+    if (id) {
+      const ref = db.collection(ASSOC_COL).doc(id);
+      if (!(await ref.get()).exists) throw new HttpsError("not-found", "الجمعية مش موجودة");
+      await ref.update(up);
+      return {ok: true, id};
+    }
+    const dup = await db.collection(ASSOC_COL).where("key", "==", up.key).limit(1).get();
+    if (!dup.empty) throw new HttpsError("already-exists", "الجمعية دي موجودة في القايمة بالفعل");
+    up.createdAt = FieldValue.serverTimestamp();
+    const ref = await db.collection(ASSOC_COL).add(up);
+    return {ok: true, id: ref.id};
+  }
+
+  if (act === "del") {
+    const id = String(d.id || "");
+    if (!id) throw new HttpsError("invalid-argument", "بيانات ناقصة");
+    await db.collection(ASSOC_COL).doc(id).delete();
+    return {ok: true};
+  }
+
+  // لصق قايمة: كل سطر «اسم الجمعية | المحافظة» (الترقيم في أول السطر بيتشال لوحده، و«غير محددة» = من غير محافظة)
+  if (act === "bulk") {
+    const lines = String(d.text || "").slice(0, 60000).split(/\r?\n/);
+    const ex = await db.collection(ASSOC_COL).get();
+    const seen = new Map(ex.docs.map((x) => [x.data().key || assocKey(x.data().name), x]));
+    const add = [];
+    const upd = [];
+    const bad = [];
+    let same = 0;
+    for (const raw of lines) {
+      const ln = raw.replace(/^[\s\d٠-٩.)\-–—:|｜]+/, "").trim();
+      if (!ln) continue;
+      const parts = ln.split(/\s*[|｜]\s*/);
+      const name = cleanTxt(parts[0], 150).replace(/\s+/g, " ");
+      const gov = assocGov(parts[1] || "");
+      const photo = assocUrl(parts[2] || "");
+      if (name.length < 2 || gov === null || photo === null) {
+        bad.push(raw.trim().slice(0, 120));
+        continue;
+      }
+      const key = assocKey(name);
+      const old = seen.get(key);
+      if (old && !old.ref) { same++; continue; }
+      if (old) {
+        const o = old.data();
+        const ch = {};
+        if ((o.gov || "") !== gov && d.updateGov === true) ch.gov = gov;
+        if (photo && (o.photo || "") !== photo) ch.photo = photo;
+        if (Object.keys(ch).length) upd.push([old.ref, ch]);
+        else same++;
+        continue;
+      }
+      seen.set(key, {data: () => ({name, gov, photo})});
+      add.push({name, gov, photo, hidden: false, key, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()});
+    }
+    const ops = add.map((x) => ["a", x]).concat(upd.map((x) => ["u", x]));
+    while (ops.length) {
+      const b = db.batch();
+      ops.splice(0, 450).forEach(([t, x]) => {
+        if (t === "a") b.set(db.collection(ASSOC_COL).doc(), x);
+        else b.update(x[0], Object.assign({updatedAt: FieldValue.serverTimestamp()}, x[1]));
+      });
+      await b.commit();
+    }
+    return {added: add.length, updated: upd.length, same, bad};
+  }
+
+  if (act === "cfg") {
+    const up = {updatedAt: FieldValue.serverTimestamp()};
+    if (typeof d.live === "boolean") up.live = d.live;
+    if (d.albums && typeof d.albums === "object") {
+      const al = {};
+      for (const [k, v] of Object.entries(d.albums)) {
+        const g = k === "_" ? "_" : assocGov(k);
+        const u = assocUrl(v);
+        if (u === null) throw new HttpsError("invalid-argument", "لينك ألبوم " + k + " لازم يكون لينك فيسبوك");
+        if (g && u) al[g] = u;
+      }
+      up.albums = al;
+    }
+    if (d.voteClose !== undefined) up.voteClose = cleanTxt(d.voteClose, 60);
+    await cfgRef.set(up, {merge: true});
+    if (up.albums) await cfgRef.update({albums: up.albums});
+    return {ok: true};
+  }
+
+  throw new HttpsError("invalid-argument", "أمر غير معروف");
+});

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الجمعيات المرشحة لأفضل جمعية 2026 | تنمويين مصر</title>
+<meta name="description" content="الجمعيات اللي رشحها أعضاء جروب تنمويين مصر لأفضل جمعية 2026، بالمحافظة. ادخل ألبوم محافظة الجمعية وادعمها بريأكت على صورتها.">
+<meta property="og:title" content="أفضل جمعية 2026 | تنمويين مصر">
+<meta property="og:description" content="شوف الجمعيات المرشحة في محافظتك وادعم جمعيتك بريأكت على صورتها في ألبوم المحافظة.">
+<meta property="og:image" content="https://elzieni2007-crypto.github.io/tanmoyeen-masr/site-og.jpg">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-functions-compat.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f8;font-family:Cairo,Tahoma,sans-serif;color:#16263f}
+.top{background:linear-gradient(135deg,#1a3a6e,#0f2a55);color:#fff;padding:18px 16px 20px;border-bottom:4px solid #f6a609;text-align:center}
+.top .t{font-size:21px;font-weight:900;margin:2px 0}
+.top small{opacity:.85;font-size:12.5px}
+.wrap{max-width:760px;margin:0 auto;padding:12px 12px 40px}
+.card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(26,58,110,.08);margin-bottom:12px}
+.intro{font-size:13.5px;line-height:1.9}
+.intro b{color:#1a3a6e}
+.stats{display:flex;gap:8px;margin-top:10px}
+.stats div{flex:1;background:#f4f8fb;border-radius:12px;padding:8px;text-align:center}
+.stats b{display:block;font-size:20px;color:#1a3a6e}.stats small{font-size:11.5px;color:#5b6675}
+.bar{position:sticky;top:0;z-index:5;background:#eef3f8;padding:8px 0;display:flex;gap:8px}
+input,select{font-family:inherit;font-size:14px;padding:10px;border:1.5px solid #d6dee8;border-radius:10px;background:#fff;min-width:0}
+input{flex:1.4}select{flex:1}
+.gov{margin:14px 0 6px;display:flex;align-items:center;gap:8px}
+.gov h2{font-size:15.5px;margin:0;color:#1a3a6e;flex:1}
+.gov a,.gov span{font-size:12px;font-weight:800;text-decoration:none;border-radius:9px;padding:6px 10px}
+.gov a{background:#1877f2;color:#fff}.gov span{background:#f1f4f8;color:#7b8794}
+.a{background:#fff;border:1px solid #e3eaf2;border-radius:12px;padding:10px 12px;margin-bottom:7px;display:flex;align-items:center;gap:8px}
+.a .n{flex:1;font-weight:800;font-size:14px;line-height:1.6}
+.a .g{display:block;font-size:11.5px;color:#5b6675;font-weight:600}
+.btn{font-family:inherit;font-weight:800;font-size:12.5px;border:0;border-radius:9px;padding:8px 10px;cursor:pointer;text-decoration:none;white-space:nowrap;display:inline-block}
+.v{background:#f6a609;color:#3b2600}.s{background:#fff;color:#00a35a;border:1px solid #00a35a}
+.off{background:#f1f4f8;color:#7b8794;cursor:default}
+.hl{border:2px solid #f6a609;box-shadow:0 0 0 4px rgba(246,166,9,.18)}
+.focus{text-align:center}
+.focus .nm{font-size:19px;font-weight:900;color:#1a3a6e;margin:6px 0 2px}
+.focus .btn{font-size:15px;padding:12px 16px;margin:4px}
+.msg{text-align:center;padding:50px 16px;color:#5b6675;line-height:2}
+.cta{background:linear-gradient(135deg,#00a35a,#008a4c);color:#fff;text-align:center}
+.cta b{font-size:15px;display:block;margin-bottom:4px}
+.cta p{font-size:12.5px;margin:0 0 10px;opacity:.95;line-height:1.8}
+.cta a{background:#fff;color:#006b3b;margin:3px}
+.note{font-size:11.5px;color:#5b6675;line-height:1.8;text-align:center}
+.empty{text-align:center;color:#5b6675;padding:20px}
+</style>
+</head>
+<body>
+<div class="top"><small>تنمويين مصر</small><div class="t">🏆 أفضل جمعية 2026</div><small>الجمعيات المرشحة بالمحافظة</small></div>
+<div class="wrap" id="wrap"><div class="msg">⏳ بنحمل القايمة…</div></div>
+<script>
+(function(){
+  var GH='https://elzieni2007-crypto.github.io/tanmoyeen-masr/';
+  var GROUP='https://www.facebook.com/share/g/19yhbqLJUU/';
+  var APP='https://play.google.com/store/apps/details?id=co.median.android.xlpkzqd&referrer=utm_source%3Dassoc2026';
+  firebase.initializeApp({apiKey:"AIzaSyCk98_i0ozMuQumsO4PUDpXGRga5aWI4C8",authDomain:"tanmoyeen-masr26.firebaseapp.com",projectId:"tanmoyeen-masr26",appId:"1:335780209700:web:c2839bb31364b5b18664b1"});
+  var fns=firebase.app().functions('europe-west1');
+  var W=document.getElementById('wrap');
+  var P=new URLSearchParams(location.search), FOCUS=P.get('a')||'';
+  var D=null, Q='', G='';
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var norm=function(s){return String(s||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْـ]/g,'').replace(/\s+/g,' ').trim().toLowerCase()};
+  var sortKey=function(s){return norm(String(s||'').replace(/^(جمعية|جمعيه|مؤسسة|مؤسسه)\s+/,''))};
+  var UNK='محافظة غير محددة';
+  function voteUrl(a){return a.photo||D.albums[a.gov||'_']||''}
+  function link(a){return GH+'assoc.html?a='+encodeURIComponent(a.id)}
+  function shareText(a){return '🏆 «'+a.name+'» مرشحة لأفضل جمعية 2026 من تنمويين مصر'+(a.gov?' عن محافظة '+a.gov:'')+'\nادعمها بريأكت على صورتها في ألبوم المحافظة 👇\n'+link(a)}
+  function voteBtn(a,big){var u=voteUrl(a);
+    return u?'<a class="btn v" href="'+esc(u)+'" target="_blank" rel="noopener" data-vote="'+esc(a.id)+'">🗳️ '+(big?'صوّت ليها في ألبوم المحافظة':'صوّت')+'</a>':'<span class="btn off">⏳ الألبوم قريب</span>'}
+  function row(a){return '<div class="a'+(a.id===FOCUS?' hl':'')+'" id="a-'+esc(a.id)+'"><div class="n">'+esc(a.name)+'</div>'+voteBtn(a)+
+    '<button class="btn s" data-sh="'+esc(a.id)+'">🔗 شير</button></div>'}
+  function list(){
+    var q=norm(Q), by={};
+    D.items.forEach(function(a){if(G&&(a.gov||UNK)!==G)return;if(q&&norm(a.name).indexOf(q)<0)return;(by[a.gov||UNK]=by[a.gov||UNK]||[]).push(a)});
+    var govs=Object.keys(by).sort(function(x,y){if(x===UNK)return 1;if(y===UNK)return -1;return x.localeCompare(y,'ar')});
+    if(!govs.length)return '<div class="empty">مفيش جمعية بالاسم ده. لو جمعيتك مش موجودة، ممكن تكون اترشحت باسم مختلف شوية، جرّب كلمة واحدة من الاسم.</div>';
+    return govs.map(function(gv){var L=by[gv].sort(function(x,y){return sortKey(x.name).localeCompare(sortKey(y.name),'ar')});
+      var al=D.albums[gv===UNK?'_':gv];
+      return '<div class="gov"><h2>📍 '+esc(gv)+' ('+L.length+')</h2>'+(al?'<a href="'+esc(al)+'" target="_blank" rel="noopener">📷 ألبوم المحافظة</a>':'<span>الألبوم قريب</span>')+'</div>'+L.map(row).join('')}).join('');
+  }
+  function render(){
+    if(!D.live){W.innerHTML='<div class="card msg">🗳️ قايمة الجمعيات المرشحة هتنزل هنا مع بداية التصويت.<br>تابع جروب تنمويين مصر عشان تعرف أول ما تنزل.<br><a class="btn v" href="'+GROUP+'" target="_blank" rel="noopener">👥 جروب تنمويين مصر</a></div>'+cta();return}
+    var govN={};D.items.forEach(function(a){if(a.gov)govN[a.gov]=1});
+    var allG=Object.keys(govN).sort(function(x,y){return x.localeCompare(y,'ar')});
+    if(D.items.some(function(a){return !a.gov}))allG.push(UNK);
+    var f=FOCUS&&D.items.find(function(a){return a.id===FOCUS});
+    var h='';
+    if(f)h+='<div class="card focus"><div style="font-size:12.5px;color:#5b6675">مرشحة لأفضل جمعية 2026'+(f.gov?' • 📍 '+esc(f.gov):'')+'</div><div class="nm">'+esc(f.name)+'</div>'+
+      '<div style="font-size:12.5px;color:#5b6675;line-height:1.8;margin-bottom:6px">ادعمها بريأكت على صورتها في ألبوم المحافظة على فيسبوك</div>'+voteBtn(f,true)+'<button class="btn s" data-sh="'+esc(f.id)+'" style="font-size:15px;padding:12px 16px;margin:4px">🔗 شير لينكها</button></div>';
+    h+='<div class="card intro">دي الجمعيات اللي رشحها أعضاء جروب <b>تنمويين مصر</b>، متقسمة بالمحافظة و<b>مرتبة أبجديا</b>، والترتيب مش معناه أي تفضيل.<br>'+
+      '🗳️ <b>التصويت على فيسبوك:</b> ادخل ألبوم محافظة الجمعية واعمل ريأكت على صورتها. النتيجة الرسمية بعدد الريأكتات على الصور، والصفحة دي ما بتعدّش أصوات.'+
+      '<div class="stats"><div><b>'+D.items.length+'</b><small>جمعية</small></div><div><b>'+Object.keys(govN).length+'</b><small>محافظة</small></div></div></div>';
+    h+='<div class="bar"><input id="q" placeholder="🔎 دوّر على جمعيتك" value="'+esc(Q)+'"><select id="g"><option value="">كل المحافظات</option>'+allG.map(function(x){return '<option'+(x===G?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></div>';
+    h+='<div id="list">'+list()+'</div>';
+    h+='<p class="note">لو الألبوم ما فتحش، انضم لـ <a href="'+GROUP+'" target="_blank" rel="noopener">جروب تنمويين مصر</a> الأول.</p>'+cta();
+    W.innerHTML=h;
+    var q=document.getElementById('q'),g=document.getElementById('g');
+    q.oninput=function(){Q=q.value;document.getElementById('list').innerHTML=list()};
+    g.onchange=function(){G=g.value;document.getElementById('list').innerHTML=list()};
+  }
+  function cta(){return '<div class="card cta"><b>🏢 جمعيتك مش في دليل تنمويين مصر؟</b><p>سجّلها ببلاش عشان الجهات المانحة والمتطوعين والاستشاريين يوصلولها، وتابع فرص التمويل والمناقصات والتدريبات أول بأول.</p>'+
+    '<a class="btn" href="'+GH+'?form=org" target="_blank" rel="noopener">✍️ سجّل جمعيتك</a><a class="btn" href="'+APP+'" target="_blank" rel="noopener">📲 حمّل التطبيق</a></div>'}
+  W.addEventListener('click',function(e){
+    var t=e.target.closest('[data-sh]');if(!t)return;
+    var a=D.items.find(function(x){return x.id===t.dataset.sh});if(!a)return;
+    var txt=shareText(a);
+    if(navigator.share){navigator.share({text:txt}).catch(function(){});return}
+    window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+  });
+  fns.httpsCallable('assocPortal')({action:'list'}).then(function(r){D=r.data;D.albums=D.albums||{};D.items=D.items||[];render();
+    if(FOCUS){var el=document.getElementById('a-'+FOCUS);if(el&&!D.items.find(function(a){return a.id===FOCUS}))FOCUS=''}
+  }).catch(function(){W.innerHTML='<div class="card msg">حصلت مشكلة في التحميل، جرّب تاني بعد شوية 🙏<br><button class="btn v" onclick="location.reload()">🔄 حاول تاني</button></div>'});
+})();
+</script>
+</body>
+</html>

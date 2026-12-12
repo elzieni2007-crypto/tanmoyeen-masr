@@ -170,9 +170,9 @@
   function head(){
     var vt=S.vols.reduce(function(a,c){return a+(c.n||0)},0), pt=S.cands.reduce(function(a,c){return a+(c.n||0)},0);
     var tab=function(k,t){return '<button data-v="'+k+'" style="flex:1;padding:10px;border-radius:10px;border:1px solid #1a3a6e;font-family:Cairo,sans-serif;font-weight:800;'+(S.view===k?'background:#1a3a6e;color:#fff':'background:#fff;color:#1a3a6e')+'">'+t+'</button>'};
-    return '<div style="display:flex;gap:8px;margin:10px 0">'+tab('vol','🏆 أفضل متطوع ('+S.vols.length+')')+tab('per','🌟 أفضل شخصية')+'</div>'+
+    return '<div style="display:flex;gap:8px;margin:10px 0">'+tab('vol','🏆 أفضل متطوع ('+S.vols.length+')')+tab('per','🌟 أفضل شخصية')+tab('assoc','🏢 أفضل جمعية')+'</div>'+
       '<div style="display:flex;gap:8px;font-size:12px;color:#1a3a6e;margin-bottom:8px;flex-wrap:wrap">'+
-      (S.view==='vol'?'<span>👥 '+S.vols.length+' مشترك</span><span>🗳️ '+vt+' صوت</span>':'<span>📝 '+S.noms.length+' ترشيح</span><span>✅ '+S.cands.filter(function(c){return c.active!==false}).length+' في القايمة</span><span>🗳️ '+pt+' صوت</span>')+
+      (S.view==='assoc'?'':S.view==='vol'?'<span>👥 '+S.vols.length+' مشترك</span><span>🗳️ '+vt+' صوت</span>':'<span>📝 '+S.noms.length+' ترشيح</span><span>✅ '+S.cands.filter(function(c){return c.active!==false}).length+' في القايمة</span><span>🗳️ '+pt+' صوت</span>')+
       '<button id="tpa-re" style="margin-inline-start:auto;border:0;background:none;color:#0094cc;font-weight:800;font-family:Cairo,sans-serif">🔄 تحديث</button></div>';
   }
   function volList(){
@@ -199,6 +199,7 @@
   function render(){
     var box=g('tpa-body');if(!box)return;
     var h=head();
+    if(S.view==='assoc'){h+=aView();box.innerHTML=h;bind();aBind();return}
     if(S.view==='vol'){
       h+='<div style="display:flex;gap:6px;margin-bottom:8px"><a href="'+FB+'vote.html?p='+VOL+'&admin" target="_blank" style="flex:1;text-align:center;padding:9px;border-radius:10px;background:#f6a609;color:#3b2600;font-weight:800;text-decoration:none;font-size:12.5px">⚙️ إعدادات المسابقة</a>'+
         '<button data-copy="'+esc(GH+'volunteer.html')+'" style="flex:1;padding:9px;border-radius:10px;border:1px solid #1a3a6e;background:#fff;color:#1a3a6e;font-weight:800;font-family:Cairo,sans-serif;font-size:12.5px">🔗 لينك المسابقة</button></div>'+
@@ -231,7 +232,7 @@
   }
   function bind(){
     var box=g('tpa-body');
-    var re=g('tpa-re');if(re)re.onclick=load;
+    var re=g('tpa-re');if(re)re.onclick=function(){if(S.view==='assoc'){A.items=null;render()}else load()};
     var sp=g('tpa-start');if(sp)sp.onclick=startPerson;
     var q=g('tpa-q');if(q)q.oninput=function(){S.q=q.value;var l=g('tpa-vlist');if(l)l.innerHTML=volList()};
     var so=g('tpa-sort');if(so)so.onchange=function(){S.sort=so.value;var l=g('tpa-vlist');if(l)l.innerHTML=volList()};
@@ -240,18 +241,109 @@
     if(box.__tpa) return; box.__tpa=1;
     // ضغطات القايمة متجمعة هنا، عشان تفضل شغالة بعد أي تحديث للقايمة
     box.addEventListener('click',async function(e){
-      var t=e.target.closest('[data-v],[data-wa],[data-cp],[data-ed],[data-copy],[data-dv],[data-dp],[data-en]');if(!t||!box.contains(t))return;
+      var t=e.target.closest('[data-v],[data-wa],[data-cp],[data-ed],[data-copy],[data-dv],[data-dp],[data-en],[data-aed],[data-acp]');if(!t||!box.contains(t))return;
       if(t.dataset.v){S.view=t.dataset.v;render();return}
       if(t.dataset.ed){editVol(t.dataset.ed);return}
       if(t.dataset.dv){delCand(VOL,t.dataset.dv);return}
       if(t.dataset.dp){delCand(PER,t.dataset.dp);return}
       if(t.dataset.en){editNom(t.dataset.en);return}
+      if(t.dataset.aed){aEdit(t.dataset.aed);return}
+      if(t.dataset.acp){var u=GH+'assoc.html?a='+encodeURIComponent(t.dataset.acp);try{await navigator.clipboard.writeText(u);T('🔗 اتنسخ لينك الجمعية')}catch(err){prompt('انسخ:',u)}return}
       if(t.dataset.wa){var c=S.vols.find(function(x){return x.id===t.dataset.wa});if(!c)return;
         window.open('https://wa.me/'+waNum(c.phone)+'?text='+encodeURIComponent(msgFor(c)),'_blank');markSent(c.id);setTimeout(function(){var l=g('tpa-vlist');if(l)l.innerHTML=volList()},400);return}
       if(t.dataset.cp){var c2=S.vols.find(function(x){return x.id===t.dataset.cp});if(!c2)return;
         try{await navigator.clipboard.writeText(msgFor(c2));T('📋 اتنسخت رسالة '+c2.name)}catch(err){prompt('انسخ:',msgFor(c2))}return}
       if(t.dataset.copy){try{await navigator.clipboard.writeText(t.dataset.copy);T('🔗 اتنسخ اللينك')}catch(err){prompt('انسخ:',t.dataset.copy)}}
     });
+  }
+
+  // ---------- أفضل جمعية 2026: قايمة الجمعيات المرشحة + ألبومات المحافظات (التصويت على فيسبوك) ----------
+  var A={items:null,albums:{},live:false,q:'',err:''};
+  var UNK='غير محددة';
+  function AP(data){return firebase.app().functions('europe-west1').httpsCallable('assocPortal')(data).then(function(r){return r.data})}
+  function aErr(e){var c=String(e&&e.code||''),m=String(e&&e.message||e);return /not-found|internal|unavailable/i.test(c)&&!/مش موجود/.test(m)?'محتاجة deploy للـ function assocPortal الأول':m}
+  function aKey(s){return pnorm(String(s||'').replace(/^(جمعية|جمعيه|مؤسسة|مؤسسه)\s+/,''))}
+  async function aLoad(){A.err='';try{var r=await AP({action:'list'});A.items=r.items||[];A.albums=r.albums||{};A.live=r.live===true}catch(e){A.err=aErr(e);A.items=A.items||[]}if(S.view==='assoc')render()}
+  function aGroups(q){var by={};(A.items||[]).forEach(function(a){if(q&&pnorm(a.name).indexOf(pnorm(q))<0)return;(by[a.gov||UNK]=by[a.gov||UNK]||[]).push(a)});
+    var gs=Object.keys(by).sort(function(x,y){if(x===UNK)return 1;if(y===UNK)return -1;return x.localeCompare(y,'ar')});
+    gs.forEach(function(g){by[g].sort(function(x,y){return aKey(x.name).localeCompare(aKey(y.name),'ar')})});return {by:by,gs:gs}}
+  function aText(){var G=aGroups('');var n=0;return G.gs.map(function(g){return '📍 '+(g===UNK?'محافظة غير محددة':g)+' ('+G.by[g].filter(function(a){return !a.hidden}).length+')\n'+G.by[g].filter(function(a){return !a.hidden}).map(function(a){return (++n)+'. '+a.name}).join('\n')}).join('\n\n')}
+  function aList(){
+    var G=aGroups(A.q);
+    if(!G.gs.length)return '<div style="text-align:center;color:#5e7282;padding:18px">'+(A.items.length?'مفيش نتيجة.':'لسه مفيش جمعيات. الزق القايمة من «📥 لصق قايمة».')+'</div>';
+    return G.gs.map(function(g){var al=A.albums[g===UNK?'_':g];
+      return '<div style="display:flex;align-items:center;gap:6px;margin:12px 0 6px"><b style="flex:1;color:#1a3a6e">📍 '+esc(g)+' ('+G.by[g].length+')</b>'+(al?'<a href="'+esc(al)+'" target="_blank" style="font-size:11.5px;color:#1877f2;font-weight:800">📷 الألبوم</a>':'<span style="font-size:11.5px;color:#b42318">مفيش لينك ألبوم</span>')+'</div>'+
+        G.by[g].map(function(a){return '<div style="display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #e3eaf2;border-radius:10px;padding:8px 10px;margin-bottom:5px'+(a.hidden?';opacity:.5':'')+'">'+
+          '<div style="flex:1;min-width:0;font-weight:700;font-size:13px">'+esc(a.name)+(a.hidden?' <span style="color:#b42318;font-size:11px">(مخفية)</span>':'')+(a.photo?' <span title="لينك صورتها متسجل" style="font-size:11px">🖼️</span>':'')+'</div>'+
+          '<button data-acp="'+esc(a.id)+'" title="نسخ لينكها" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">🔗</button>'+
+          '<button data-aed="'+esc(a.id)+'" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">✏️</button></div>'}).join('')}).join('');
+  }
+  function aView(){
+    if(A.items===null){aLoad();return '<div style="text-align:center;padding:24px;color:#5e7282">⏳ بنحمل…</div>'}
+    var pub=GH+'assoc.html';
+    var govs=Object.keys((A.items||[]).reduce(function(o,a){o[a.gov||UNK]=1;return o},{})).sort(function(x,y){if(x===UNK)return 1;if(y===UNK)return -1;return x.localeCompare(y,'ar')});
+    var h=(A.err?'<div style="background:#fdecea;color:#b42318;border-radius:10px;padding:10px;font-size:12.5px;margin-bottom:8px">❌ '+esc(A.err)+'</div>':'')+
+      '<div style="background:'+(A.live?'#e6f6ed;color:#00703a':'#fff7e6;color:#7a4b00')+';border-radius:10px;padding:10px;font-size:12.5px;margin-bottom:8px;display:flex;align-items:center;gap:8px"><b style="flex:1">'+(A.live?'✅ القايمة ظاهرة للناس في الصفحة':'⏸ القايمة مخفية عن الناس لحد ما تفتحها')+'</b>'+
+      '<button id="ta-live" style="padding:7px 10px;border:0;border-radius:8px;background:'+(A.live?'#b42318':'#00a35a')+';color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:12px">'+(A.live?'إخفاء':'إظهار للناس')+'</button></div>'+
+      '<div style="font-size:12px;color:#1a3a6e;margin-bottom:8px">🏢 '+A.items.length+' جمعية • 📍 '+govs.filter(function(g){return g!==UNK}).length+' محافظة'+(govs.indexOf(UNK)>=0?' • ❔ '+A.items.filter(function(a){return !a.gov}).length+' غير محددة':'')+'</div>'+
+      '<div style="display:flex;gap:6px;margin-bottom:8px"><a href="'+pub+'" target="_blank" style="flex:1;text-align:center;padding:9px;border-radius:10px;background:#f6a609;color:#3b2600;font-weight:800;text-decoration:none;font-size:12.5px">👁️ فتح الصفحة</a>'+
+      '<button data-copy="'+esc(pub)+'" style="flex:1;padding:9px;border-radius:10px;border:1px solid #1a3a6e;background:#fff;color:#1a3a6e;font-weight:800;font-family:Cairo,sans-serif;font-size:12.5px">🔗 لينك الصفحة</button></div>'+
+      '<div style="display:flex;gap:6px;margin-bottom:8px"><button id="ta-add" style="flex:1;padding:9px;border:0;border-radius:10px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:12.5px">➕ إضافة جمعية</button>'+
+      '<button data-copy="'+esc(aText())+'" style="flex:1;padding:9px;border-radius:10px;border:1px solid #1a3a6e;background:#fff;color:#1a3a6e;font-weight:800;font-family:Cairo,sans-serif;font-size:12.5px">📋 نسخ القايمة بالمحافظات</button></div>'+
+      '<details style="background:#f4f8fc;border:1px solid #dbe6f1;border-radius:10px;padding:8px 10px;margin-bottom:8px"><summary style="font-weight:800;color:#1a3a6e;font-size:12.5px;cursor:pointer">📥 لصق قايمة</summary>'+
+      '<p style="font-size:11.5px;color:#5e7282;margin:6px 0;line-height:1.8">كل سطر: <b>اسم الجمعية | المحافظة</b>، ولو عايز لينك صورتها: <b>| لينك الصورة</b> في الآخر. الترقيم في أول السطر بيتشال لوحده، و«غير محددة» يعني من غير محافظة. الجمعيات الموجودة بنفس الاسم مش بتتكرر.</p>'+
+      '<textarea id="ta-bulk" style="'+INP+';min-height:140px;font-size:12.5px" placeholder="١ | جمعية ... | القاهرة"></textarea>'+
+      '<label style="display:flex;gap:8px;align-items:center;font-size:12px;margin-top:6px"><input id="ta-ug" type="checkbox" style="flex:none!important;width:18px!important;height:18px!important"> حدّث المحافظة للجمعيات الموجودة لو اتغيرت</label>'+
+      '<div id="ta-bm" style="font-size:12.5px;margin-top:6px"></div><button id="ta-bgo" style="'+BTN+';background:#00a35a;margin-top:8px">📥 إضافة للقايمة</button></details>'+
+      '<details style="background:#f4f8fc;border:1px solid #dbe6f1;border-radius:10px;padding:8px 10px;margin-bottom:8px"><summary style="font-weight:800;color:#1a3a6e;font-size:12.5px;cursor:pointer">📷 لينكات ألبومات المحافظات ('+Object.keys(A.albums).length+')</summary>'+
+      '<p style="font-size:11.5px;color:#5e7282;margin:6px 0">زرار «صوّت» بيفتح ألبوم محافظة الجمعية، إلا لو لينك صورتها نفسها متسجل.</p>'+
+      (govs.length?govs.map(function(g){var k=g===UNK?'_':g;return '<label style="'+LBL+'">'+esc(g===UNK?'محافظات غير محددة':g)+'</label><input data-alb="'+esc(k)+'" dir="ltr" style="'+INP+';font-size:12.5px" placeholder="https://www.facebook.com/..." value="'+esc(A.albums[k]||'')+'">'}).join(''):'<div style="font-size:12px;color:#5e7282">ضيف الجمعيات الأول.</div>')+
+      '<div id="ta-am" style="font-size:12.5px;margin-top:6px"></div><button id="ta-asave" style="'+BTN+';background:#1a3a6e;margin-top:8px">💾 حفظ لينكات الألبومات</button></details>'+
+      '<input id="ta-q" placeholder="🔎 اسم الجمعية" value="'+esc(A.q)+'" style="'+INP+';margin-bottom:4px">'+
+      '<div id="ta-list">'+aList()+'</div>';
+    return h;
+  }
+  function aEdit(id){
+    var a=id?(A.items||[]).find(function(x){return x.id===id}):{name:'',gov:'',photo:'',hidden:false};if(!a)return;
+    var d=sheet(id?'✏️ تعديل الجمعية':'➕ إضافة جمعية',
+      '<label style="'+LBL+'">اسم الجمعية</label><input id="ae-n" maxlength="150" style="'+INP+'" value="'+esc(a.name)+'">'+
+      '<label style="'+LBL+'">المحافظة</label><select id="ae-g" style="'+INP+'"><option value="">'+UNK+'</option>'+GOVS.map(function(gv){return '<option'+(gv===a.gov?' selected':'')+'>'+gv+'</option>'}).join('')+'</select>'+
+      '<label style="'+LBL+'">لينك صورتها في الألبوم (اختياري)</label><input id="ae-p" dir="ltr" style="'+INP+';font-size:12.5px" placeholder="https://www.facebook.com/photo/..." value="'+esc(a.photo||'')+'">'+
+      '<label style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin-top:10px"><input id="ae-h" type="checkbox"'+(a.hidden?' checked':'')+' style="flex:none!important;width:18px!important;height:18px!important"> مخفية من الصفحة (من غير ما تتمسح)</label>'+
+      '<div id="ae-m" style="font-size:12.5px;margin-top:6px"></div>'+
+      '<button id="ae-s" style="'+BTN+';background:#1a3a6e">💾 حفظ</button>'+
+      (id?'<button id="ae-d" style="'+BTN+';background:#fff;color:#b42318;border:1px solid #b42318">🗑️ حذف من القايمة</button>':''));
+    d.querySelector('#ae-s').onclick=async function(){
+      var m=d.querySelector('#ae-m'),up={action:'save',id:id||'',name:d.querySelector('#ae-n').value.trim().replace(/\s+/g,' '),gov:d.querySelector('#ae-g').value,photo:d.querySelector('#ae-p').value.trim(),hidden:d.querySelector('#ae-h').checked};
+      if(up.name.length<2){m.innerHTML='<span style="color:#b42318">اكتب اسم الجمعية.</span>';return}
+      this.disabled=true;m.textContent='⏳ بنحفظ…';
+      try{var r=await AP(up);if(id){a.name=up.name;a.gov=up.gov;a.photo=up.photo;a.hidden=up.hidden}else A.items.push({id:r.id,name:up.name,gov:up.gov,photo:up.photo,hidden:up.hidden});
+        d.remove();T('✅ اتحفظت '+up.name);render()}
+      catch(e){this.disabled=false;m.innerHTML='<span style="color:#b42318">❌ '+esc(aErr(e))+'</span>'}
+    };
+    var del=d.querySelector('#ae-d');if(del)del.onclick=async function(){
+      if(!confirm('تحذف «'+a.name+'» من القايمة نهائي؟'))return;
+      var m=d.querySelector('#ae-m');this.disabled=true;m.textContent='⏳ بنحذف…';
+      try{await AP({action:'del',id:id});A.items=A.items.filter(function(x){return x.id!==id});d.remove();T('✅ اتحذفت');render()}
+      catch(e){this.disabled=false;m.innerHTML='<span style="color:#b42318">❌ '+esc(aErr(e))+'</span>'}
+    };
+  }
+  function aBind(){
+    var lv=g('ta-live');if(lv)lv.onclick=async function(){var to=!A.live;if(to&&!confirm('القايمة هتظهر لأي حد يفتح الصفحة. موافق؟'))return;this.disabled=true;
+      try{await AP({action:'cfg',live:to});A.live=to;T(to?'✅ القايمة ظاهرة للناس (ممكن تاخد دقيقة)':'⏸ القايمة اتخفت');render()}catch(e){this.disabled=false;T('❌ '+aErr(e))}};
+    var ad=g('ta-add');if(ad)ad.onclick=function(){aEdit('')};
+    var q=g('ta-q');if(q)q.oninput=function(){A.q=q.value;g('ta-list').innerHTML=aList()};
+    var bg=g('ta-bgo');if(bg)bg.onclick=async function(){var t=g('ta-bulk').value,m=g('ta-bm');if(!t.trim()){m.innerHTML='<span style="color:#b42318">الزق القايمة الأول.</span>';return}
+      this.disabled=true;m.textContent='⏳ بنضيف…';
+      try{var r=await AP({action:'bulk',text:t,updateGov:g('ta-ug').checked});await aLoad();
+        T('✅ اتضاف '+r.added+(r.updated?' واتعدل '+r.updated:''));
+        var m2=g('ta-bm');if(m2)m2.innerHTML='✅ اتضاف <b>'+r.added+'</b>'+(r.updated?' • اتعدل <b>'+r.updated+'</b>':'')+(r.same?' • موجودة قبل كده <b>'+r.same+'</b>':'')+
+          (r.bad&&r.bad.length?'<div style="color:#b42318;margin-top:6px">⚠️ سطور ما اتضافتش (اتأكد من اسم المحافظة):<br>'+r.bad.map(esc).join('<br>')+'</div>':'');
+        var dd=m2&&m2.closest('details');if(dd)dd.open=true;
+      }catch(e){this.disabled=false;m.innerHTML='<span style="color:#b42318">❌ '+esc(aErr(e))+'</span>'}};
+    var as=g('ta-asave');if(as)as.onclick=async function(){var al={};document.querySelectorAll('[data-alb]').forEach(function(i){var v=i.value.trim();if(v)al[i.dataset.alb]=v});
+      var m=g('ta-am');this.disabled=true;m.textContent='⏳ بنحفظ…';
+      try{await AP({action:'cfg',albums:al});A.albums=al;T('✅ اتحفظت لينكات الألبومات');render()}catch(e){this.disabled=false;m.innerHTML='<span style="color:#b42318">❌ '+esc(aErr(e))+'</span>'}};
   }
 
   // ---------- ربط التبويب في لوحة الأدمن (نفس طريقة تبويب حسابات المنصة) ----------

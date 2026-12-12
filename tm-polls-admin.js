@@ -241,13 +241,15 @@
     if(box.__tpa) return; box.__tpa=1;
     // ضغطات القايمة متجمعة هنا، عشان تفضل شغالة بعد أي تحديث للقايمة
     box.addEventListener('click',async function(e){
-      var t=e.target.closest('[data-v],[data-wa],[data-cp],[data-ed],[data-copy],[data-dv],[data-dp],[data-en],[data-aed],[data-acp]');if(!t||!box.contains(t))return;
+      var t=e.target.closest('[data-v],[data-wa],[data-cp],[data-ed],[data-copy],[data-dv],[data-dp],[data-en],[data-aed],[data-acp],[data-acard],[data-azip]');if(!t||!box.contains(t))return;
       if(t.dataset.v){S.view=t.dataset.v;render();return}
       if(t.dataset.ed){editVol(t.dataset.ed);return}
       if(t.dataset.dv){delCand(VOL,t.dataset.dv);return}
       if(t.dataset.dp){delCand(PER,t.dataset.dp);return}
       if(t.dataset.en){editNom(t.dataset.en);return}
       if(t.dataset.aed){aEdit(t.dataset.aed);return}
+      if(t.dataset.acard){cardOne(t.dataset.acard);return}
+      if(t.dataset.azip){cardsZip(t.dataset.azip==='*'?'':t.dataset.azip);return}
       if(t.dataset.acp){var u=GH+'assoc.html?a='+encodeURIComponent(t.dataset.acp);try{await navigator.clipboard.writeText(u);T('🔗 اتنسخ لينك الجمعية')}catch(err){prompt('انسخ:',u)}return}
       if(t.dataset.wa){var c=S.vols.find(function(x){return x.id===t.dataset.wa});if(!c)return;
         window.open('https://wa.me/'+waNum(c.phone)+'?text='+encodeURIComponent(msgFor(c)),'_blank');markSent(c.id);setTimeout(function(){var l=g('tpa-vlist');if(l)l.innerHTML=volList()},400);return}
@@ -272,9 +274,10 @@
     var G=aGroups(A.q);
     if(!G.gs.length)return '<div style="text-align:center;color:#5e7282;padding:18px">'+(A.items.length?'مفيش نتيجة.':'لسه مفيش جمعيات. الزق القايمة من «📥 لصق قايمة».')+'</div>';
     return G.gs.map(function(g){var al=A.albums[g===UNK?'_':g];
-      return '<div style="display:flex;align-items:center;gap:6px;margin:12px 0 6px"><b style="flex:1;color:#1a3a6e">📍 '+esc(g)+' ('+G.by[g].length+')</b>'+(al?'<a href="'+esc(al)+'" target="_blank" style="font-size:11.5px;color:#1877f2;font-weight:800">📷 الألبوم</a>':'<span style="font-size:11.5px;color:#b42318">مفيش لينك ألبوم</span>')+'</div>'+
+      return '<div style="display:flex;align-items:center;gap:6px;margin:12px 0 6px"><b style="flex:1;color:#1a3a6e">📍 '+esc(g)+' ('+G.by[g].length+')</b>'+(al?'<a href="'+esc(al)+'" target="_blank" style="font-size:11.5px;color:#1877f2;font-weight:800">📷 الألبوم</a>':'<span style="font-size:11.5px;color:#b42318">مفيش لينك ألبوم</span>')+'<button data-azip="'+esc(g)+'" style="font-size:11.5px;padding:4px 8px;border:1px solid #1a3a6e;border-radius:8px;background:#fff;color:#1a3a6e;font-family:Cairo,sans-serif;font-weight:800">⬇️ كروتها</button></div>'+
         G.by[g].map(function(a){return '<div style="display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #e3eaf2;border-radius:10px;padding:8px 10px;margin-bottom:5px'+(a.hidden?';opacity:.5':'')+'">'+
           '<div style="flex:1;min-width:0;font-weight:700;font-size:13px">'+esc(a.name)+(a.hidden?' <span style="color:#b42318;font-size:11px">(مخفية)</span>':'')+(a.photo?' <span title="لينك صورتها متسجل" style="font-size:11px">🖼️</span>':'')+'</div>'+
+          '<button data-acard="'+esc(a.id)+'" title="الكارت" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">🖼️</button>'+
           '<button data-acp="'+esc(a.id)+'" title="نسخ لينكها" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">🔗</button>'+
           '<button data-aed="'+esc(a.id)+'" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">✏️</button></div>'}).join('')}).join('');
   }
@@ -290,6 +293,7 @@
       '<button data-copy="'+esc(pub)+'" style="flex:1;padding:9px;border-radius:10px;border:1px solid #1a3a6e;background:#fff;color:#1a3a6e;font-weight:800;font-family:Cairo,sans-serif;font-size:12.5px">🔗 لينك الصفحة</button></div>'+
       '<div style="display:flex;gap:6px;margin-bottom:8px"><button id="ta-add" style="flex:1;padding:9px;border:0;border-radius:10px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:12.5px">➕ إضافة جمعية</button>'+
       '<button data-copy="'+esc(aText())+'" style="flex:1;padding:9px;border-radius:10px;border:1px solid #1a3a6e;background:#fff;color:#1a3a6e;font-weight:800;font-family:Cairo,sans-serif;font-size:12.5px">📋 نسخ القايمة بالمحافظات</button></div>'+
+      '<button data-azip="*" style="width:100%;padding:9px;border-radius:10px;border:0;background:#f6a609;color:#3b2600;font-weight:800;font-family:Cairo,sans-serif;font-size:12.5px;margin-bottom:8px">🖼️ تحميل كروت كل الجمعيات (zip بفولدرات المحافظات)</button>'+
       '<details style="background:#f4f8fc;border:1px solid #dbe6f1;border-radius:10px;padding:8px 10px;margin-bottom:8px"><summary style="font-weight:800;color:#1a3a6e;font-size:12.5px;cursor:pointer">📥 لصق قايمة</summary>'+
       '<p style="font-size:11.5px;color:#5e7282;margin:6px 0;line-height:1.8">كل سطر: <b>اسم الجمعية | المحافظة</b>، ولو عايز لينك صورتها: <b>| لينك الصورة</b> في الآخر. الترقيم في أول السطر بيتشال لوحده، و«غير محددة» يعني من غير محافظة. الجمعيات الموجودة بنفس الاسم مش بتتكرر.</p>'+
       '<textarea id="ta-bulk" style="'+INP+';min-height:140px;font-size:12.5px" placeholder="١ | جمعية ... | القاهرة"></textarea>'+
@@ -328,6 +332,65 @@
       catch(e){this.disabled=false;m.innerHTML='<span style="color:#b42318">❌ '+esc(aErr(e))+'</span>'}
     };
   }
+  // ---------- كروت الجمعيات (صورة 1080×1080 لكل جمعية، بتترسم في المتصفح) ----------
+  var MARK=null;
+  function markImg(){if(MARK)return MARK;MARK=new Promise(function(ok){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src='tm-mark.png'});return MARK}
+  function cardLetter(n){var k=String(n||'').replace(/^(الجمعية|المؤسسة|جمعية|جمعيه|مؤسسة|مؤسسه)\s+/,'').replace(/^[\d\s]+/,'').replace(/^ال(?=\S{2})/,'');
+    var m=k.match(/[ء-يA-Za-z]/);var c=m?m[0]:'؟';return /[a-z]/i.test(c)?c.toUpperCase():c.replace(/[أإآ]/,'ا')}
+  function rr(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()}
+  function wrap(x,t,maxW){var w=t.split(' '),L=[],cur='';w.forEach(function(s){var tr=cur?cur+' '+s:s;if(x.measureText(tr).width<=maxW||!cur)cur=tr;else{L.push(cur);cur=s}});if(cur)L.push(cur);return L}
+  async function cardCanvas(a){
+    try{await Promise.all(['900 90px Cairo','700 40px Cairo'].map(function(f){return document.fonts.load(f,'أبج')}))}catch(e){}
+    var mk=await markImg();
+    var c=document.createElement('canvas');c.width=c.height=1080;var x=c.getContext('2d');x.direction='rtl';x.textAlign='center';x.textBaseline='middle';
+    var gr=x.createLinearGradient(0,0,700,1080);gr.addColorStop(0,'#1a3a6e');gr.addColorStop(1,'#0c2347');x.fillStyle=gr;x.fillRect(0,0,1080,1080);
+    x.fillStyle='#f6a609';x.font='700 34px Cairo';x.fillText('مرشحة لأفضل جمعية 2026',540,90);
+    // الاسم: بيصغر لحد ما يدخل في سطرين
+    var fs=92,L;do{x.font='900 '+fs+'px Cairo';L=wrap(x,a.name,930);if(L.length<=2&&L.every(function(l){return x.measureText(l).width<=940}))break;fs-=2}while(fs>44);
+    if(L.length>3)L=L.slice(0,3);
+    var lh=fs*1.3,hasG=!!a.gov,circ=280,gap=40,pillH=hasG?70:0;
+    var total=circ+gap+L.length*lh+(hasG?18+pillH:0),top=150+(800-total)/2;
+    var cx=540,cy=top+circ/2;
+    x.save();x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=40;x.shadowOffsetY=10;x.beginPath();x.arc(cx,cy,circ/2,0,7);x.fillStyle='#fff';x.fill();x.restore();
+    var g2=x.createLinearGradient(cx-140,cy-140,cx+140,cy+140);g2.addColorStop(0,'#ffc94d');g2.addColorStop(1,'#f6a609');x.beginPath();x.arc(cx,cy,circ/2-8,0,7);x.fillStyle=g2;x.fill();
+    x.fillStyle='#0c2347';x.font='900 150px Cairo';x.fillText(cardLetter(a.name),cx,cy+8);
+    x.fillStyle='#fff';x.font='900 '+fs+'px Cairo';var ny=top+circ+gap+lh/2;L.forEach(function(l,i){x.fillText(l,540,ny+i*lh)});
+    if(hasG){x.font='700 40px Cairo';var t='📍 '+a.gov,tw=x.measureText(t).width+80,py=top+circ+gap+L.length*lh+18;
+      rr(x,540-tw/2,py,tw,pillH,35);x.fillStyle='#f6a609';x.fill();x.fillStyle='#14243d';x.fillText(t,540,py+pillH/2+2)}
+    x.fillStyle='#081a36';x.fillRect(0,950,1080,130);x.fillStyle='#f6a609';x.fillRect(0,950,1080,6);
+    if(mk){rr(x,944,977,76,76,16);x.fillStyle='#fff';x.fill();x.drawImage(mk,952,983,60,64)}
+    x.textAlign='right';x.fillStyle='#fff';x.font='700 34px Cairo';x.fillText('تنمويين مصر',922,1016);
+    x.textAlign='left';x.fillStyle='#f6c15a';x.fillText('❤️ ريأكت على الصورة = صوت',60,1016);
+    return c;
+  }
+  function blobOf(c){return new Promise(function(ok){c.toBlob(ok,'image/png')})}
+  function safeName(s){return String(s).replace(/[\/\\:*?"<>|]/g,'').trim()}
+  function saveBlob(b,name){var u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},4000)}
+  async function cardOne(id){
+    var a=(A.items||[]).find(function(z){return z.id===id});if(!a)return;
+    var d=sheet('🖼️ كارت '+esc(a.name),'<div id="cv-w" style="text-align:center;color:#5e7282;padding:20px">⏳ بنرسم الكارت…</div>');
+    var c=await cardCanvas(a),b=await blobOf(c),f=safeName(a.name)+'.png',w=d.querySelector('#cv-w');
+    var canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[new File([b],f,{type:'image/png'})]}))}catch(e){}
+    w.innerHTML='<img src="'+c.toDataURL('image/png')+'" style="width:100%;border-radius:12px">'+
+      '<div style="display:flex;gap:6px;margin-top:8px"><button id="cv-dl" style="flex:1;padding:10px;border:0;border-radius:10px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800">⬇️ تحميل</button>'+
+      (canShare?'<button id="cv-sh" style="flex:1;padding:10px;border:0;border-radius:10px;background:#00a35a;color:#fff;font-family:Cairo,sans-serif;font-weight:800">📤 مشاركة / حفظ</button>':'')+'</div>'+
+      '<p style="font-size:11px;color:#5e7282;margin:6px 0 0">لو التحميل ما اشتغلش جوه التطبيق: اضغط ضغطة طويلة على الصورة واحفظها، أو افتح الأدمن من Chrome.</p>';
+    w.querySelector('#cv-dl').onclick=function(){saveBlob(b,f)};
+    var sh=w.querySelector('#cv-sh');if(sh)sh.onclick=function(){navigator.share({files:[new File([b],f,{type:'image/png'})]}).catch(function(){})};
+  }
+  function loadZip(){if(window.JSZip)return Promise.resolve(window.JSZip);return new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';s.onload=function(){ok(window.JSZip)};s.onerror=function(){no(new Error('مكتبة الضغط ما اتحملتش، جرب تاني'))};document.head.appendChild(s)})}
+  async function cardsZip(gov){
+    var G=aGroups(''),gs=gov?[gov]:G.gs,n=0,tot=0;gs.forEach(function(g){tot+=(G.by[g]||[]).filter(function(a){return !a.hidden}).length});
+    if(!tot){T('مفيش جمعيات');return}
+    T('⏳ بنجهز '+tot+' كارت…');
+    try{var Z=await loadZip(),z=new Z();
+      for(var gi=0;gi<gs.length;gi++){var g=gs[gi],L=(G.by[g]||[]).filter(function(a){return !a.hidden});
+        for(var i=0;i<L.length;i++){var c=await cardCanvas(L[i]);var b=await blobOf(c);
+          z.file((gov?'':g+'/')+String(i+1).padStart(2,'0')+' - '+safeName(L[i].name)+'.png',b);n++;if(n%10===0)T('⏳ '+n+' من '+tot)}}
+      var out=await z.generateAsync({type:'blob'});saveBlob(out,'كروت أفضل جمعية 2026'+(gov?' - '+gov:'')+'.zip');T('✅ اتجهز '+n+' كارت')}
+    catch(e){T('❌ '+e.message)}
+  }
+
   function aBind(){
     var lv=g('ta-live');if(lv)lv.onclick=async function(){var to=!A.live;if(to&&!confirm('القايمة هتظهر لأي حد يفتح الصفحة. موافق؟'))return;this.disabled=true;
       try{await AP({action:'cfg',live:to});A.live=to;T(to?'✅ القايمة ظاهرة للناس (ممكن تاخد دقيقة)':'⏸ القايمة اتخفت');render()}catch(e){this.disabled=false;T('❌ '+aErr(e))}};

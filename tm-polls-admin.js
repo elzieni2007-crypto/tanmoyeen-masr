@@ -250,7 +250,7 @@
       if(t.dataset.aed){aEdit(t.dataset.aed);return}
       if(t.dataset.acard){cardOne(t.dataset.acard);return}
       if(t.dataset.azip){cardsZip(t.dataset.azip==='*'?'':t.dataset.azip);return}
-      if(t.dataset.acp){var u=GH+'assoc.html?a='+encodeURIComponent(t.dataset.acp);try{await navigator.clipboard.writeText(u);T('🔗 اتنسخ لينك الجمعية')}catch(err){prompt('انسخ:',u)}return}
+      if(t.dataset.acp){var aa=(A.items||[]).find(function(z){return z.id===t.dataset.acp})||{name:''};var u=GH+'assoc.html?a='+encodeURIComponent(t.dataset.acp);var msg='أهلا 👋\nمبروك، «'+aa.name+'» مرشحة لأفضل جمعية 2026 من تنمويين مصر 🏆\n\nده لينك جمعيتكم، شيروه لأعضائكم ومتابعينكم عشان يدعموكم بريأكت على صورتكم في ألبوم المحافظة:\n'+u+'\n\n🏢 ولو جمعيتكم مش مسجلة في دليل تنمويين مصر، سجلوها ببلاش عشان المانحين والمتطوعين والاستشاريين يوصلولكم:\n'+GH+'?form=org\n\nبالتوفيق 💙\nفريق تنمويين مصر';try{await navigator.clipboard.writeText(msg);T('📋 اتنسخت رسالة الجمعية باللينك')}catch(err){prompt('انسخ:',msg)}return}
       if(t.dataset.wa){var c=S.vols.find(function(x){return x.id===t.dataset.wa});if(!c)return;
         window.open('https://wa.me/'+waNum(c.phone)+'?text='+encodeURIComponent(msgFor(c)),'_blank');markSent(c.id);setTimeout(function(){var l=g('tpa-vlist');if(l)l.innerHTML=volList()},400);return}
       if(t.dataset.cp){var c2=S.vols.find(function(x){return x.id===t.dataset.cp});if(!c2)return;
@@ -278,7 +278,7 @@
         G.by[g].map(function(a){return '<div style="display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #e3eaf2;border-radius:10px;padding:8px 10px;margin-bottom:5px'+(a.hidden?';opacity:.5':'')+'">'+
           '<div style="flex:1;min-width:0;font-weight:700;font-size:13px">'+esc(a.name)+(a.hidden?' <span style="color:#b42318;font-size:11px">(مخفية)</span>':'')+(a.photo?' <span title="لينك صورتها متسجل" style="font-size:11px">🖼️</span>':'')+'</div>'+
           '<button data-acard="'+esc(a.id)+'" title="الكارت" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">🖼️</button>'+
-          '<button data-acp="'+esc(a.id)+'" title="نسخ لينكها" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">🔗</button>'+
+          '<button data-acp="'+esc(a.id)+'" title="نسخ رسالة الجمعية ولينكها" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">🔗</button>'+
           '<button data-aed="'+esc(a.id)+'" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">✏️</button></div>'}).join('')}).join('');
   }
   function aView(){

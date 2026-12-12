@@ -302,6 +302,7 @@
       '<details style="background:#f4f8fc;border:1px solid #dbe6f1;border-radius:10px;padding:8px 10px;margin-bottom:8px"><summary style="font-weight:800;color:#1a3a6e;font-size:12.5px;cursor:pointer">📷 لينكات ألبومات المحافظات ('+Object.keys(A.albums).length+')</summary>'+
       '<p style="font-size:11.5px;color:#5e7282;margin:6px 0">زرار «صوّت» بيفتح ألبوم محافظة الجمعية، إلا لو لينك صورتها نفسها متسجل.</p>'+
       (govs.length?govs.map(function(g){var k=g===UNK?'_':g;return '<label style="'+LBL+'">'+esc(g===UNK?'محافظات غير محددة':g)+'</label><input data-alb="'+esc(k)+'" dir="ltr" style="'+INP+';font-size:12.5px" placeholder="https://www.facebook.com/..." value="'+esc(A.albums[k]||'')+'">'}).join(''):'<div style="font-size:12px;color:#5e7282">ضيف الجمعيات الأول.</div>')+
+      '<label style="'+LBL+'">أو الصق كل اللينكات مرة واحدة (اسم المحافظة وتحته أو جنبه اللينك)</label><textarea id="ta-abulk" dir="auto" style="'+INP+';min-height:90px;font-size:12px" placeholder="الجيزة\nhttps://www.facebook.com/..."></textarea><button id="ta-afill" style="'+BTN+';background:#fff;color:#1a3a6e;border:1px solid #1a3a6e;margin-top:6px">⬆️ وزّع اللينكات على الخانات</button>'+
       '<div id="ta-am" style="font-size:12.5px;margin-top:6px"></div><button id="ta-asave" style="'+BTN+';background:#1a3a6e;margin-top:8px">💾 حفظ لينكات الألبومات</button></details>'+
       '<input id="ta-q" placeholder="🔎 اسم الجمعية" value="'+esc(A.q)+'" style="'+INP+';margin-bottom:4px">'+
       '<div id="ta-list">'+aList()+'</div>';
@@ -404,6 +405,11 @@
           (r.bad&&r.bad.length?'<div style="color:#b42318;margin-top:6px">⚠️ سطور ما اتضافتش (اتأكد من اسم المحافظة):<br>'+r.bad.map(esc).join('<br>')+'</div>':'');
         var dd=m2&&m2.closest('details');if(dd)dd.open=true;
       }catch(e){this.disabled=false;m.innerHTML='<span style="color:#b42318">❌ '+esc(aErr(e))+'</span>'}};
+    var af=g('ta-afill');if(af)af.onclick=function(){var cur='',n=0,miss=[],np=function(x){return pnorm(String(x).replace(/^محافظ[هة]\s+/,'')).replace(/^ال/,'').replace(/\s+/g,'')};
+      g('ta-abulk').value.split(/\r?\n/).forEach(function(ln){ln=ln.trim();if(!ln)return;var u=(ln.match(/https?:\/\/\S+/)||[''])[0],t=ln.replace(u,'').replace(/[|:\-–]+\s*$/,'').trim();
+        if(t){var gv=GOVS.concat([UNK]).find(function(x){return np(x)===np(t)});cur=gv?(gv===UNK?'_':gv):'';if(!gv)miss.push(t)}
+        if(u&&cur){var i=document.querySelector('[data-alb="'+cur+'"]');if(i){i.value=u;n++}else miss.push(cur+' (مفيش جمعيات فيها)')}});
+      g('ta-am').innerHTML='✅ اتحط '+n+' لينك في الخانات. راجعهم ودوس «حفظ».'+(miss.length?'<div style="color:#b42318">⚠️ ما اتعرفش على: '+miss.map(esc).join('، ')+'</div>':'')};
     var as=g('ta-asave');if(as)as.onclick=async function(){var al={};document.querySelectorAll('[data-alb]').forEach(function(i){var v=i.value.trim();if(v)al[i.dataset.alb]=v});
       var m=g('ta-am');this.disabled=true;m.textContent='⏳ بنحفظ…';
       try{await AP({action:'cfg',albums:al});A.albums=al;T('✅ اتحفظت لينكات الألبومات');render()}catch(e){this.disabled=false;m.innerHTML='<span style="color:#b42318">❌ '+esc(aErr(e))+'</span>'}};

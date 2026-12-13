@@ -1397,5 +1397,26 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
     return {ok: true};
   }
 
+  // نشرة التصويت: حفظ قراءة يومية للأصوات (من ملف الريأكتات) وعرض القراءات السابقة. للأدمن بس.
+  if (act === "snapSave") {
+    const day = String(d.day || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new HttpsError("invalid-argument", "التاريخ مش صحيح");
+    const rows = Array.isArray(d.rows) ? d.rows.slice(0, 400) : [];
+    if (!rows.length) throw new HttpsError("invalid-argument", "الملف فاضي");
+    const clean = rows.map((r) => ({
+      id: cleanTxt(r.id, 40), name: cleanTxt(r.name, 150), gov: cleanTxt(r.gov, 30),
+      v: Math.max(0, Math.min(1e7, parseInt(r.v, 10) || 0)), pid: cleanTxt(r.pid, 30), inc: r.inc !== false,
+    }));
+    await db.collection("assoc2026_snaps").doc(day).set({day, stamp: cleanTxt(d.stamp, 30), rows: clean, savedAt: FieldValue.serverTimestamp()});
+    return {ok: true};
+  }
+  if (act === "snapList") {
+    const q = await db.collection("assoc2026_snaps").orderBy("day", "desc").limit(45).get();
+    return {snaps: q.docs.map((x) => {
+      const v = x.data();
+      return {day: v.day, stamp: v.stamp || "", rows: v.rows || []};
+    })};
+  }
+
   throw new HttpsError("invalid-argument", "أمر غير معروف");
 });

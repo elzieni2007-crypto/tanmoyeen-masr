@@ -407,10 +407,10 @@
   function parseVotes(text){
     var L=csvRows(text);if(L.length<2)throw new Error('الملف فاضي');
     var H=L[0].map(function(h){return h.trim().toLowerCase()}),col=function(re){return H.findIndex(function(h){return re.test(h)})};
-    var cg=col(/محافظ|gov/),cn=col(/جمعي|اسم|name/),cv=col(/ريأكت|رياكت|صوت|react|vote|عدد/),cl=col(/لينك|link|url/),cp=col(/post_id|pid/);
+    var cg=col(/محافظ|gov/),cn=col(/جمعي|اسم|name/),cv=col(/ريأكت|رياكت|صوت|react|vote|عدد/),cl=col(/لينك|link|url/),cp=col(/post_id|pid/),cs=col(/حالة|status/);
     if(cg<0||cn<0||cv<0)throw new Error('الملف لازم يكون فيه أعمدة: المحافظة، الجمعية، عدد الريأكت');
     var items=A.items||[],used={};
-    return L.slice(1).map(function(r){
+    return L.slice(1).filter(function(r){return String(r[cv]||'').trim()!==''&&!(cs>=0&&/ميت|مش متاح|dead/i.test(r[cs]||''))}).map(function(r){
       var gov=govOf(r[cg]),name=String(r[cn]||'').trim(),v=parseInt(String(r[cv]||'').replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c)}).replace(/\D/g,''),10)||0;
       var pid=String(cp>=0?r[cp]:'').trim()||((String(cl>=0?r[cl]:'').match(/posts\/(\d+)/)||[])[1]||'');
       var it=pid&&items.find(function(x){return x.photo&&x.photo.indexOf(pid)>=0});

@@ -27,7 +27,10 @@
   // بيعمل الجمعية، وبعدين دالة fpteam بتربط الإيميل كمدير حساب: لو الإيميل عليه حساب على تنمويين مصر (مورد، باحث عن عمل، عضو في جمعية تانية…)
   // بيتربط بنفس الحساب وكلمة المرور، ولو مش عليه حساب بيتعمل حساب جديد ويوصله رابط كلمة المرور.
   var TEAM_URL=(window.TM_EMU&&TM_EMU.team)||'https://us-central1-tanmoyeen-masr26.cloudfunctions.net/fpteam';
-  async function team(body){var tok=await auth.currentUser.getIdToken();var r=await fetch(TEAM_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(body)});
+  // جلسة الأدمن ممكن تتقفل وإنت فاتح الصفحة (مثلا لو اتعمل «خروج» من المنصة على نفس المتصفح، لأنهم على نفس الدومين)
+  function adminUser(){if(auth.currentUser)return Promise.resolve(auth.currentUser);return new Promise(function(res){var un=auth.onAuthStateChanged(function(u){un();res(u)})})}
+  async function team(body){var u=await adminUser();if(!u)throw new Error('جلسة الأدمن اتقفلت. اعمل تحديث للصفحة وسجل دخول تاني');
+    var tok=await u.getIdToken();var r=await fetch(TEAM_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(body)});
     var j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('حصلت مشكلة ('+r.status+')'));return j}
   async function createAccount(d){
     var email=String(d.email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('الإيميل مش صحيح');
@@ -37,7 +40,8 @@
       status:'active',paidUntil:TS(d.until),notes:d.notes||'',waitlistId:d.waitlistId||'',createdAt:now,updatedAt:now,createdBy:by});
     var r;try{r=await team({action:'add',orgId:orgId,email:email,name:d.contactName||'',role:'owner'})}
     catch(e){try{await O.delete()}catch(_){}throw e}
-    if(!r.existed){auth.languageCode='ar';await auth.sendPasswordResetEmail(email,{url:PORTAL_URL})}
+    // رابط كلمة المرور بيتبعت من إيميل المنصة. لو الإرسال من السيرفر فشل نبعت بإيميل Firebase
+    if(!r.existed&&!r.mailed){auth.languageCode='ar';await auth.sendPasswordResetEmail(email,{url:PORTAL_URL})}
     if(d.waitlistId){try{await db.collection('funding_waitlist').doc(d.waitlistId).update({status:'active',orgId:orgId,updatedAt:FV().serverTimestamp()})}catch(e){}}
     S.lastExisted=!!r.existed;
     return orgId}
@@ -213,6 +217,12 @@
     return 'الذكاء الاصطناعي الشهر ده: <b style="color:#11243a">'+(u.calls||0)+'</b> طلب'+(f?' (منهم '+f+' كتابة أقسام مقترح)':'')+(usd?' · تكلفة تقريبية <b style="color:#11243a">$'+usd.toFixed(2)+'</b>':'')+' · '+k(u.inTok)+' داخل / '+k(u.outTok)+' خارج'}
   function lastIn(o){var t=0;mems(o).forEach(function(m){var d=toD(m.lastLogin);if(d&&d>t)t=d});return t||null}
   // رابط تعيين كلمة المرور: بيتنسخ علشان يتبعت على واتساب لو الإيميل ما وصلش. الرابط بيشتغل مرة واحدة ولمدة ساعة تقريبا
+  // إعادة إرسال رابط كلمة المرور من إيميل المنصة، ولو فشل من إيميل Firebase
+  async function sendReset(email,orgId,btn){if(!email){T('❌ مفيش إيميل للحساب');return}var t0=btn.textContent;btn.disabled=true;btn.textContent='⏳ …';
+    try{var r=null;try{r=await team({action:'invite',orgId:orgId,email:email})}catch(e){if(/جلسة الأدمن|مفيش حساب/.test(e.message))throw e}
+      if(!r||!r.mailed){auth.languageCode='ar';await auth.sendPasswordResetEmail(email,{url:PORTAL_URL})}
+      T('📧 اتبعت رابط كلمة المرور لـ '+email+(r&&r.mailed?' من إيميل المنصة':''))}
+    catch(e){T('❌ '+e.message)}finally{btn.disabled=false;btn.textContent=t0}}
   async function copyReset(email,ph,name,btn){if(!email){T('❌ مفيش إيميل للحساب');return}var t0=btn.textContent;btn.disabled=true;btn.textContent='⏳ …';
     try{var r=await team({action:'resetlink',email:email});
       var msg='السلام عليكم، ده رابط تحديد كلمة المرور لحساب '+(name||'جمعيتكم')+' على منصة فرص التمويل (الإيميل: '+email+'):\n'+r.link+'\n\nالرابط بيشتغل مرة واحدة ولمدة ساعة. بعد ما تحطوا كلمة المرور ادخلوا من هنا:\n'+PORTAL_URL;
@@ -224,7 +234,8 @@
   function teamHTML(o){var ms=mems(o).slice().sort(function(a,b){return (a.role==='owner'?0:1)-(b.role==='owner'?0:1)}),act=ms.filter(function(m){return m.status==='active'}).length;
     return '<details style="margin-top:8px"><summary class="fpa-m" style="cursor:pointer">👥 فريق الجمعية: '+act+' من '+(o.seats||3)+' مستخدمين</summary>'+
       ms.map(function(m){return '<div class="fpa-row" style="padding:5px 0;border-top:1px dashed #e2e9f1"><span style="flex:1;min-width:160px"><b>'+esc(m.name||'—')+'</b> · '+ROLE[m.role]+(m.status!=='active'?' · <span style="color:#b33a3a">موقوف</span>':'')+
-        '<br><span class="fpa-m" dir="ltr">'+esc(m.email)+'</span></span><span class="fpa-m">آخر دخول: '+fmt(toD(m.lastLogin))+'</span><button class="fpa-b" data-mreset="'+esc(m.email)+'">🔑 ابعت رابط كلمة المرور</button><button class="fpa-b" data-mlink="'+esc(m.email)+'">📋 انسخ الرابط</button></div>'}).join('')+
+        '<br><span class="fpa-m" dir="ltr">'+esc(m.email)+'</span></span><span class="fpa-m">آخر دخول: '+fmt(toD(m.lastLogin))+'</span><button class="fpa-b" data-mreset="'+esc(m.email)+'">🔑 ابعت رابط كلمة المرور</button><button class="fpa-b" data-mlink="'+esc(m.email)+'">📋 انسخ الرابط</button>'+
+          (m.status!=='active'&&m.role!=='owner'&&m.uid!==o.ownerUid?'<button class="fpa-b" data-mdel="'+esc(m.uid)+'" style="color:#b33a3a">🗑 احذف من الفريق</button>':'')+'</div>'}).join('')+
       '<div class="fpa-row" style="padding-top:6px"><label class="fpa-m">الحد الأقصى للمستخدمين <input class="fpa-in" type="number" min="1" max="20" data-seats value="'+(o.seats||3)+'" style="width:70px;flex:none"></label></div></details>'}
   function render(){var h=g('fpa-head'),l=g('fpa-list');if(!h||!l)return;h.innerHTML=head();l.innerHTML=listHTML();var f=g('fpa-f');if(f)f.value=S.f;bind()}
   function renderList(){var w=g('fpa-wait');if(w){w.innerHTML=waitHTML();bindFill()}var l=g('fpa-list');if(l){l.innerHTML=listHTML();bindList()}}
@@ -275,10 +286,14 @@
     var s=card.querySelector('[data-set]');if(s)s.onclick=function(){var v=card.querySelector('[data-date]').value;if(!v){T('اختار التاريخ');return}var d=new Date(v+'T23:59:00'),x={paidUntil:TS(d),status:'active'};if(o.plan==='trial'&&confirm('تحوّل «'+o.name+'» لاشتراك مدفوع؟\n\nOK = اشتراك مدفوع بـ 3 مستخدمين\nCancel = يفضل تجريبي ويتمد بس')){x.plan='paid';x.seats=Math.max(3,+o.seats||0)}upd(id,x,'✅ الحساب شغال حتى '+fmt(d))};
     var off=card.querySelector('[data-off]');if(off)off.onclick=function(){if(confirm('إيقاف حساب '+o.name+'؟ الجمعية مش هتقدر تستخدم المنصة لحد ما تشغله تاني.'))upd(id,{status:'suspended'},'⏸ اتوقف الحساب')};
     var on=card.querySelector('[data-on]');if(on)on.onclick=function(){var until=toD(o.paidUntil);if(!until||until<new Date()){T('الاشتراك منتهي: مد الاشتراك أو حدد تاريخ جديد');return}upd(id,{status:'active'},'▶ اتشغل الحساب')};
-    var r=card.querySelector('[data-reset]');if(r)r.onclick=async function(){try{auth.languageCode='ar';await auth.sendPasswordResetEmail(o.email,{url:PORTAL_URL});T('📧 اتبعت رابط كلمة المرور لـ '+o.email)}catch(e){T('❌ '+e.message)}};
+    var r=card.querySelector('[data-reset]');if(r)r.onclick=function(){sendReset(o.email,id,r)};
     var rl=card.querySelector('[data-rlink]');if(rl)rl.onclick=function(){copyReset(o.email,o.phone,o.name,rl)};
     card.querySelectorAll('[data-mlink]').forEach(function(b){b.onclick=function(){copyReset(b.dataset.mlink,o.phone,o.name,b)}});
-    card.querySelectorAll('[data-mreset]').forEach(function(b){b.onclick=async function(){try{auth.languageCode='ar';await auth.sendPasswordResetEmail(b.dataset.mreset,{url:PORTAL_URL});T('📧 اتبعت رابط كلمة المرور لـ '+b.dataset.mreset)}catch(e){T('❌ '+e.message)}}});
+    card.querySelectorAll('[data-mreset]').forEach(function(b){b.onclick=function(){sendReset(b.dataset.mreset,id,b)}});
+    card.querySelectorAll('[data-mdel]').forEach(function(b){b.onclick=async function(){var m=mems(o).find(function(x){return x.uid===b.dataset.mdel});if(!m)return;
+      if(!confirm('حذف '+(m.name||m.email)+' ('+m.email+') من فريق «'+o.name+'»؟\n\nمش هيقدر يدخل على بيانات الجمعية. حسابه نفسه على تنمويين مصر هيفضل زي ما هو.'))return;
+      b.disabled=true;try{await team({action:'remove',orgId:id,uid:m.uid});S.mem[id]=mems(o).filter(function(x){return x.uid!==m.uid});T('🗑 اتحذف '+(m.name||m.email)+' من الفريق');renderList()}
+      catch(e){b.disabled=false;T('❌ '+e.message)}}});
     var se=card.querySelector('[data-seats]');if(se)se.onchange=function(){var v=Math.max(1,Math.min(20,+se.value||3));upd(id,{seats:v},'✅ الحد الأقصى بقى '+v+' مستخدمين')};
     var n=card.querySelector('[data-notes]');if(n)n.onchange=function(){upd(id,{notes:n.value.trim()},'اتحفظت الملاحظة')}})}
   // ---------- ربط التبويب في لوحة الأدمن (نفس طريقة تبويب التواصل) ----------

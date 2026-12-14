@@ -160,6 +160,24 @@ input{flex:1.4}select{flex:1}
     '<ul class="ben"><li>💼 تتابع وظائف الجمعيات والمنظمات أول بأول</li><li>🤝 تلاقي فرص تطوع في محافظتك</li><li>🎓 تحضر تدريبات مجانية بشهادة حضور</li><li>📢 تعرف المناقصات وفرص التمويل للجمعيات</li><li>🏆 تشارك في مسابقات زي أفضل متطوع وأفضل شخصية تنموية</li></ul>'+
     '<a class="btn big" href="'+APP+'" target="_blank" rel="noopener">📲 حمّل التطبيق ببلاش</a>'+
     '<div class="org">عندك جمعية؟ <a href="'+GH+'?form=org" target="_blank" rel="noopener">سجّلها في دليل تنمويين مصر</a></div></div>'}
+  function shareSheet(a){
+    var txt=shareText(a),u=link(a),ov=document.createElement('div');ov.className='ov';
+    var B=function(h,bg,c,lbl,extra){return '<a class="btn" href="'+h+'" target="_blank" rel="noopener" style="display:block;text-align:center;font-size:15px;padding:12px;margin-top:8px;background:'+bg+';color:'+c+'"'+(extra||'')+'>'+lbl+'</a>'};
+    ov.innerHTML='<div class="sh"><h3>🔗 شير لينك «'+esc(a.name)+'»</h3><p style="font-size:12.5px;color:#5b6675;margin:0 0 4px">اختار هتشير فين، واللي هيفتح اللينك هيلاقي زرار التصويت على طول.</p>'+
+      B('https://wa.me/?text='+encodeURIComponent(txt),'#25d366','#fff','📲 واتساب')+
+      B('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u),'#1877f2','#fff','👥 فيسبوك')+
+      '<button class="btn" id="sh-c" style="display:block;width:100%;font-size:15px;padding:12px;margin-top:8px;background:#f6a609;color:#3b2600">📋 نسخ الرسالة واللينك</button>'+
+      (navigator.share?'<button class="btn" id="sh-n" style="display:block;width:100%;font-size:15px;padding:12px;margin-top:8px;background:#eef3f8;color:#1a3a6e">📤 تطبيقات تانية</button>':'')+
+      '<textarea id="sh-t" readonly rows="4" style="width:100%;margin-top:10px;font-family:inherit;font-size:12px;border:1px solid #d6dee8;border-radius:10px;padding:8px">'+esc(txt)+'</textarea>'+
+      '<button class="btn" id="sh-x" style="width:100%;margin-top:8px;background:#f1f4f8">إغلاق</button></div>';
+    document.body.appendChild(ov);
+    var q=function(i){return ov.querySelector('#'+i)};
+    ov.onclick=function(e){if(e.target===ov)ov.remove()};q('sh-x').onclick=function(){ov.remove()};
+    q('sh-c').onclick=function(){var b=this,done=function(){b.textContent='✅ اتنسخت.. الزقها في أي مكان'};
+      try{navigator.clipboard.writeText(txt).then(done,function(){var t=q('sh-t');t.select();try{document.execCommand('copy');done()}catch(e){b.textContent='علّم النص اللي تحت وانسخه'}})}
+      catch(e){var t=q('sh-t');t.select();try{document.execCommand('copy');done()}catch(e2){b.textContent='علّم النص اللي تحت وانسخه'}}};
+    var n=q('sh-n');if(n)n.onclick=function(){navigator.share({text:txt}).catch(function(){})};
+  }
   function editSheet(id){
     var a=D.items.find(function(x){return x.id===id});if(!a)return;
     var ov=document.createElement('div');ov.className='ov';
@@ -185,9 +203,7 @@ input{flex:1.4}select{flex:1}
     var ed=e.target.closest('[data-ed],[data-mine]');if(ed){e.preventDefault();editSheet(ed.dataset.ed||ed.dataset.mine);return}
     var t=e.target.closest('[data-sh]');if(!t)return;
     var a=D.items.find(function(x){return x.id===t.dataset.sh});if(!a)return;
-    var txt=shareText(a);
-    if(navigator.share){navigator.share({text:txt}).catch(function(){});return}
-    window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+    shareSheet(a);
   });
   fns.httpsCallable('assocPortal')({action:'list'}).then(function(r){D=r.data;D.albums=D.albums||{};D.items=D.items||[];render();
     if(FOCUS){var el=document.getElementById('a-'+FOCUS);if(el&&!D.items.find(function(a){return a.id===FOCUS}))FOCUS=''}

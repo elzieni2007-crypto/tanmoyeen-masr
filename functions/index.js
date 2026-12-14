@@ -1310,6 +1310,7 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
       const o = {id: x.id, name: v.name || "", gov: v.gov || "", photo: v.photo || "", hidden: v.hidden === true, late: v.late === true};
       if (isAdmin && v.late) Object.assign(o, {phone: v.phone || "", page: v.page || "", appliedAt: v.createdAt ? v.createdAt.toMillis() : 0, possibleDup: v.possibleDup || []});
       if (isAdmin && v.regNo) o.regNo = v.regNo;
+      if (isAdmin && v.cardAt) o.cardAt = v.cardAt.toMillis ? v.cardAt.toMillis() : 0;
       return o;
     });
     if (!isAdmin) {
@@ -1396,6 +1397,16 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
   assertAdmin(request);
   assocCache = null;
 
+  // تعليم إن كارت الجمعية اتعمل (اتحمل من الأدمن)، عشان نفرق بين «محتاجة كارت» و«الكارت جاهز ناقص لينكه»
+  if (act === "cardMark") {
+    const ids = (Array.isArray(d.ids) ? d.ids : []).map(String).filter(Boolean).slice(0, 400);
+    for (let i = 0; i < ids.length; i += 400) {
+      const b = db.batch();
+      ids.slice(i, i + 400).forEach((id) => b.update(db.collection(ASSOC_COL).doc(id), {cardAt: FieldValue.serverTimestamp()}));
+      await b.commit();
+    }
+    return {ok: true};
+  }
   if (act === "edits") {
     const q = await db.collection("assoc2026_edits").where("status", "==", "pending").limit(100).get();
     return {edits: q.docs.map((x) => Object.assign({id: x.id}, x.data(), {createdAt: x.data().createdAt ? x.data().createdAt.toMillis() : 0}))};

@@ -58,6 +58,12 @@ input{flex:1.4}select{flex:1}
 .ap label{display:block;font-size:12.5px;font-weight:700;margin:8px 0 3px}.ap input,.ap select{width:100%}
 .ap .ck{display:flex;gap:8px;align-items:flex-start;font-weight:600;line-height:1.7}.ap .ck input{width:18px;height:18px;flex:none;margin-top:4px}
 .ap .err{color:#b42318;font-size:12.5px;margin-top:6px}
+.ed{background:none;border:0;font-size:15px;cursor:pointer;padding:4px;opacity:.6}
+.ov{position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.ov .sh{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px;max-height:90vh;overflow:auto}
+.ov .sh h3{margin:0 0 6px;color:#1a3a6e;font-size:16px}.ov label{display:block;font-size:12.5px;font-weight:700;margin:8px 0 3px}.ov input,.ov select,.ov textarea{width:100%;font-family:inherit}
+.sim{background:#fff7e6;border-radius:10px;padding:10px;margin-top:8px;font-size:12.5px;line-height:1.8}
+.sim .it{display:flex;gap:6px;align-items:center;background:#fff;border:1px solid #f0dfb5;border-radius:8px;padding:6px 8px;margin-top:6px}.sim .it span{flex:1}
 </style>
 </head>
 <body>
@@ -83,7 +89,7 @@ input{flex:1.4}select{flex:1}
   function voteBtn(a,big){var u=voteUrl(a);
     return u?'<a class="btn v" href="'+esc(u)+'" target="_blank" rel="noopener" data-vote="'+esc(a.id)+'">🗳️ '+(big?'صوّت ليها في ألبوم المحافظة':'صوّت')+'</a>':'<span class="btn off">⏳ '+(a.late?'الكارت قريب':'الألبوم قريب')+'</span>'}
   function row(a){return '<div class="a'+(a.id===FOCUS?' hl':'')+'" id="a-'+esc(a.id)+'"><div class="n">'+esc(a.name)+(a.late?' <span class="new">🆕 إضافي</span>':'')+'</div>'+voteBtn(a)+
-    '<button class="btn s" data-sh="'+esc(a.id)+'">🔗 شير</button></div>'}
+    '<button class="btn s" data-sh="'+esc(a.id)+'">🔗 شير</button><button class="ed" data-ed="'+esc(a.id)+'" title="تعديل بيانات الجمعية">✏️</button></div>'}
   function list(){
     var q=norm(Q), by={};
     D.items.forEach(function(a){if(G&&(a.gov||UNK)!==G)return;if(q&&norm(a.name).indexOf(q)<0)return;(by[a.gov||UNK]=by[a.gov||UNK]||[]).push(a)});
@@ -102,7 +108,7 @@ input{flex:1.4}select{flex:1}
     var h='';
     if(f)h+='<div class="card focus"><div style="font-size:12.5px;color:#5b6675">مرشحة لأفضل جمعية 2026'+(f.gov?' • 📍 '+esc(f.gov):'')+'</div><div class="nm">'+esc(f.name)+(f.late?' <span class="new">🆕 إضافي</span>':'')+'</div>'+
       '<div style="font-size:12.5px;color:#5b6675;line-height:1.8;margin-bottom:6px">ادعمها بريأكت على صورتها في ألبوم المحافظة على فيسبوك</div>'+voteBtn(f,true)+'<button class="btn s" data-sh="'+esc(f.id)+'" style="font-size:15px;padding:12px 16px;margin:4px">🔗 شير لينكها</button>'+
-      '<div style="margin-top:10px;font-size:12.5px;background:#f4f8fb;border-radius:10px;padding:8px">🏢 دي جمعيتك؟ لو مش مسجلة في دليل تنمويين مصر، <a href="'+GH+'?form=org" target="_blank" rel="noopener" style="color:#00a35a;font-weight:800">سجّلها ببلاش</a> عشان المانحين والمتطوعين يوصلولها.</div></div>';
+      '<div style="margin-top:10px;font-size:12.5px;background:#f4f8fb;border-radius:10px;padding:8px">🏢 دي جمعيتك؟ لو مش مسجلة في دليل تنمويين مصر، <a href="'+GH+'?form=org" target="_blank" rel="noopener" style="color:#00a35a;font-weight:800">سجّلها ببلاش</a> عشان المانحين والمتطوعين يوصلولها.<br>✏️ في غلط في الاسم أو المحافظة؟ <a href="#" data-ed="'+esc(f.id)+'" style="color:#1a3a6e;font-weight:800">ابعت تعديل</a></div></div>';
     h+='<div class="card intro">دي الجمعيات اللي رشحها أعضاء جروب <b>تنمويين مصر</b>، متقسمة بالمحافظة و<b>مرتبة أبجديا</b>، والترتيب مش معناه أي تفضيل.<br>'+
       (D.items.some(function(a){return a.late})?'🆕 <b>= ترشيح إضافي</b>، وكارتها بينزل في الألبوم خلال يوم أو اتنين.<br>':'')+
       '🏢 <b>الجمعيات اللي ليها أكتر من فرع</b> بتشارك بفرع واحد بس، عشان نضمن الحيادية بين المحافظات.<br>'+
@@ -131,17 +137,22 @@ input{flex:1.4}select{flex:1}
       '<details><summary class="btn v" style="display:inline-block;list-style:none">✍️ سجّل جمعيتك</summary>'+
       '<label>اسم الجمعية كامل</label><input id="ap-n" maxlength="150" placeholder="زي ما هو مكتوب في الشهر">'+
       '<label>المحافظة</label><select id="ap-g"><option value="">اختار المحافظة</option>'+GOVS.map(function(g){return '<option>'+g+'</option>'}).join('')+'</select>'+
+      '<label>رقم الإشهار (اختياري، بس بيساعدنا نمنع التكرار)</label><input id="ap-r" inputmode="numeric" placeholder="مثال: 1234" dir="ltr">'+
       '<label>رقم موبايل للتواصل</label><input id="ap-p" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr">'+
       '<label>لينك صفحة الجمعية على فيسبوك (اختياري)</label><input id="ap-u" dir="ltr" placeholder="https://www.facebook.com/...">'+
       '<label class="ck"><input id="ap-b" type="checkbox"> الجمعية مشاركة بفرع واحد بس، ومش مسجلة في المسابقة بفرع تاني</label>'+
       '<p style="font-size:11.5px;color:#5b6675;margin-top:6px">🔒 رقم الموبايل للتواصل مع إدارة المسابقة بس، ومش بيظهر لحد.</p>'+
-      '<div class="err" id="ap-e"></div><button class="btn v" id="ap-s" style="width:100%;font-size:15px;padding:12px;margin-top:6px">✅ تسجيل الجمعية</button></details></div>';
+      '<div id="ap-sim"></div><div class="err" id="ap-e"></div><button class="btn v" id="ap-s" style="width:100%;font-size:15px;padding:12px;margin-top:6px">✅ تسجيل الجمعية</button></details></div>';
   }
   function bindApply(){var b=document.getElementById('ap-s');if(!b)return;b.onclick=function(){
-    var v=function(id){return document.getElementById(id)},e=v('ap-e'),d={action:'apply',name:v('ap-n').value.trim(),gov:v('ap-g').value,phone:v('ap-p').value.trim(),page:v('ap-u').value.trim(),oneBranch:v('ap-b').checked};
+    var v=function(id){return document.getElementById(id)},e=v('ap-e'),d={action:'apply',name:v('ap-n').value.trim(),gov:v('ap-g').value,phone:v('ap-p').value.trim(),page:v('ap-u').value.trim(),regNo:v('ap-r').value.trim(),oneBranch:v('ap-b').checked,force:b.dataset.force==='1'};
     if(d.name.length<3){e.textContent='اكتب اسم الجمعية كامل';return}if(!d.gov){e.textContent='اختار المحافظة';return}if(!d.phone){e.textContent='اكتب رقم موبايل للتواصل';return}if(!d.oneBranch){e.textContent='لازم توافق على شرط الفرع الواحد';return}
     b.disabled=true;b.textContent='⏳ بنسجل…';e.textContent='';
-    fns.httpsCallable('assocPortal')(d).then(function(r){APPLIED={id:r.data.id,name:d.name,gov:d.gov};D.items.push({id:r.data.id,name:d.name,gov:d.gov,photo:'',late:true});render();var ap=document.getElementById('ap');if(ap)ap.scrollIntoView({behavior:'smooth',block:'center'})})
+    fns.httpsCallable('assocPortal')(d).then(function(r){
+      if(r.data.similar){b.disabled=false;b.dataset.force='1';b.textContent='✅ لأ، جمعيتي مختلفة.. سجّلها';
+        v('ap-sim').innerHTML='<div class="sim">🔎 <b>لقينا جمعيات أساميها قريبة من اللي كتبته.</b> لو جمعيتك واحدة منهم، ما تسجلهاش تاني، ودوس «دي جمعيتي» عشان تعدّل بياناتها:'+
+          r.data.similar.map(function(x){return '<div class="it"><span>'+esc(x.name)+' <small style="color:#5b6675">'+esc(x.gov||'غير محددة')+'</small></span><button class="btn s" data-mine="'+esc(x.id)+'">دي جمعيتي ✏️</button></div>'}).join('')+'</div>';return}
+      APPLIED={id:r.data.id,name:d.name,gov:d.gov};D.items.push({id:r.data.id,name:d.name,gov:d.gov,photo:'',late:true});render();var ap=document.getElementById('ap');if(ap)ap.scrollIntoView({behavior:'smooth',block:'center'})})
     .catch(function(err){b.disabled=false;b.textContent='✅ تسجيل الجمعية';e.textContent=(err&&err.message)||'حصلت مشكلة، جرّب تاني'});
   }}
   function cta(){return '<div class="card cta"><b>📲 إنت كمان تقدر تستفيد من تنمويين مصر</b>'+
@@ -149,7 +160,29 @@ input{flex:1.4}select{flex:1}
     '<ul class="ben"><li>💼 تتابع وظائف الجمعيات والمنظمات أول بأول</li><li>🤝 تلاقي فرص تطوع في محافظتك</li><li>🎓 تحضر تدريبات مجانية بشهادة حضور</li><li>📢 تعرف المناقصات وفرص التمويل للجمعيات</li><li>🏆 تشارك في مسابقات زي أفضل متطوع وأفضل شخصية تنموية</li></ul>'+
     '<a class="btn big" href="'+APP+'" target="_blank" rel="noopener">📲 حمّل التطبيق ببلاش</a>'+
     '<div class="org">عندك جمعية؟ <a href="'+GH+'?form=org" target="_blank" rel="noopener">سجّلها في دليل تنمويين مصر</a></div></div>'}
+  function editSheet(id){
+    var a=D.items.find(function(x){return x.id===id});if(!a)return;
+    var ov=document.createElement('div');ov.className='ov';
+    ov.innerHTML='<div class="sh"><h3>✏️ تعديل بيانات الجمعية</h3><div style="font-size:12.5px;color:#5b6675;line-height:1.8">الاسم الحالي: <b>'+esc(a.name)+'</b> • '+esc(a.gov||'غير محددة')+'<br>التعديل بيوصل لإدارة المسابقة تراجعه، وبعدها بيظهر في الصفحة والكارت بيتعدل.</div>'+
+      '<label>الاسم الصح للجمعية</label><input id="ed-n" maxlength="150" value="'+esc(a.name)+'">'+
+      '<label>المحافظة</label><select id="ed-g"><option value="">غير محددة</option>'+GOVS.map(function(g){return '<option'+(g===a.gov?' selected':'')+'>'+g+'</option>'}).join('')+'</select>'+
+      '<label>رقم الإشهار (اختياري)</label><input id="ed-r" inputmode="numeric" dir="ltr">'+
+      '<label>رقم موبايل للتواصل</label><input id="ed-p" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr">'+
+      '<label>ملاحظة (اختياري)</label><textarea id="ed-t" rows="2" maxlength="400"></textarea>'+
+      '<p style="font-size:11.5px;color:#5b6675">🔒 رقم الموبايل لإدارة المسابقة بس.</p><div class="err" id="ed-e" style="color:#b42318;font-size:12.5px"></div>'+
+      '<button class="btn v" id="ed-s" style="width:100%;font-size:15px;padding:12px;margin-top:6px">📨 ابعت التعديل</button><button class="btn" id="ed-x" style="width:100%;margin-top:6px;background:#f1f4f8">إلغاء</button></div>';
+    document.body.appendChild(ov);
+    var q=function(i){return ov.querySelector('#'+i)};
+    ov.onclick=function(e){if(e.target===ov)ov.remove()};q('ed-x').onclick=function(){ov.remove()};
+    q('ed-s').onclick=function(){var b=this,d={action:'editReq',id:id,name:q('ed-n').value.trim(),gov:q('ed-g').value,regNo:q('ed-r').value.trim(),phone:q('ed-p').value.trim(),note:q('ed-t').value.trim()};
+      if(!d.phone){q('ed-e').textContent='اكتب رقم موبايل للتواصل';return}
+      b.disabled=true;b.textContent='⏳ بنبعت…';
+      fns.httpsCallable('assocPortal')(d).then(function(){ov.querySelector('.sh').innerHTML='<h3>✅ التعديل وصل</h3><p style="font-size:13px;line-height:1.9">هنراجعه في أقرب وقت، ولو محتاجين نتأكد من حاجة هنكلمك على الرقم اللي كتبته.</p><button class="btn v" style="width:100%" onclick="this.closest(\'.ov\').remove()">تمام</button>'})
+      .catch(function(err){b.disabled=false;b.textContent='📨 ابعت التعديل';q('ed-e').textContent=(err&&err.message)||'حصلت مشكلة، جرّب تاني'});
+    };
+  }
   W.addEventListener('click',function(e){
+    var ed=e.target.closest('[data-ed],[data-mine]');if(ed){e.preventDefault();editSheet(ed.dataset.ed||ed.dataset.mine);return}
     var t=e.target.closest('[data-sh]');if(!t)return;
     var a=D.items.find(function(x){return x.id===t.dataset.sh});if(!a)return;
     var txt=shareText(a);

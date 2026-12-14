@@ -241,13 +241,14 @@
     if(box.__tpa) return; box.__tpa=1;
     // ضغطات القايمة متجمعة هنا، عشان تفضل شغالة بعد أي تحديث للقايمة
     box.addEventListener('click',async function(e){
-      var t=e.target.closest('[data-v],[data-wa],[data-cp],[data-ed],[data-copy],[data-dv],[data-dp],[data-en],[data-aed],[data-acp],[data-acard],[data-azip]');if(!t||!box.contains(t))return;
+      var t=e.target.closest('[data-v],[data-wa],[data-cp],[data-ed],[data-copy],[data-dv],[data-dp],[data-en],[data-aed],[data-acp],[data-acard],[data-azip],[data-edok],[data-edno]');if(!t||!box.contains(t))return;
       if(t.dataset.v){S.view=t.dataset.v;render();return}
       if(t.dataset.ed){editVol(t.dataset.ed);return}
       if(t.dataset.dv){delCand(VOL,t.dataset.dv);return}
       if(t.dataset.dp){delCand(PER,t.dataset.dp);return}
       if(t.dataset.en){editNom(t.dataset.en);return}
       if(t.dataset.aed){aEdit(t.dataset.aed);return}
+      if(t.dataset.edok||t.dataset.edno){var ok=!!t.dataset.edok;if(ok&&!confirm('تطبيق التعديل على بيانات الجمعية؟'))return;t.disabled=true;try{await AP({action:'editDo',id:t.dataset.edok||t.dataset.edno,accept:ok});T(ok?'✅ التعديل اتطبق':'❌ الطلب اترفض');await aLoad()}catch(err){t.disabled=false;T('❌ '+aErr(err))}return}
       if(t.dataset.acard){cardOne(t.dataset.acard);return}
       if(t.dataset.azip){cardsZip(t.dataset.azip==='*'?'':t.dataset.azip);return}
       if(t.dataset.acp){var aa=(A.items||[]).find(function(z){return z.id===t.dataset.acp})||{name:''};var u=GH+'assoc.html?a='+encodeURIComponent(t.dataset.acp);var msg='أهلا 👋\nمبروك، «'+aa.name+'» مرشحة لأفضل جمعية 2026 من تنمويين مصر 🏆\n\nده لينك جمعيتكم، شيروه لأعضائكم ومتابعينكم عشان يدعموكم بريأكت على صورتكم في ألبوم المحافظة:\n'+u+'\n\n🏢 ولو جمعيتكم مش مسجلة في دليل تنمويين مصر، سجلوها ببلاش عشان المانحين والمتطوعين والاستشاريين يوصلولكم:\n'+GH+'?form=org\n\nبالتوفيق 💙\nفريق تنمويين مصر';try{await navigator.clipboard.writeText(msg);T('📋 اتنسخت رسالة الجمعية باللينك')}catch(err){prompt('انسخ:',msg)}return}
@@ -265,7 +266,7 @@
   function AP(data){return firebase.app().functions('europe-west1').httpsCallable('assocPortal')(data).then(function(r){return r.data})}
   function aErr(e){var c=String(e&&e.code||''),m=String(e&&e.message||e);return /not-found|internal|unavailable/i.test(c)&&!/مش موجود/.test(m)?'محتاجة deploy للـ function assocPortal الأول':m}
   function aKey(s){return pnorm(String(s||'').replace(/^(جمعية|جمعيه|مؤسسة|مؤسسه)\s+/,''))}
-  async function aLoad(){A.err='';try{var r=await AP({action:'list'});A.items=r.items||[];A.albums=r.albums||{};A.live=r.live===true}catch(e){A.err=aErr(e);A.items=A.items||[]}if(S.view==='assoc')render()}
+  async function aLoad(){A.err='';try{var r=await AP({action:'list'});A.items=r.items||[];A.albums=r.albums||{};A.live=r.live===true}catch(e){A.err=aErr(e);A.items=A.items||[]}try{var er=await AP({action:'edits'});A.edits=er.edits||[]}catch(e){A.edits=[]}if(S.view==='assoc')render()}
   function aGroups(q){var by={},lateQ=q&&/^\s*(🆕|اضافي|إضافي)\s*$/.test(q);(A.items||[]).forEach(function(a){if(lateQ){if(!a.late)return}else if(q&&pnorm(a.name).indexOf(pnorm(q))<0)return;(by[a.gov||UNK]=by[a.gov||UNK]||[]).push(a)});
     var gs=Object.keys(by).sort(function(x,y){if(x===UNK)return 1;if(y===UNK)return -1;return x.localeCompare(y,'ar')});
     gs.forEach(function(g){by[g].sort(function(x,y){return aKey(x.name).localeCompare(aKey(y.name),'ar')})});return {by:by,gs:gs}}
@@ -276,7 +277,7 @@
     return G.gs.map(function(g){var al=A.albums[g===UNK?'_':g];
       return '<div style="display:flex;align-items:center;gap:6px;margin:12px 0 6px"><b style="flex:1;color:#1a3a6e">📍 '+esc(g)+' ('+G.by[g].length+')</b>'+(al?'<a href="'+esc(al)+'" target="_blank" style="font-size:11.5px;color:#1877f2;font-weight:800">📷 الألبوم</a>':'<span style="font-size:11.5px;color:#b42318">مفيش لينك ألبوم</span>')+'<button data-azip="'+esc(g)+'" style="font-size:11.5px;padding:4px 8px;border:1px solid #1a3a6e;border-radius:8px;background:#fff;color:#1a3a6e;font-family:Cairo,sans-serif;font-weight:800">⬇️ كروتها</button></div>'+
         G.by[g].map(function(a){return '<div style="display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #e3eaf2;border-radius:10px;padding:8px 10px;margin-bottom:5px'+(a.hidden?';opacity:.5':'')+'">'+
-          '<div style="flex:1;min-width:0;font-weight:700;font-size:13px">'+esc(a.name)+(a.hidden?' <span style="color:#b42318;font-size:11px">(مخفية)</span>':'')+(a.photo?' <span title="لينك صورتها متسجل" style="font-size:11px">🖼️</span>':'')+(a.late?' <span style="background:#e6f6ed;color:#00703a;font-size:10.5px;border-radius:6px;padding:0 5px">🆕 إضافي</span>'+(a.photo?'':' <span style="color:#b42318;font-size:10.5px">محتاجة كارت</span>')+'<div style="font-size:11px;color:#5e7282;font-weight:400">📞 <a href="tel:'+esc(a.phone||'')+'">'+esc(a.phone||'')+'</a>'+(a.page?' • <a href="'+esc(a.page)+'" target="_blank">صفحتهم</a>':'')+'</div>':'')+'</div>'+
+          '<div style="flex:1;min-width:0;font-weight:700;font-size:13px">'+esc(a.name)+(a.hidden?' <span style="color:#b42318;font-size:11px">(مخفية)</span>':'')+(a.photo?' <span title="لينك صورتها متسجل" style="font-size:11px">🖼️</span>':'')+(a.late?' <span style="background:#e6f6ed;color:#00703a;font-size:10.5px;border-radius:6px;padding:0 5px">🆕 إضافي</span>'+(a.photo?'':' <span style="color:#b42318;font-size:10.5px">محتاجة كارت</span>')+'<div style="font-size:11px;color:#5e7282;font-weight:400">📞 <a href="tel:'+esc(a.phone||'')+'">'+esc(a.phone||'')+'</a>'+(a.page?' • <a href="'+esc(a.page)+'" target="_blank">صفحتهم</a>':'')+(a.regNo?' • إشهار '+esc(a.regNo):'')+'</div>'+((a.possibleDup||[]).length?'<div style="font-size:11px;color:#b42318;font-weight:400">⚠️ ممكن تكون مكررة مع: '+a.possibleDup.map(function(i){var z=A.items.find(function(y){return y.id===i});return z?esc(z.name):''}).filter(Boolean).join('، ')+'</div>':''):(a.regNo?'<div style="font-size:11px;color:#5e7282;font-weight:400">إشهار '+esc(a.regNo)+'</div>':''))+'</div>'+
           '<button data-acard="'+esc(a.id)+'" title="الكارت" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">🖼️</button>'+
           '<button data-acp="'+esc(a.id)+'" title="نسخ رسالة الجمعية ولينكها" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">🔗</button>'+
           '<button data-aed="'+esc(a.id)+'" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">✏️</button></div>'}).join('')}).join('');
@@ -295,6 +296,11 @@
       '<div style="display:flex;gap:6px;margin-bottom:8px"><button id="ta-add" style="flex:1;padding:9px;border:0;border-radius:10px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:12.5px">➕ إضافة جمعية</button>'+
       '<button data-copy="'+esc(aText())+'" style="flex:1;padding:9px;border-radius:10px;border:1px solid #1a3a6e;background:#fff;color:#1a3a6e;font-weight:800;font-family:Cairo,sans-serif;font-size:12.5px">📋 نسخ القايمة بالمحافظات</button></div>'+
       '<button data-azip="*" style="width:100%;padding:9px;border-radius:10px;border:0;background:#f6a609;color:#3b2600;font-weight:800;font-family:Cairo,sans-serif;font-size:12.5px;margin-bottom:8px">🖼️ تحميل كروت كل الجمعيات (zip بفولدرات المحافظات)</button>'+
+      ((A.edits||[]).length?'<div style="background:#fff7e6;border:1px solid #f0dfb5;border-radius:10px;padding:8px 10px;margin-bottom:8px"><b style="font-size:12.5px;color:#7a4b00">✏️ طلبات تعديل من الجمعيات ('+A.edits.length+')</b>'+A.edits.map(function(e){var c=e.ch||{},ln=[];
+        if(c.name)ln.push('الاسم: <s>'+esc(e.oldName)+'</s> ← <b>'+esc(c.name)+'</b>');if(c.gov!==undefined)ln.push('المحافظة: <s>'+esc(e.oldGov||UNK)+'</s> ← <b>'+esc(c.gov||UNK)+'</b>');if(c.regNo)ln.push('رقم الإشهار: <b>'+esc(c.regNo)+'</b>');
+        return '<div style="background:#fff;border-radius:8px;padding:8px;margin-top:6px;font-size:12px;line-height:1.8">'+(c.name?'':'<b>'+esc(e.oldName)+'</b><br>')+ln.join('<br>')+(e.note?'<div style="color:#5e7282">📝 '+esc(e.note)+'</div>':'')+
+          '<div style="color:#5e7282">📞 <a href="tel:'+esc(e.phone)+'">'+esc(e.phone)+'</a></div><div style="display:flex;gap:6px;margin-top:6px"><button data-edok="'+esc(e.id)+'" style="flex:1;padding:7px;border:0;border-radius:8px;background:#00a35a;color:#fff;font-family:Cairo,sans-serif;font-weight:800">✅ تطبيق</button><button data-edno="'+esc(e.id)+'" style="flex:1;padding:7px;border:1px solid #b42318;border-radius:8px;background:#fff;color:#b42318;font-family:Cairo,sans-serif;font-weight:800">❌ رفض</button></div></div>'}).join('')+
+        '<div style="font-size:11px;color:#7a4b00;margin-top:6px">بعد تطبيق تعديل الاسم أو المحافظة، طلّع كارت جديد من 🖼️ وبدّله في الألبوم.</div></div>':'')+
       rBox()+
       '<details style="background:#f4f8fc;border:1px solid #dbe6f1;border-radius:10px;padding:8px 10px;margin-bottom:8px"><summary style="font-weight:800;color:#1a3a6e;font-size:12.5px;cursor:pointer">📥 لصق قايمة</summary>'+
       '<p style="font-size:11.5px;color:#5e7282;margin:6px 0;line-height:1.8">كل سطر: <b>اسم الجمعية | المحافظة</b>، ولو عايز لينك صورتها: <b>| لينك الصورة</b> في الآخر. الترقيم في أول السطر بيتشال لوحده، و«غير محددة» يعني من غير محافظة. الجمعيات الموجودة بنفس الاسم مش بتتكرر.</p>'+
@@ -315,16 +321,17 @@
     var d=sheet(id?'✏️ تعديل الجمعية':'➕ إضافة جمعية',
       '<label style="'+LBL+'">اسم الجمعية</label><input id="ae-n" maxlength="150" style="'+INP+'" value="'+esc(a.name)+'">'+
       '<label style="'+LBL+'">المحافظة</label><select id="ae-g" style="'+INP+'"><option value="">'+UNK+'</option>'+GOVS.map(function(gv){return '<option'+(gv===a.gov?' selected':'')+'>'+gv+'</option>'}).join('')+'</select>'+
+      '<label style="'+LBL+'">رقم الإشهار (اختياري)</label><input id="ae-r" dir="ltr" inputmode="numeric" style="'+INP+'" value="'+esc(a.regNo||'')+'">'+
       '<label style="'+LBL+'">لينك صورتها في الألبوم (اختياري)</label><input id="ae-p" dir="ltr" style="'+INP+';font-size:12.5px" placeholder="https://www.facebook.com/photo/..." value="'+esc(a.photo||'')+'">'+
       '<label style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin-top:10px"><input id="ae-h" type="checkbox"'+(a.hidden?' checked':'')+' style="flex:none!important;width:18px!important;height:18px!important"> مخفية من الصفحة (من غير ما تتمسح)</label>'+
       '<div id="ae-m" style="font-size:12.5px;margin-top:6px"></div>'+
       '<button id="ae-s" style="'+BTN+';background:#1a3a6e">💾 حفظ</button>'+
       (id?'<button id="ae-d" style="'+BTN+';background:#fff;color:#b42318;border:1px solid #b42318">🗑️ حذف من القايمة</button>':''));
     d.querySelector('#ae-s').onclick=async function(){
-      var m=d.querySelector('#ae-m'),up={action:'save',id:id||'',name:d.querySelector('#ae-n').value.trim().replace(/\s+/g,' '),gov:d.querySelector('#ae-g').value,photo:d.querySelector('#ae-p').value.trim(),hidden:d.querySelector('#ae-h').checked};
+      var m=d.querySelector('#ae-m'),up={action:'save',id:id||'',name:d.querySelector('#ae-n').value.trim().replace(/\s+/g,' '),gov:d.querySelector('#ae-g').value,photo:d.querySelector('#ae-p').value.trim(),hidden:d.querySelector('#ae-h').checked,regNo:d.querySelector('#ae-r').value.trim()};
       if(up.name.length<2){m.innerHTML='<span style="color:#b42318">اكتب اسم الجمعية.</span>';return}
       this.disabled=true;m.textContent='⏳ بنحفظ…';
-      try{var r=await AP(up);if(id){a.name=up.name;a.gov=up.gov;a.photo=up.photo;a.hidden=up.hidden}else A.items.push({id:r.id,name:up.name,gov:up.gov,photo:up.photo,hidden:up.hidden});
+      try{var r=await AP(up);if(id){a.name=up.name;a.gov=up.gov;a.photo=up.photo;a.hidden=up.hidden;a.regNo=up.regNo}else A.items.push({id:r.id,name:up.name,gov:up.gov,photo:up.photo,hidden:up.hidden});
         d.remove();T('✅ اتحفظت '+up.name);render()}
       catch(e){this.disabled=false;m.innerHTML='<span style="color:#b42318">❌ '+esc(aErr(e))+'</span>'}
     };

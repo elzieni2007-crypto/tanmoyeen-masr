@@ -1272,6 +1272,28 @@ function assocUrl(v) {
 function assocKey(s) {
   return String(s || "").replace(/^(جمعية|جمعيه|مؤسسة|مؤسسه)\s+/, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ْـ]/g, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 }
+const ASSOC_STOP = new Set(["جمعيه", "مؤسسه", "الجمعيه", "المؤسسه", "الخيريه", "خيريه", "للتنميه", "التنميه", "تنميه", "لتنميه", "المجتمع", "المحلي", "والتنميه", "الاعمال", "للاعمال", "والاعمال", "الشامله", "الاجتماعيه", "للخدمات", "مصر"]);
+function assocCore(s) {
+  return String(s || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ْـ]/g, "")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ").toLowerCase().split(/\s+/).filter((w) => w && !ASSOC_STOP.has(w)).join("");
+}
+function assocSim(a, b) {
+  const x = assocCore(a), y = assocCore(b);
+  if (!x || !y) return 0;
+  if (x === y) return 1;
+  if ((x.includes(y) || y.includes(x)) && Math.min(x.length, y.length) >= 4) return 0.9;
+  const bg = (t) => { const m = new Map(); for (let i = 0; i < t.length - 1; i++) { const k = t.substr(i, 2); m.set(k, (m.get(k) || 0) + 1); } return m; };
+  const A = bg(x), B = bg(y);
+  let c = 0;
+  A.forEach((v, k) => { if (B.has(k)) c += Math.min(v, B.get(k)); });
+  return 2 * c / (Math.max(x.length - 1, 1) + Math.max(y.length - 1, 1));
+}
+function assocRegNo(v) {
+  return String(v || "").replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, "").slice(0, 12);
+}
+function assocIp(request) {
+  return String((request.rawRequest && (request.rawRequest.headers["x-forwarded-for"] || request.rawRequest.ip)) || "x").split(",")[0].trim();
+}
 let assocCache = null;
 exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
   const d = request.data || {};
@@ -1286,7 +1308,8 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
     let items = ls.docs.map((x) => {
       const v = x.data();
       const o = {id: x.id, name: v.name || "", gov: v.gov || "", photo: v.photo || "", hidden: v.hidden === true, late: v.late === true};
-      if (isAdmin && v.late) Object.assign(o, {phone: v.phone || "", page: v.page || "", appliedAt: v.createdAt ? v.createdAt.toMillis() : 0});
+      if (isAdmin && v.late) Object.assign(o, {phone: v.phone || "", page: v.page || "", appliedAt: v.createdAt ? v.createdAt.toMillis() : 0, possibleDup: v.possibleDup || []});
+      if (isAdmin && v.regNo) o.regNo = v.regNo;
       return o;
     });
     if (!isAdmin) {
@@ -1307,8 +1330,7 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
     const cs = await cfgRef.get();
     const close = Date.parse((cs.exists && cs.data().applyClose) || ASSOC_APPLY_CLOSE);
     if (!(Date.now() < close)) throw new HttpsError("failed-precondition", "الترشيح الإضافي قفل");
-    const ip = String((request.rawRequest && (request.rawRequest.headers["x-forwarded-for"] || request.rawRequest.ip)) || "x").split(",")[0].trim();
-    const rlRef = db.collection("assoc2026_rl").doc(regKeyHash("apply|" + ip));
+    const rlRef = db.collection("assoc2026_rl").doc(regKeyHash("apply|" + assocIp(request)));
     const rl = await rlRef.get();
     const win = Date.now() - 3600000;
     const hits = ((rl.exists && rl.data().t) || []).filter((t) => t > win);
@@ -1322,18 +1344,75 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
     const page = cleanTxt(d.page, 300);
     if (page && !/^https?:\/\/([a-z0-9-]+\.)*(facebook\.com|fb\.com|fb\.me)\//i.test(page)) throw new HttpsError("invalid-argument", "لينك الصفحة لازم يكون لينك فيسبوك");
     if (d.oneBranch !== true) throw new HttpsError("invalid-argument", "لازم توافق على شرط الفرع الواحد");
+    const regNo = assocRegNo(d.regNo);
+    if (d.regNo && (regNo.length < 2)) throw new HttpsError("invalid-argument", "رقم الإشهار مش صحيح");
     const key = assocKey(name);
-    const dup = await db.collection(ASSOC_COL).where("key", "==", key).limit(1).get();
-    if (!dup.empty) throw new HttpsError("already-exists", "الجمعية دي موجودة في القايمة بالفعل، دوّر عليها في صفحة المرشحين");
-    const ref = await db.collection(ASSOC_COL).add({name, gov, photo: "", hidden: false, late: true, phone, page, key,
-      createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()});
+    const all = (await db.collection(ASSOC_COL).get()).docs.map((x) => Object.assign({id: x.id}, x.data()));
+    const same = all.find((x) => (x.key || assocKey(x.name)) === key);
+    if (same) throw new HttpsError("already-exists", "الجمعية دي موجودة في القايمة بالفعل باسم «" + same.name + "»");
+    if (regNo) {
+      const r = all.find((x) => x.regNo && x.regNo === regNo);
+      if (r) throw new HttpsError("already-exists", "رقم الإشهار ده متسجل بالفعل لجمعية «" + r.name + "»");
+    }
+    // أسامي قريبة (الأسامي اتاخدت من اللوجوهات فممكن تتكتب بأكتر من شكل): بنسأل الأول قبل ما نسجل
+    const similar = all.filter((x) => !x.hidden).map((x) => ({id: x.id, name: x.name, gov: x.gov || "", s: assocSim(x.name, name)}))
+      .filter((x) => x.s >= (x.gov === gov ? 0.62 : 0.8)).sort((a, b) => b.s - a.s).slice(0, 4);
+    if (similar.length && d.force !== true) return {similar: similar.map((x) => ({id: x.id, name: x.name, gov: x.gov}))};
+    const ref = await db.collection(ASSOC_COL).add({name, gov, photo: "", hidden: false, late: true, phone, page, key, regNo,
+      possibleDup: similar.map((x) => x.id), createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()});
     await rlRef.set({t: hits.concat([Date.now()])}); // الحد بيتحسب على التسجيلات اللي نجحت بس
     assocCache = null;
     return {ok: true, id: ref.id};
   }
 
+  // طلب تعديل بيانات جمعية موجودة (الاسم/المحافظة/رقم الإشهار): بيروح للأدمن يراجعه، ومفيش تعديل مباشر من بره
+  if (act === "editReq") {
+    const id = String(d.id || "");
+    const ref = id && db.collection(ASSOC_COL).doc(id);
+    const cur = ref && await ref.get();
+    if (!cur || !cur.exists) throw new HttpsError("not-found", "الجمعية مش موجودة");
+    const rlRef = db.collection("assoc2026_rl").doc(regKeyHash("edit|" + assocIp(request)));
+    const rl = await rlRef.get();
+    const hits = ((rl.exists && rl.data().t) || []).filter((t) => t > Date.now() - 3600000);
+    if (hits.length >= 10) throw new HttpsError("resource-exhausted", "طلبات كتير من نفس الشبكة، جرّب بعد ساعة");
+    const c = cur.data();
+    const name = cleanTxt(d.name, 150).replace(/\s+/g, " ");
+    const gov = d.gov ? assocGov(d.gov) : (c.gov || "");
+    if (gov === null) throw new HttpsError("invalid-argument", "المحافظة مش صحيحة");
+    const regNo = assocRegNo(d.regNo);
+    const phone = normEgPhone(d.phone);
+    if (!/^01\d{9}$/.test(phone)) throw new HttpsError("invalid-argument", "اكتب رقم موبايل مصري صحيح للتواصل");
+    const ch = {};
+    if (name && name !== c.name) ch.name = name;
+    if (gov !== (c.gov || "")) ch.gov = gov;
+    if (regNo && regNo !== (c.regNo || "")) ch.regNo = regNo;
+    const note = cleanTxt(d.note, 400);
+    if (!Object.keys(ch).length && !note) throw new HttpsError("invalid-argument", "مفيش تعديل");
+    await db.collection("assoc2026_edits").add({aid: id, oldName: c.name || "", oldGov: c.gov || "", ch, note, phone, status: "pending", createdAt: FieldValue.serverTimestamp()});
+    await rlRef.set({t: hits.concat([Date.now()])});
+    return {ok: true};
+  }
+
   assertAdmin(request);
   assocCache = null;
+
+  if (act === "edits") {
+    const q = await db.collection("assoc2026_edits").where("status", "==", "pending").limit(100).get();
+    return {edits: q.docs.map((x) => Object.assign({id: x.id}, x.data(), {createdAt: x.data().createdAt ? x.data().createdAt.toMillis() : 0}))};
+  }
+  if (act === "editDo") {
+    const er = db.collection("assoc2026_edits").doc(String(d.id || ""));
+    const e = await er.get();
+    if (!e.exists || e.data().status !== "pending") throw new HttpsError("not-found", "الطلب مش موجود");
+    if (d.accept === true) {
+      const ch = Object.assign({}, e.data().ch);
+      if (ch.name) ch.key = assocKey(ch.name);
+      ch.updatedAt = FieldValue.serverTimestamp();
+      await db.collection(ASSOC_COL).doc(e.data().aid).update(ch);
+    }
+    await er.update({status: d.accept === true ? "done" : "rejected", doneAt: FieldValue.serverTimestamp()});
+    return {ok: true};
+  }
 
   if (act === "save") {
     const name = cleanTxt(d.name, 150).replace(/\s+/g, " ");
@@ -1343,6 +1422,7 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
     const photo = assocUrl(d.photo);
     if (photo === null) throw new HttpsError("invalid-argument", "لينك الصورة لازم يكون لينك فيسبوك");
     const up = {name, gov, photo, hidden: d.hidden === true, key: assocKey(name), updatedAt: FieldValue.serverTimestamp()};
+    if (d.regNo !== undefined) up.regNo = assocRegNo(d.regNo);
     const id = String(d.id || "");
     if (id) {
       const ref = db.collection(ASSOC_COL).doc(id);

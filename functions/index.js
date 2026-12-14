@@ -1255,6 +1255,7 @@ exports.academyAttend = onCall({region: "europe-west1"}, async (request) => {
 // التصويت الرسمي على فيسبوك بالريأكت، والصفحة دي بتعرض القايمة وبتودي للألبوم بس (مفيش عد أصوات هنا).
 // البيانات في assoc2026 و assoc2026_cfg، والسيرفر بس اللي بيقراها ويكتبها، فمش محتاجة أي تعديل في الـ rules.
 const ASSOC_COL = "assoc2026";
+const ASSOC_APPLY_CLOSE = "2026-12-17T21:59:00Z"; // آخر يوم للترشيح الإضافي: الخميس 17 ديسمبر 11:59 م بتوقيت القاهرة
 const ASSOC_GOVS = ["القاهرة", "الإسكندرية", "الجيزة", "القليوبية", "الشرقية", "الدقهلية", "البحيرة", "الغربية", "المنوفية", "كفر الشيخ", "دمياط", "بورسعيد", "الإسماعيلية", "السويس", "شمال سيناء", "جنوب سيناء", "الفيوم", "بني سويف", "المنيا", "أسيوط", "سوهاج", "قنا", "الأقصر", "أسوان", "البحر الأحمر", "الوادي الجديد", "مطروح"];
 function assocGov(v) {
   const s = String(v || "").trim().replace(/\s+/g, " ");
@@ -1284,7 +1285,9 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
     const cfg = cs.exists ? cs.data() : {};
     let items = ls.docs.map((x) => {
       const v = x.data();
-      return {id: x.id, name: v.name || "", gov: v.gov || "", photo: v.photo || "", hidden: v.hidden === true};
+      const o = {id: x.id, name: v.name || "", gov: v.gov || "", photo: v.photo || "", hidden: v.hidden === true, late: v.late === true};
+      if (isAdmin && v.late) Object.assign(o, {phone: v.phone || "", page: v.page || "", appliedAt: v.createdAt ? v.createdAt.toMillis() : 0});
+      return o;
     });
     if (!isAdmin) {
       if (cfg.live !== true) {
@@ -1292,11 +1295,41 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
         assocCache = {t: Date.now(), v};
         return v;
       }
-      items = items.filter((x) => !x.hidden).map((x) => ({id: x.id, name: x.name, gov: x.gov, photo: x.photo}));
+      items = items.filter((x) => !x.hidden).map((x) => ({id: x.id, name: x.name, gov: x.gov, photo: x.photo, late: x.late}));
     }
-    const v = {live: cfg.live === true, albums: cfg.albums || {}, voteClose: cfg.voteClose || "", items};
+    const v = {live: cfg.live === true, albums: cfg.albums || {}, voteClose: cfg.voteClose || "", applyClose: cfg.applyClose || ASSOC_APPLY_CLOSE, items};
     if (!isAdmin) assocCache = {t: Date.now(), v};
     return v;
+  }
+
+  // ترشيح إضافي من الجمعيات نفسها (فورم عام لحد ميعاد applyClose): بتظهر على طول بعلامة «إضافي»، والأدمن يقدر يخفيها أو يحذفها
+  if (act === "apply") {
+    const cs = await cfgRef.get();
+    const close = Date.parse((cs.exists && cs.data().applyClose) || ASSOC_APPLY_CLOSE);
+    if (!(Date.now() < close)) throw new HttpsError("failed-precondition", "الترشيح الإضافي قفل");
+    const ip = String((request.rawRequest && (request.rawRequest.headers["x-forwarded-for"] || request.rawRequest.ip)) || "x").split(",")[0].trim();
+    const rlRef = db.collection("assoc2026_rl").doc(regKeyHash("apply|" + ip));
+    const rl = await rlRef.get();
+    const win = Date.now() - 3600000;
+    const hits = ((rl.exists && rl.data().t) || []).filter((t) => t > win);
+    if (hits.length >= 8) throw new HttpsError("resource-exhausted", "اتسجلت جمعيات كتير من نفس الشبكة، جرّب بعد ساعة");
+    const name = cleanTxt(d.name, 150).replace(/\s+/g, " ");
+    if (name.length < 3) throw new HttpsError("invalid-argument", "اكتب اسم الجمعية كامل");
+    const gov = assocGov(d.gov);
+    if (!gov) throw new HttpsError("invalid-argument", "اختار المحافظة");
+    const phone = normEgPhone(d.phone);
+    if (!/^01\d{9}$/.test(phone)) throw new HttpsError("invalid-argument", "اكتب رقم موبايل مصري صحيح للتواصل");
+    const page = cleanTxt(d.page, 300);
+    if (page && !/^https?:\/\/([a-z0-9-]+\.)*(facebook\.com|fb\.com|fb\.me)\//i.test(page)) throw new HttpsError("invalid-argument", "لينك الصفحة لازم يكون لينك فيسبوك");
+    if (d.oneBranch !== true) throw new HttpsError("invalid-argument", "لازم توافق على شرط الفرع الواحد");
+    const key = assocKey(name);
+    const dup = await db.collection(ASSOC_COL).where("key", "==", key).limit(1).get();
+    if (!dup.empty) throw new HttpsError("already-exists", "الجمعية دي موجودة في القايمة بالفعل، دوّر عليها في صفحة المرشحين");
+    const ref = await db.collection(ASSOC_COL).add({name, gov, photo: "", hidden: false, late: true, phone, page, key,
+      createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()});
+    await rlRef.set({t: hits.concat([Date.now()])}); // الحد بيتحسب على التسجيلات اللي نجحت بس
+    assocCache = null;
+    return {ok: true, id: ref.id};
   }
 
   assertAdmin(request);
@@ -1392,6 +1425,7 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
       up.albums = al;
     }
     if (d.voteClose !== undefined) up.voteClose = cleanTxt(d.voteClose, 60);
+    if (d.applyClose !== undefined) up.applyClose = cleanTxt(d.applyClose, 40);
     await cfgRef.set(up, {merge: true});
     if (up.albums) await cfgRef.update({albums: up.albums});
     return {ok: true};

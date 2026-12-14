@@ -52,6 +52,12 @@ input{flex:1.4}select{flex:1}
 .cta .org{font-size:12.5px;margin-top:10px;opacity:.95}.cta .org a{color:#fff;font-weight:800}
 .note{font-size:11.5px;color:#5b6675;line-height:1.8;text-align:center}
 .empty{text-align:center;color:#5b6675;padding:20px}
+.new{display:inline-block;background:#e6f6ed;color:#00703a;font-size:11px;font-weight:800;border-radius:8px;padding:0 7px;margin-right:4px;vertical-align:middle}
+.ap{border:2px dashed #00a35a;background:#f3fbf6}
+.ap h3{margin:0 0 4px;font-size:15px;color:#006b3b}.ap p{margin:0 0 8px;font-size:12.5px;line-height:1.8;color:#2d3b4f}
+.ap label{display:block;font-size:12.5px;font-weight:700;margin:8px 0 3px}.ap input,.ap select{width:100%}
+.ap .ck{display:flex;gap:8px;align-items:flex-start;font-weight:600;line-height:1.7}.ap .ck input{width:18px;height:18px;flex:none;margin-top:4px}
+.ap .err{color:#b42318;font-size:12.5px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -71,12 +77,12 @@ input{flex:1.4}select{flex:1}
   var norm=function(s){return String(s||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْـ]/g,'').replace(/\s+/g,' ').trim().toLowerCase()};
   var sortKey=function(s){return norm(String(s||'').replace(/^(جمعية|جمعيه|مؤسسة|مؤسسه)\s+/,''))};
   var UNK='محافظة غير محددة';
-  function voteUrl(a){return a.photo||D.albums[a.gov||'_']||''}
+  function voteUrl(a){return a.photo||(a.late?'':D.albums[a.gov||'_'])||''}
   function link(a){return GH+'assoc.html?a='+encodeURIComponent(a.id)}
   function shareText(a){return '🏆 «'+a.name+'» مرشحة لأفضل جمعية 2026 من تنمويين مصر'+(a.gov?' عن محافظة '+a.gov:'')+'\nادعمها بريأكت على صورتها في ألبوم المحافظة 👇\n'+link(a)}
   function voteBtn(a,big){var u=voteUrl(a);
-    return u?'<a class="btn v" href="'+esc(u)+'" target="_blank" rel="noopener" data-vote="'+esc(a.id)+'">🗳️ '+(big?'صوّت ليها في ألبوم المحافظة':'صوّت')+'</a>':'<span class="btn off">⏳ الألبوم قريب</span>'}
-  function row(a){return '<div class="a'+(a.id===FOCUS?' hl':'')+'" id="a-'+esc(a.id)+'"><div class="n">'+esc(a.name)+'</div>'+voteBtn(a)+
+    return u?'<a class="btn v" href="'+esc(u)+'" target="_blank" rel="noopener" data-vote="'+esc(a.id)+'">🗳️ '+(big?'صوّت ليها في ألبوم المحافظة':'صوّت')+'</a>':'<span class="btn off">⏳ '+(a.late?'الكارت قريب':'الألبوم قريب')+'</span>'}
+  function row(a){return '<div class="a'+(a.id===FOCUS?' hl':'')+'" id="a-'+esc(a.id)+'"><div class="n">'+esc(a.name)+(a.late?' <span class="new">🆕 إضافي</span>':'')+'</div>'+voteBtn(a)+
     '<button class="btn s" data-sh="'+esc(a.id)+'">🔗 شير</button></div>'}
   function list(){
     var q=norm(Q), by={};
@@ -94,13 +100,15 @@ input{flex:1.4}select{flex:1}
     if(D.items.some(function(a){return !a.gov}))allG.push(UNK);
     var f=FOCUS&&D.items.find(function(a){return a.id===FOCUS});
     var h='';
-    if(f)h+='<div class="card focus"><div style="font-size:12.5px;color:#5b6675">مرشحة لأفضل جمعية 2026'+(f.gov?' • 📍 '+esc(f.gov):'')+'</div><div class="nm">'+esc(f.name)+'</div>'+
+    if(f)h+='<div class="card focus"><div style="font-size:12.5px;color:#5b6675">مرشحة لأفضل جمعية 2026'+(f.gov?' • 📍 '+esc(f.gov):'')+'</div><div class="nm">'+esc(f.name)+(f.late?' <span class="new">🆕 إضافي</span>':'')+'</div>'+
       '<div style="font-size:12.5px;color:#5b6675;line-height:1.8;margin-bottom:6px">ادعمها بريأكت على صورتها في ألبوم المحافظة على فيسبوك</div>'+voteBtn(f,true)+'<button class="btn s" data-sh="'+esc(f.id)+'" style="font-size:15px;padding:12px 16px;margin:4px">🔗 شير لينكها</button>'+
       '<div style="margin-top:10px;font-size:12.5px;background:#f4f8fb;border-radius:10px;padding:8px">🏢 دي جمعيتك؟ لو مش مسجلة في دليل تنمويين مصر، <a href="'+GH+'?form=org" target="_blank" rel="noopener" style="color:#00a35a;font-weight:800">سجّلها ببلاش</a> عشان المانحين والمتطوعين يوصلولها.</div></div>';
     h+='<div class="card intro">دي الجمعيات اللي رشحها أعضاء جروب <b>تنمويين مصر</b>، متقسمة بالمحافظة و<b>مرتبة أبجديا</b>، والترتيب مش معناه أي تفضيل.<br>'+
+      (D.items.some(function(a){return a.late})?'🆕 <b>= ترشيح إضافي</b>، وكارتها بينزل في الألبوم خلال يوم أو اتنين.<br>':'')+
       '🏢 <b>الجمعيات اللي ليها أكتر من فرع</b> بتشارك بفرع واحد بس، عشان نضمن الحيادية بين المحافظات.<br>'+
       '🗳️ <b>التصويت على فيسبوك:</b> ادخل ألبوم محافظة الجمعية واعمل ريأكت على صورتها. النتيجة الرسمية بعدد الريأكتات على الصور، والصفحة دي ما بتعدّش أصوات.'+
       '<div class="stats"><div><b>'+D.items.length+'</b><small>جمعية</small></div><div><b>'+Object.keys(govN).length+'</b><small>محافظة</small></div></div></div>';
+    h+=applyCard();
     h+='<div class="bar"><input id="q" placeholder="🔎 دوّر على جمعيتك" value="'+esc(Q)+'"><select id="g"><option value="">كل المحافظات</option>'+allG.map(function(x){return '<option'+(x===G?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></div>';
     h+='<div id="list">'+list()+'</div>';
     h+='<p class="note">لو الألبوم ما فتحش، انضم لـ <a href="'+GROUP+'" target="_blank" rel="noopener">جروب تنمويين مصر</a> الأول.</p>'+cta();
@@ -108,7 +116,34 @@ input{flex:1.4}select{flex:1}
     var q=document.getElementById('q'),g=document.getElementById('g');
     q.oninput=function(){Q=q.value;document.getElementById('list').innerHTML=list()};
     g.onchange=function(){G=g.value;document.getElementById('list').innerHTML=list()};
+    bindApply();
+    if(P.get('apply')&&!APPLIED){var ad=document.querySelector('#ap details');if(ad){ad.open=true;setTimeout(function(){document.getElementById('ap').scrollIntoView({block:'start'})},50)}}
   }
+  var GOVS=["القاهرة","الإسكندرية","الجيزة","القليوبية","الشرقية","الدقهلية","البحيرة","الغربية","المنوفية","كفر الشيخ","دمياط","بورسعيد","الإسماعيلية","السويس","شمال سيناء","جنوب سيناء","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","البحر الأحمر","الوادي الجديد","مطروح"];
+  var APPLIED=null;
+  function applyOpen(){var c=Date.parse(D.applyClose||'');return !c||Date.now()<c}
+  function applyCard(){
+    if(!applyOpen())return '';
+    if(APPLIED)return '<div class="card ap" id="ap"><h3>✅ جمعيتك اتسجلت في المسابقة!</h3><p>«'+esc(APPLIED.name)+'» ظاهرة دلوقتي تحت محافظة '+esc(APPLIED.gov)+' بعلامة 🆕. كارتها هينزل في ألبوم المحافظة خلال يوم أو اتنين، وبعدها زرار «صوّت» هيشتغل.</p>'+
+      '<p>📌 احفظ لينك جمعيتك عشان تشيره أول ما الكارت ينزل:<br><a href="'+esc(link(APPLIED))+'" style="word-break:break-all">'+esc(link(APPLIED))+'</a></p>'+
+      '<p>🏢 ولو جمعيتك مش في دليل تنمويين مصر، <a href="'+GH+'?form=org" target="_blank" rel="noopener" style="color:#00a35a;font-weight:800">سجّلها ببلاش</a>.</p></div>';
+    return '<div class="card ap" id="ap"><h3>🆕 جمعيتك مش في القايمة؟</h3><p>الترشيح الإضافي مفتوح لحد <b>الخميس 17 ديسمبر الساعة 11:59 بالليل</b>. سجّل جمعيتك، وهتظهر هنا على طول تحت محافظتها بعلامة 🆕، وكارتها هينزل في ألبوم المحافظة.<br>والتصويت بيقفل لكل الجمعيات في نفس الميعاد: 31 ديسمبر.</p>'+
+      '<details><summary class="btn v" style="display:inline-block;list-style:none">✍️ سجّل جمعيتك</summary>'+
+      '<label>اسم الجمعية كامل</label><input id="ap-n" maxlength="150" placeholder="زي ما هو مكتوب في الشهر">'+
+      '<label>المحافظة</label><select id="ap-g"><option value="">اختار المحافظة</option>'+GOVS.map(function(g){return '<option>'+g+'</option>'}).join('')+'</select>'+
+      '<label>رقم موبايل للتواصل</label><input id="ap-p" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr">'+
+      '<label>لينك صفحة الجمعية على فيسبوك (اختياري)</label><input id="ap-u" dir="ltr" placeholder="https://www.facebook.com/...">'+
+      '<label class="ck"><input id="ap-b" type="checkbox"> الجمعية مشاركة بفرع واحد بس، ومش مسجلة في المسابقة بفرع تاني</label>'+
+      '<p style="font-size:11.5px;color:#5b6675;margin-top:6px">🔒 رقم الموبايل للتواصل مع إدارة المسابقة بس، ومش بيظهر لحد.</p>'+
+      '<div class="err" id="ap-e"></div><button class="btn v" id="ap-s" style="width:100%;font-size:15px;padding:12px;margin-top:6px">✅ تسجيل الجمعية</button></details></div>';
+  }
+  function bindApply(){var b=document.getElementById('ap-s');if(!b)return;b.onclick=function(){
+    var v=function(id){return document.getElementById(id)},e=v('ap-e'),d={action:'apply',name:v('ap-n').value.trim(),gov:v('ap-g').value,phone:v('ap-p').value.trim(),page:v('ap-u').value.trim(),oneBranch:v('ap-b').checked};
+    if(d.name.length<3){e.textContent='اكتب اسم الجمعية كامل';return}if(!d.gov){e.textContent='اختار المحافظة';return}if(!d.phone){e.textContent='اكتب رقم موبايل للتواصل';return}if(!d.oneBranch){e.textContent='لازم توافق على شرط الفرع الواحد';return}
+    b.disabled=true;b.textContent='⏳ بنسجل…';e.textContent='';
+    fns.httpsCallable('assocPortal')(d).then(function(r){APPLIED={id:r.data.id,name:d.name,gov:d.gov};D.items.push({id:r.data.id,name:d.name,gov:d.gov,photo:'',late:true});render();var ap=document.getElementById('ap');if(ap)ap.scrollIntoView({behavior:'smooth',block:'center'})})
+    .catch(function(err){b.disabled=false;b.textContent='✅ تسجيل الجمعية';e.textContent=(err&&err.message)||'حصلت مشكلة، جرّب تاني'});
+  }}
   function cta(){return '<div class="card cta"><b>📲 إنت كمان تقدر تستفيد من تنمويين مصر</b>'+
     '<p>تنمويين مصر مجتمع لكل اللي بيشتغل أو بيتطوع أو مهتم بالعمل التنموي في مصر. ومن التطبيق تقدر:</p>'+
     '<ul class="ben"><li>💼 تتابع وظائف الجمعيات والمنظمات أول بأول</li><li>🤝 تلاقي فرص تطوع في محافظتك</li><li>🎓 تحضر تدريبات مجانية بشهادة حضور</li><li>📢 تعرف المناقصات وفرص التمويل للجمعيات</li><li>🏆 تشارك في مسابقات زي أفضل متطوع وأفضل شخصية تنموية</li></ul>'+

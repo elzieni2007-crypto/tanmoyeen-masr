@@ -284,13 +284,21 @@
     var gs=Object.keys(by).sort(function(x,y){if(x===UNK)return 1;if(y===UNK)return -1;return x.localeCompare(y,'ar')});
     gs.forEach(function(g){by[g].sort(function(x,y){return aKey(x.name).localeCompare(aKey(y.name),'ar')})});return {by:by,gs:gs}}
   function aText(){var G=aGroups('');var n=0;return G.gs.map(function(g){return '📍 '+(g===UNK?'محافظة غير محددة':g)+' ('+G.by[g].filter(function(a){return !a.hidden}).length+')\n'+G.by[g].filter(function(a){return !a.hidden}).map(function(a){return (++n)+'. '+a.name}).join('\n')}).join('\n\n')}
+  function aVotes(){
+    var S2=(R.snaps||[]).slice().sort(function(a,b){return a.day<b.day?1:-1}),cur=S2[0],prv=S2[1];if(!cur)return null;
+    var m={},pm={};(cur.rows||[]).forEach(function(r){if(r.id&&r.inc!==false)m[r.id]=r.v});if(prv)(prv.rows||[]).forEach(function(r){if(r.id&&r.inc!==false)pm[r.id]=r.v});
+    var st=new Date(cur.stamp||cur.day),h=st.getHours();var when=st.getDate()+'/'+(st.getMonth()+1)+' '+(h%12||12)+':'+String(st.getMinutes()).padStart(2,'0')+(h<12?' ص':' م');
+    return {m:m,pm:pm,when:when,hasPrev:!!prv};
+  }
   function aList(){
+    var VV=aVotes();
     var G=aGroups(A.q);
     if(!G.gs.length)return '<div style="text-align:center;color:#5e7282;padding:18px">'+(A.items.length?'مفيش نتيجة.':'لسه مفيش جمعيات. الزق القايمة من «📥 لصق قايمة».')+'</div>';
     return G.gs.map(function(g){var al=A.albums[g===UNK?'_':g];
       return '<div style="display:flex;align-items:center;gap:6px;margin:12px 0 6px"><b style="flex:1;color:#1a3a6e">📍 '+esc(g)+' ('+G.by[g].length+')</b>'+(al?'<a href="'+esc(al)+'" target="_blank" style="font-size:11.5px;color:#1877f2;font-weight:800">📷 الألبوم</a>':'<span style="font-size:11.5px;color:#b42318">مفيش لينك ألبوم</span>')+'<button data-azip="'+esc(g)+'" style="font-size:11.5px;padding:4px 8px;border:1px solid #1a3a6e;border-radius:8px;background:#fff;color:#1a3a6e;font-family:Cairo,sans-serif;font-weight:800">⬇️ كروتها</button></div>'+
         G.by[g].map(function(a){return '<div style="display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #e3eaf2;border-radius:10px;padding:8px 10px;margin-bottom:5px'+(a.hidden?';opacity:.5':'')+'">'+
           '<div style="flex:1;min-width:0;font-weight:700;font-size:13px">'+esc(a.name)+(a.hidden?' <span style="color:#b42318;font-size:11px">(مخفية)</span>':'')+(a.photo?' <span title="لينك صورتها متسجل" style="font-size:11px">🖼️</span>':'')+(a.late?' <span style="background:#e6f6ed;color:#00703a;font-size:10.5px;border-radius:6px;padding:0 5px">🆕 إضافي</span>'+(a.photo?'':a.cardAt?' <span style="color:#7a4b00;font-size:10.5px">🖼️ الكارت جاهز • ناقص لينكه</span>':' <span style="color:#b42318;font-size:10.5px">محتاجة كارت</span>')+'<div style="font-size:11px;color:#5e7282;font-weight:400">📞 <a href="tel:'+esc(a.phone||'')+'">'+esc(a.phone||'')+'</a>'+(a.phone?' <button data-awa="'+esc(a.id)+'" style="margin-right:4px;padding:2px 8px;border:0;border-radius:7px;background:'+(a.waAt?'#d1fadf;color:#00703a':'#25d366;color:#fff')+';font-family:Cairo,sans-serif;font-weight:800;font-size:11px">'+(a.waAt?'✅ اتبعت • تاني':'💬 ابعت لينك التصويت')+'</button>':'')+(a.page?' • <a href="'+esc(a.page)+'" target="_blank">صفحتهم</a>':'')+(a.regNo?' • إشهار '+esc(a.regNo):'')+'</div>'+((a.possibleDup||[]).length?'<div style="font-size:11px;color:#b42318;font-weight:400">⚠️ ممكن تكون مكررة مع: '+a.possibleDup.map(function(i){var z=A.items.find(function(y){return y.id===i});return z?esc(z.name):''}).filter(Boolean).join('، ')+'</div>':''):(a.regNo?'<div style="font-size:11px;color:#5e7282;font-weight:400">إشهار '+esc(a.regNo)+'</div>':''))+'</div>'+
+          (VV&&VV.m[a.id]!==undefined?'<div title="آخر قراءة '+VV.when+'" style="text-align:center;min-width:46px;line-height:1.2"><b style="font-size:14px;color:#1a3a6e">'+VV.m[a.id]+'</b>'+(VV.hasPrev&&VV.pm[a.id]!==undefined&&VV.m[a.id]>VV.pm[a.id]?'<div style="font-size:10px;color:#00a35a;font-weight:800">+'+(VV.m[a.id]-VV.pm[a.id])+'</div>':'')+'<div style="font-size:9.5px;color:#5e7282">ريأكت</div></div>':'')+
           '<button data-acard="'+esc(a.id)+'" title="الكارت" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">🖼️</button>'+
           '<button data-acp="'+esc(a.id)+'" title="نسخ رسالة الجمعية ولينكها" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">🔗</button>'+
           '<button data-aed="'+esc(a.id)+'" style="padding:6px 8px;border:1px solid #e3eaf2;border-radius:8px;background:#fff">✏️</button></div>'}).join('')}).join('');
@@ -326,7 +334,7 @@
       '<label style="'+LBL+'">أو الصق كل اللينكات مرة واحدة (اسم المحافظة وتحته أو جنبه اللينك)</label><textarea id="ta-abulk" dir="auto" style="'+INP+';min-height:90px;font-size:12px" placeholder="الجيزة\nhttps://www.facebook.com/..."></textarea><button id="ta-afill" style="'+BTN+';background:#fff;color:#1a3a6e;border:1px solid #1a3a6e;margin-top:6px">⬆️ وزّع اللينكات على الخانات</button>'+
       '<div id="ta-am" style="font-size:12.5px;margin-top:6px"></div><button id="ta-asave" style="'+BTN+';background:#1a3a6e;margin-top:8px">💾 حفظ لينكات الألبومات</button></details>'+
       '<input id="ta-q" placeholder="🔎 اسم الجمعية" value="'+esc(A.q)+'" style="'+INP+';margin-bottom:4px">'+
-      '<div id="ta-chips">'+aChips()+'</div><div id="ta-list">'+aList()+'</div>';
+      (function(){var VV=aVotes();return VV?'<div style="font-size:11.5px;color:#5e7282;margin:4px 0">🗳️ أرقام الريأكت جنب كل جمعية من آخر نشرة محفوظة: <b>'+VV.when+'</b>'+(VV.hasPrev?' • الأخضر = الزيادة عن النشرة اللي قبلها':'')+'</div>':'<div style="font-size:11.5px;color:#5e7282;margin:4px 0">🗳️ ارفع ملف القراءة واحفظه في «📊 نشرة التصويت» عشان عدد الريأكت يظهر جنب كل جمعية.</div>'})()+'<div id="ta-chips">'+aChips()+'</div><div id="ta-list">'+aList()+'</div>';
     return h;
   }
   function aEdit(id){

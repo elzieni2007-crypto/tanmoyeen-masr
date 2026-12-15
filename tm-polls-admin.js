@@ -241,12 +241,13 @@
     if(box.__tpa) return; box.__tpa=1;
     // ضغطات القايمة متجمعة هنا، عشان تفضل شغالة بعد أي تحديث للقايمة
     box.addEventListener('click',async function(e){
-      var t=e.target.closest('[data-v],[data-wa],[data-cp],[data-ed],[data-copy],[data-dv],[data-dp],[data-en],[data-aed],[data-acp],[data-acard],[data-azip],[data-edok],[data-edno],[data-awa]');if(!t||!box.contains(t))return;
+      var t=e.target.closest('[data-v],[data-wa],[data-cp],[data-ed],[data-copy],[data-dv],[data-dp],[data-en],[data-aed],[data-acp],[data-acard],[data-azip],[data-edok],[data-edno],[data-awa],[data-af]');if(!t||!box.contains(t))return;
       if(t.dataset.v){S.view=t.dataset.v;render();return}
       if(t.dataset.ed){editVol(t.dataset.ed);return}
       if(t.dataset.dv){delCand(VOL,t.dataset.dv);return}
       if(t.dataset.dp){delCand(PER,t.dataset.dp);return}
       if(t.dataset.en){editNom(t.dataset.en);return}
+      if(t.dataset.af!==undefined){A.f=t.dataset.af;g('ta-chips').innerHTML=aChips();g('ta-list').innerHTML=aList();return}
       if(t.dataset.aed){aEdit(t.dataset.aed);return}
       if(t.dataset.awa){var w=A.items.find(function(z){return z.id===t.dataset.awa});if(!w)return;
         var ph=String(w.phone||'').replace(/\D/g,'').replace(/^0/,'20');if(!/^201\d{9}$/.test(ph)){T('❌ رقم الموبايل مش صحيح');return}
@@ -275,7 +276,11 @@
   function aErr(e){var c=String(e&&e.code||''),m=String(e&&e.message||e);return /not-found|internal|unavailable/i.test(c)&&!/مش موجود/.test(m)?'محتاجة deploy للـ function assocPortal الأول':m}
   function aKey(s){return pnorm(String(s||'').replace(/^(جمعية|جمعيه|مؤسسة|مؤسسه)\s+/,''))}
   async function aLoad(){A.err='';try{var r=await AP({action:'list'});A.items=r.items||[];A.albums=r.albums||{};A.live=r.live===true}catch(e){A.err=aErr(e);A.items=A.items||[]}try{var er=await AP({action:'edits'});A.edits=er.edits||[]}catch(e){A.edits=[]}if(S.view==='assoc')render()}
-  function aGroups(q){var by={},lateQ=q&&/^\s*(🆕|اضافي|إضافي)\s*$/.test(q);(A.items||[]).forEach(function(a){if(lateQ){if(!a.late)return}else if(q&&pnorm(a.name).indexOf(pnorm(q))<0)return;(by[a.gov||UNK]=by[a.gov||UNK]||[]).push(a)});
+  var AF={late:['🆕 الإضافية',function(a){return a.late}],nocard:['🖼️ محتاجة كارت',function(a){return !a.photo&&!a.cardAt}],nolink:['🔗 كارتها جاهز ناقص لينك',function(a){return !a.photo&&a.cardAt}],nowa:['💬 ما اتبعتلهاش واتساب',function(a){return a.late&&a.phone&&!a.waAt}]};
+  function aChips(){var L=A.items||[];return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">'+Object.keys(AF).map(function(k){var n=L.filter(AF[k][1]).length,on=A.f===k;
+    return '<button data-af="'+k+'" style="padding:5px 10px;border-radius:16px;border:1px solid '+(on?'#1a3a6e':'#d6dee8')+';background:'+(on?'#1a3a6e':'#fff')+';color:'+(on?'#fff':'#1a3a6e')+';font-family:Cairo,sans-serif;font-weight:800;font-size:11.5px">'+AF[k][0]+' ('+n+')</button>'}).join('')+
+    (A.f?'<button data-af="" style="padding:5px 10px;border-radius:16px;border:0;background:#fdecea;color:#b42318;font-family:Cairo,sans-serif;font-weight:800;font-size:11.5px">✕ الكل</button>':'')+'</div>'}
+  function aGroups(q){var by={},lateQ=q&&/^\s*(🆕|اضافي|إضافي)\s*$/.test(q),ff=A.f&&AF[A.f]&&AF[A.f][1];(A.items||[]).forEach(function(a){if(ff&&!ff(a))return;if(lateQ){if(!a.late)return}else if(q&&pnorm(a.name).indexOf(pnorm(q))<0)return;(by[a.gov||UNK]=by[a.gov||UNK]||[]).push(a)});
     var gs=Object.keys(by).sort(function(x,y){if(x===UNK)return 1;if(y===UNK)return -1;return x.localeCompare(y,'ar')});
     gs.forEach(function(g){by[g].sort(function(x,y){return aKey(x.name).localeCompare(aKey(y.name),'ar')})});return {by:by,gs:gs}}
   function aText(){var G=aGroups('');var n=0;return G.gs.map(function(g){return '📍 '+(g===UNK?'محافظة غير محددة':g)+' ('+G.by[g].filter(function(a){return !a.hidden}).length+')\n'+G.by[g].filter(function(a){return !a.hidden}).map(function(a){return (++n)+'. '+a.name}).join('\n')}).join('\n\n')}
@@ -321,7 +326,7 @@
       '<label style="'+LBL+'">أو الصق كل اللينكات مرة واحدة (اسم المحافظة وتحته أو جنبه اللينك)</label><textarea id="ta-abulk" dir="auto" style="'+INP+';min-height:90px;font-size:12px" placeholder="الجيزة\nhttps://www.facebook.com/..."></textarea><button id="ta-afill" style="'+BTN+';background:#fff;color:#1a3a6e;border:1px solid #1a3a6e;margin-top:6px">⬆️ وزّع اللينكات على الخانات</button>'+
       '<div id="ta-am" style="font-size:12.5px;margin-top:6px"></div><button id="ta-asave" style="'+BTN+';background:#1a3a6e;margin-top:8px">💾 حفظ لينكات الألبومات</button></details>'+
       '<input id="ta-q" placeholder="🔎 اسم الجمعية" value="'+esc(A.q)+'" style="'+INP+';margin-bottom:4px">'+
-      '<div id="ta-list">'+aList()+'</div>';
+      '<div id="ta-chips">'+aChips()+'</div><div id="ta-list">'+aList()+'</div>';
     return h;
   }
   function aEdit(id){

@@ -1311,6 +1311,7 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
       if (isAdmin && v.late) Object.assign(o, {phone: v.phone || "", page: v.page || "", appliedAt: v.createdAt ? v.createdAt.toMillis() : 0, possibleDup: v.possibleDup || []});
       if (isAdmin && v.regNo) o.regNo = v.regNo;
       if (isAdmin && v.cardAt) o.cardAt = v.cardAt.toMillis ? v.cardAt.toMillis() : 0;
+      if (isAdmin && v.waAt) o.waAt = v.waAt.toMillis ? v.waAt.toMillis() : 0;
       return o;
     });
     if (!isAdmin) {
@@ -1398,6 +1399,13 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
   assocCache = null;
 
   // تعليم إن كارت الجمعية اتعمل (اتحمل من الأدمن)، عشان نفرق بين «محتاجة كارت» و«الكارت جاهز ناقص لينكه»
+  // تعليم إن الأدمن فتح واتساب للجمعية وبعتلها لينك التصويت (للمتابعة بس)
+  if (act === "waMark") {
+    const id = String(d.id || "");
+    if (!id) throw new HttpsError("invalid-argument", "بيانات ناقصة");
+    await db.collection(ASSOC_COL).doc(id).update({waAt: FieldValue.serverTimestamp(), waCount: FieldValue.increment(1)});
+    return {ok: true};
+  }
   if (act === "cardMark") {
     const ids = (Array.isArray(d.ids) ? d.ids : []).map(String).filter(Boolean).slice(0, 400);
     for (let i = 0; i < ids.length; i += 400) {

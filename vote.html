@@ -83,6 +83,7 @@ var auth=firebase.auth(), db=firebase.firestore(), TS=firebase.firestore.Timesta
 var ADMIN='elzieni2007@gmail.com';
 var P=(new URLSearchParams(location.search).get('p')||'person2026').replace(/[^a-z0-9_-]/gi,'');
 var WANT_ADMIN=new URLSearchParams(location.search).has('admin');
+document.addEventListener('click',function(e){if(e.target&&e.target.id==='adm-lo'){auth.signOut().then(function(){location.reload()});}});
 var CFG=null, CANDS=[], COUNTS={}, MYVOTE=null, MYNOMS=[], SEL=null, USER=null;
 var $=function(id){return document.getElementById(id);};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -208,7 +209,7 @@ function render(){
   else if(ph==='vote') h=renderVote();
   else h=renderResults();
   if(WANT_ADMIN&&!USER&&ph!=='nominate'&&ph!=='vote') h+=loginBox('دخول الأدمن');
-  if(WANT_ADMIN&&USER&&!isAdmin()) h+='<div class="msg bad">الحساب ده مش حساب الأدمن.</div>';
+  if(WANT_ADMIN&&USER&&!isAdmin()) h+='<div class="msg bad">الحساب ده مش حساب الأدمن'+(USER.email?' ('+esc(USER.email)+')':' (دخول من غير إيميل)')+'.<br><button class="btn alt" id="adm-lo" style="margin-top:8px">🔄 خروج وادخل بحساب الأدمن</button></div>';
   m.innerHTML=h; bindLogin(); bindVerify(); bindMain();
   renderAdmin();
 }

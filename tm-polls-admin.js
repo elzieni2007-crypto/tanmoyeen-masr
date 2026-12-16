@@ -469,13 +469,15 @@
       return {id:it?it.id:'',name:it?it.name:name.replace(/\s*\([^)]*[?؟]\)/,''),gov:gov,v:v,pid:pid,inc:!!it,csvName:name}
     });
   }
+  function revList(){try{return (localStorage.getItem('tm_assoc_review')||'').split(/[\n,،]+/).map(function(x){return x.trim()}).filter(Boolean)}catch(e){return []}}
   function rCalc(cur,prev){
-    var rows=cur.rows.filter(function(r){return r.inc}),key=function(r){return r.id||r.gov+'|'+r.name};
+    var rows=cur.rows.filter(function(r){return r.inc}),key=function(r){return r.id||r.gov+'|'+r.name},RV=revList();
+    rows.forEach(function(r){r.rev=RV.some(function(t){return r.name.indexOf(t)>=0})});
     var pv={};if(prev)prev.rows.filter(function(r){return r.inc}).forEach(function(r){pv[key(r)]=r.v});
     var tot=0,govs={},gact={};rows.forEach(function(r){tot+=r.v;govs[r.gov]=1;if(r.v)gact[r.gov]=1});
     var ptot=null;if(prev){ptot=0;for(var k in pv)ptot+=pv[k]}
     rows.forEach(function(r){r.dv=prev?r.v-(pv[key(r)]||0):0});
-    var top=rows.slice().sort(function(a,b){return b.v-a.v}).slice(0,5);
+    var top=rows.slice().sort(function(a,b){return b.v-a.v}).slice(0,10);
     var G=Object.keys(govs).sort(function(a,b){return a.localeCompare(b,'ar')});
     var lead=G.filter(function(g){return gact[g]}).map(function(g){var L=rows.filter(function(r){return r.gov===g}).sort(function(a,b){return b.v-a.v});return {gov:g,v:L[0].v,tie:L.filter(function(r){return r.v===L[0].v})}}).sort(function(a,b){return b.v-a.v});
     var jump=prev?rows.slice().sort(function(a,b){return b.dv-a.dv}).filter(function(r){return r.dv>0}).slice(0,3):[];
@@ -483,8 +485,8 @@
     var h=st.getHours(),when=DAYS[st.getDay()]+' '+AR(st.getDate())+' '+MON[st.getMonth()]+' • '+AR(h%12||12)+':'+AR(String(st.getMinutes()).padStart(2,'0'))+' '+(h<12?'ص':'م');
     return {rows:rows,tot:tot,ptot:ptot,active:rows.filter(function(r){return r.v}).length,n:rows.length,G:G,gact:Object.keys(gact),zero:G.filter(function(g){return !gact[g]}),top:top,lead:lead,jump:jump,left:left,when:when,prev:!!prev}
   }
-  function rPost(c){var md=['🥇','🥈','🥉','4️⃣','5️⃣'],L=['📊 نشرة التصويت | أفضل جمعية 2026','📅 '+c.when,'','🗳️ '+c.tot+' ريأكت لحد دلوقتي'+(c.prev&&c.tot>c.ptot?' (+'+(c.tot-c.ptot)+' من آخر نشرة)':'')+' • '+c.active+' جمعية عليها أصوات • فاضل '+c.left+' يوم','','🔥 أعلى 5 جمعيات:'];
-    c.top.forEach(function(r,i){L.push(md[i]+' '+r.name+' ('+r.gov+'): '+r.v+(r.dv>0?' ⬆️'+r.dv:''))});
+  function rPost(c){var md=['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'],L=['📊 نشرة التصويت | أفضل جمعية 2026','📅 '+c.when,'','🗳️ '+c.tot+' ريأكت لحد دلوقتي'+(c.prev&&c.tot>c.ptot?' (+'+(c.tot-c.ptot)+' من آخر نشرة)':'')+' • '+c.active+' جمعية عليها أصوات • فاضل '+c.left+' يوم','','🔥 أعلى 10 جمعيات:'];
+    c.top.forEach(function(r,i){L.push(md[i]+' '+r.name+' ('+r.gov+'): '+r.v+(r.rev?' ⏸️ تحت المراجعة':(r.dv>0?' ⬆️'+r.dv:'')))});
     if(c.jump.length)L.push('','🚀 أكبر قفزة من آخر نشرة: '+c.jump[0].name+' ('+c.jump[0].gov+') +'+c.jump[0].dv);
     if(c.zero.length)L.push('','👀 محافظات لسه على صفر: '+c.zero.join(' • '),'جمعيات المحافظات دي.. لقب «بطل المحافظة» لسه مفتوح لأي حد!');
     L.push('','🔎 دوّر على جمعيتك وادعمها بريأكت على كارتها:',GH+'assoc.html','','⚠️ الأرقام قراءة لحظية، والنتيجة الرسمية بعد قفل التصويت 31 ديسمبر الساعة 11:59 بالليل');return L.join('\n')}
@@ -495,33 +497,37 @@
     var gr=x.createLinearGradient(0,0,700,1350);gr.addColorStop(0,'#1a3a6e');gr.addColorStop(1,'#0c2347');x.fillStyle=gr;x.fillRect(0,0,1080,1350);
     var T=function(t,X,Y,font,col,al){x.font=font;x.fillStyle=col;x.textAlign=al||'right';x.fillText(t,X,Y)};
     if(which===1){
-      T('🏆 أفضل جمعية 2026 • نشرة التصويت',1020,80,'700 30px Cairo','#f6a609');T('مين في المقدمة النهارده؟',1020,155,'900 58px Cairo','#fff');T('🕘 آخر قراءة '+c.when,1020,225,'700 28px Cairo','rgba(255,255,255,.85)');
+      T('🏆 أفضل جمعية 2026 • نشرة التصويت',1020,72,'700 30px Cairo','#f6a609');T('مين في المقدمة النهارده؟',1020,138,'900 56px Cairo','#fff');T('🕘 آخر قراءة '+c.when,1020,198,'700 27px Cairo','rgba(255,255,255,.85)');
       var tl=[[AR(c.tot),'إجمالي الريأكتات'],[AR(c.active)+'/'+AR(c.n),'جمعية عليها صوت'],[AR(c.gact.length)+'/'+AR(c.G.length),'محافظة بدأت'],[AR(c.left),'يوم على القفل']];
-      tl.forEach(function(t,i){var X=1020-i*244-226;rr(x,X,280,226,130,24);x.fillStyle='rgba(255,255,255,.08)';x.fill();T(t[0],X+113,330,'900 50px Cairo','#f6c15a','center');T(t[1],X+113,385,'700 22px Cairo','rgba(255,255,255,.9)','center')});
-      if(c.prev&&c.tot>c.ptot){T('▲ '+AR(c.tot-c.ptot)+' عن آخر نشرة',1020-113,428,'900 18px Cairo','#7ee2a8','center')}
-      T('🔥 أعلى 5 جمعيات على مستوى مصر',1020,478,'900 34px Cairo','#fff');
-      var mx=(c.top[0]&&c.top[0].v)||1;
-      c.top.forEach(function(r,i){var Y=520+i*114;rr(x,60,Y,960,102,22);x.fillStyle='#fff';x.fill();x.save();rr(x,60,Y,960,102,22);x.clip();var w=960*r.v/mx;x.fillStyle='#fff3d6';x.fillRect(1020-w,Y,w,102);x.restore();
-        x.beginPath();x.arc(986-16,Y+51,29,0,7);x.fillStyle='#f6a609';x.fill();T(AR(i+1),970,Y+55,'900 32px Cairo','#0c2347','center');
-        T(ell(x,r.name,700),925,Y+36,'900 29px Cairo','#14243d');x.font='900 29px Cairo';
-        T('📍 '+r.gov+(r.dv>0?'   ▲ '+AR(r.dv):''),925,Y+76,'700 22px Cairo','#5b6675');
-        T(AR(r.v),135,Y+42,'900 44px Cairo','#1a3a6e','center');T('ريأكت',135,Y+80,'700 19px Cairo','#5b6675','center')});
-      var cy=520+5*114+12;rr(x,60,cy,960,96,22);x.fillStyle='#f6a609';x.fill();
-      T((c.zero.length?'👀 لسه '+AR(c.zero.length)+' محافظة ما بدأتش.. ':'')+'جمعيتك محتاجة صوتك!',540,cy+34,'900 27px Cairo','#14243d','center');T('افتح كارتها واعمل ريأكت ❤️',540,cy+70,'900 25px Cairo','#14243d','center');
-      T('قراءة لحظية والأرقام بتتغير كل ساعة • النتيجة الرسمية بعد قفل التصويت 31 ديسمبر 11:59 م',540,1300,'700 20px Cairo','rgba(255,255,255,.75)','center');
+      tl.forEach(function(t,i){var X=1020-i*244-226;rr(x,X,236,226,108,22);x.fillStyle='rgba(255,255,255,.08)';x.fill();T(t[0],X+113,278,'900 46px Cairo','#f6c15a','center');T(t[1],X+113,322,'700 22px Cairo','rgba(255,255,255,.9)','center')});
+      if(c.prev&&c.tot>c.ptot){T('▲ '+AR(c.tot-c.ptot)+' عن آخر نشرة',1020-113,362,'900 20px Cairo','#7ee2a8','center')}
+      T('🔥 أعلى 10 جمعيات على مستوى مصر',1020,402,'900 34px Cairo','#fff');
+      var mx=(c.top[0]&&c.top[0].v)||1,RH=84;
+      c.top.forEach(function(r,i){var Y=432+i*RH,H=RH-8;rr(x,60,Y,960,H,18);x.fillStyle='#fff';x.fill();x.save();rr(x,60,Y,960,H,18);x.clip();var w=960*r.v/mx;x.fillStyle=r.rev?'#eef0f4':'#fff3d6';x.fillRect(1020-w,Y,w,H);x.restore();
+        x.beginPath();x.arc(972,Y+H/2,25,0,7);x.fillStyle='#f6a609';x.fill();T(AR(i+1),972,Y+H/2+3,'900 28px Cairo','#0c2347','center');
+        x.font='900 30px Cairo';T(ell(x,r.name,r.rev?640:700),928,Y+27,'900 30px Cairo','#14243d');
+        T('📍 '+r.gov+(!r.rev&&r.dv>0?'   ▲ '+AR(r.dv):''),928,Y+60,'700 22px Cairo','#5b6675');
+        if(r.rev){T(AR(r.v),140,Y+25,'900 36px Cairo','#1a3a6e','center');rr(x,76,Y+44,128,26,13);x.fillStyle='#f6a609';x.fill();T('تحت المراجعة',140,Y+58,'900 17px Cairo','#14243d','center')}
+        else{T(AR(r.v),140,Y+28,'900 40px Cairo','#1a3a6e','center');T('ريأكت',140,Y+60,'700 19px Cairo','#5b6675','center')}});
+      T('جمعيتك محتاجة صوتك! افتح كارتها واعمل ريأكت ❤️',540,1290,'900 28px Cairo','#f6c15a','center');
+      T('قراءة لحظية • النتيجة الرسمية بعد قفل التصويت 31 ديسمبر 11:59 م',540,1328,'700 20px Cairo','rgba(255,255,255,.75)','center');
     }else{
-      T('🥇 أفضل جمعية 2026 • أبطال المحافظات',1020,80,'700 30px Cairo','#f6a609');T('مين متصدر محافظتك؟',1020,150,'900 54px Cairo','#fff');T('🕘 آخر قراءة '+c.when,1020,215,'700 28px Cairo','rgba(255,255,255,.85)');
-      var n=c.lead.length,rh=Math.min(64,Math.floor((c.zero.length?760:960)/Math.max(n,1))),Y=262;
-      c.lead.forEach(function(l){rr(x,60,Y,960,rh-8,16);x.fillStyle='rgba(255,255,255,.07)';x.fill();var fs=Math.min(25,rh-30);
-        T(l.gov,1000,Y+(rh-8)/2+2,'900 '+fs+'px Cairo','#f6c15a');x.font='700 '+fs+'px Cairo';
-        var nm=l.tie.map(function(r){return r.name}).join(' / ');T(ell(x,nm,l.tie.length>1?560:640),810,Y+(rh-8)/2+2,'700 '+fs+'px Cairo','#fff');
-        if(l.tie.length>1)T('(تعادل)',232,Y+(rh-8)/2+2,'900 '+(fs-3)+'px Cairo','#f6c15a');
-        T(AR(l.v),110,Y+(rh-8)/2+2,'900 '+fs+'px Cairo','#fff','center');Y+=rh});
-      if(c.zero.length){Y+=14;var chips=[],cx=1000-4,cy2=Y+80,lines=1;x.font='700 24px Cairo';
+      var half=Math.ceil(c.lead.length/2),two=c.lead.length>12,part=which===3?2:1,LD=two?(part===1?c.lead.slice(0,half):c.lead.slice(half)):c.lead,showZ=!two||part===2;
+      T('🥇 أفضل جمعية 2026 • أبطال المحافظات'+(two?' ('+AR(part)+'/٢)':''),1020,80,'700 30px Cairo','#f6a609');T('مين متصدر محافظتك؟',1020,150,'900 54px Cairo','#fff');T('🕘 آخر قراءة '+c.when,1020,215,'700 28px Cairo','rgba(255,255,255,.85)');
+      var n=LD.length,zl=showZ&&c.zero.length?Math.ceil(c.zero.length/4):0,avail=1010-(zl?110+zl*52:0),rh=Math.min(96,Math.floor(avail/Math.max(n,1))),Y=262,fs=Math.max(22,Math.min(34,rh-34));
+      x.font='900 '+fs+'px Cairo';var gw=0;LD.forEach(function(l){gw=Math.max(gw,x.measureText(l.gov).width)});var nx=1000-gw-28;
+      LD.forEach(function(l){var H=rh-10,cy=Y+H/2+2,rv=l.tie.some(function(r){return r.rev}),big=H>70;rr(x,60,Y,960,H,18);x.fillStyle='rgba(255,255,255,.08)';x.fill();
+        T(l.gov,1000,cy,'900 '+fs+'px Cairo','#f6c15a');
+        x.font='700 '+fs+'px Cairo';var nm=l.tie.map(function(r){return r.name}).join(' / ');T(ell(x,nm,nx-(rv&&!big?320:(l.tie.length>1?270:200))),nx,cy,'700 '+fs+'px Cairo','#fff');
+        if(rv){if(big){T(AR(l.v),134,cy-15,'900 '+fs+'px Cairo','#fff','center');rr(x,74,cy+6,120,28,14);x.fillStyle='#f6a609';x.fill();T('تحت المراجعة',134,cy+21,'900 17px Cairo','#14243d','center')}
+          else{T(AR(l.v),120,cy,'900 '+fs+'px Cairo','#fff','center');rr(x,180,cy-14,124,28,14);x.fillStyle='#f6a609';x.fill();T('تحت المراجعة',242,cy+1,'900 17px Cairo','#14243d','center')}}
+        else{if(l.tie.length>1)T('(تعادل)',250,cy,'900 '+(fs-4)+'px Cairo','#f6c15a');T(AR(l.v),120,cy,'900 '+fs+'px Cairo','#fff','center')}
+        Y+=rh});
+      if(showZ&&c.zero.length){Y+=14;var chips=[],cx=1000-4,cy2=Y+96,lines=1;x.font='700 26px Cairo';
         c.zero.forEach(function(z){var w=x.measureText(z).width+36;if(cx-w<80){cx=1000-4;cy2+=52;lines++}chips.push([z,cx,cy2,w]);cx-=w+10});
-        var bh=90+lines*52;x.save();x.setLineDash([10,8]);x.lineWidth=2;x.strokeStyle='#f6a609';rr(x,60,Y,960,bh,22);x.fillStyle='rgba(246,166,9,.12)';x.fill();x.stroke();x.restore();
+        var bh=100+lines*52;x.save();x.setLineDash([10,8]);x.lineWidth=2;x.strokeStyle='#f6a609';rr(x,60,Y,960,bh,22);x.fillStyle='rgba(246,166,9,.12)';x.fill();x.stroke();x.restore();
         T('⏳ محافظات مستنية أول صوت.. اللقب لسه مفتوح!',1000,Y+42,'900 28px Cairo','#f6c15a');
-        chips.forEach(function(ch){rr(x,ch[1]-ch[3],ch[2]-20,ch[3],42,21);x.fillStyle='rgba(255,255,255,.12)';x.fill();T(ch[0],ch[1]-18,ch[2]+2,'700 24px Cairo','#fff')})}
+        chips.forEach(function(ch){rr(x,ch[1]-ch[3],ch[2]-20,ch[3],42,21);x.fillStyle='rgba(255,255,255,.12)';x.fill();T(ch[0],ch[1]-18,ch[2]+2,'700 26px Cairo','#fff')})}
       T('الترتيب الحالي بس، وبيتغير لحد قفل التصويت 31 ديسمبر 11:59 م',540,1310,'700 20px Cairo','rgba(255,255,255,.75)','center');
     }
     return cv;
@@ -544,7 +550,7 @@
     var tile=function(v,l){return '<div style="flex:1;background:#fff;border:1px solid #e3eaf2;border-radius:10px;padding:8px;text-align:center"><b style="display:block;font-size:20px;color:#1a3a6e">'+v+'</b><small style="font-size:11px;color:#5e7282">'+l+'</small></div>'};
     var h='<div style="font-size:12px;color:#1a3a6e;margin:10px 0 6px;font-weight:800">🕘 '+esc(c.when)+(R.prev?' • مقارنة بنشرة '+esc(R.prev.day):' • أول نشرة (مفيش مقارنة)')+(R.saved?' • ✅ محفوظة':' • ⚠️ لسه ما اتحفظتش')+'</div>'+
       '<div style="display:flex;gap:6px;margin-bottom:8px">'+tile(c.tot+(c.prev&&c.tot>c.ptot?' <span style="color:#00a35a;font-size:12px">+'+(c.tot-c.ptot)+'</span>':''),'ريأكت')+tile(c.active+'/'+c.n,'جمعية عليها صوت')+tile(c.gact.length+'/'+c.G.length,'محافظة بدأت')+tile(c.left,'يوم فاضل')+'</div>'+
-      '<b style="font-size:12.5px;color:#1a3a6e">🔥 أعلى 5</b>'+c.top.map(function(r,i){return '<div style="display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #e3eaf2;border-radius:8px;padding:6px 8px;margin-top:4px;font-size:12.5px"><b>'+(i+1)+'</b><span style="flex:1">'+esc(r.name)+' <small style="color:#5e7282">'+esc(r.gov)+'</small></span><b>'+r.v+'</b>'+(r.dv>0?'<small style="color:#00a35a">+'+r.dv+'</small>':'')+'</div>'}).join('')+
+      '<label style="display:block;font-size:12px;color:#1a3a6e;font-weight:800;margin:6px 0 3px">⏸️ جمعيات تحت المراجعة (اسم أو جزء منه، كل واحدة في سطر)</label><textarea id="tr-rev" style="width:100%;box-sizing:border-box;min-height:46px;border:1px solid #d6e0ea;border-radius:8px;padding:6px;font-family:Cairo,sans-serif;font-size:12.5px;margin-bottom:6px">'+esc(revList().join('\n'))+'</textarea>'+'<b style="font-size:12.5px;color:#1a3a6e">🔥 أعلى 10</b>'+c.top.map(function(r,i){return '<div style="display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #e3eaf2;border-radius:8px;padding:6px 8px;margin-top:4px;font-size:12.5px"><b>'+(i+1)+'</b><span style="flex:1">'+esc(r.name)+' <small style="color:#5e7282">'+esc(r.gov)+'</small></span><b>'+r.v+'</b>'+(r.rev?'<small style="color:#b26b00;font-weight:800">تحت المراجعة</small>':'')+(r.dv>0?'<small style="color:#00a35a">+'+r.dv+'</small>':'')+'</div>'}).join('')+
       (c.jump.length?'<div style="margin-top:8px;font-size:12.5px">🚀 <b>أكبر قفزة:</b> '+c.jump.map(function(r){return esc(r.name)+' (+'+r.dv+')'}).join('، ')+'</div>':'')+
       '<div style="margin-top:8px;font-size:12.5px"><b style="color:#1a3a6e">🥇 أبطال المحافظات:</b> '+c.lead.map(function(l){return esc(l.gov)+': '+l.tie.map(function(r){return esc(r.name)}).join(' / ')+' ('+l.v+')'}).join(' • ')+'</div>'+
       (c.zero.length?'<div style="margin-top:6px;font-size:12.5px;color:#b42318">👀 على صفر: '+c.zero.map(esc).join('، ')+'</div>':'')+
@@ -552,8 +558,8 @@
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+
       '<button id="tr-save" style="flex:1 1 45%;padding:9px;border:0;border-radius:10px;background:#00a35a;color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:12.5px">💾 حفظ النشرة</button>'+
       '<button id="tr-post" style="flex:1 1 45%;padding:9px;border:1px solid #1a3a6e;border-radius:10px;background:#fff;color:#1a3a6e;font-family:Cairo,sans-serif;font-weight:800;font-size:12.5px">📋 نسخ نص البوست</button>'+
-      '<button data-trimg="1" style="flex:1 1 45%;padding:9px;border:0;border-radius:10px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:12.5px">🖼️ صورة أعلى 5</button>'+
-      '<button data-trimg="2" style="flex:1 1 45%;padding:9px;border:0;border-radius:10px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:12.5px">🖼️ صورة أبطال المحافظات</button>'+
+      '<button data-trimg="1" style="flex:1 1 45%;padding:9px;border:0;border-radius:10px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:12.5px">🖼️ صورة أعلى 10</button>'+
+      (c.lead.length>12?'<button data-trimg="2" style="flex:1 1 45%;padding:9px;border:0;border-radius:10px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:12.5px">🖼️ أبطال المحافظات ١/٢</button><button data-trimg="3" style="flex:1 1 45%;padding:9px;border:0;border-radius:10px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:12.5px">🖼️ أبطال المحافظات ٢/٢</button>':'<button data-trimg="2" style="flex:1 1 45%;padding:9px;border:0;border-radius:10px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800;font-size:12.5px">🖼️ صورة أبطال المحافظات</button>')+
       '<button id="tr-links" style="flex:1 1 100%;padding:9px;border:1px solid #e3eaf2;border-radius:10px;background:#fff;color:#1a3a6e;font-family:Cairo,sans-serif;font-weight:800;font-size:12px">🔗 حدّث لينكات كروت الجمعيات من الملف</button></div>';
     return h;
   }
@@ -561,12 +567,13 @@
     var f=g('tr-f');if(f)f.onchange=function(){var file=f.files[0];if(!file)return;var rd=new FileReader();rd.onload=function(){
       try{var t=g('tr-t').value||new Date().toISOString().slice(0,16);var rows=parseVotes(rd.result);R.cur={day:t.slice(0,10),stamp:t,rows:rows};R.prev=prevOf(R.cur.day);R.saved=false;render();T('✅ اتقرا '+rows.length+' كارت')}catch(e){T('❌ '+e.message)}};rd.readAsText(file,'utf-8')};
     var o=g('tr-old');if(o)o.onchange=function(){var s=(R.snaps||[]).find(function(x){return x.day===o.value});if(!s)return;R.cur={day:s.day,stamp:s.stamp||s.day+'T12:00',rows:s.rows};R.prev=prevOf(s.day);R.saved=true;render()};
+    var rv=g('tr-rev');if(rv)rv.onchange=function(){try{localStorage.setItem('tm_assoc_review',rv.value)}catch(e){}render()};
     document.querySelectorAll('[data-trinc]').forEach(function(c){c.onchange=function(){R.cur.rows[+c.dataset.trinc].inc=c.checked;R.saved=false;render()}});
     var sv=g('tr-save');if(sv)sv.onclick=async function(){this.disabled=true;try{await AP({action:'snapSave',day:R.cur.day,stamp:R.cur.stamp,rows:R.cur.rows});R.saved=true;
       R.snaps=(R.snaps||[]).filter(function(s){return s.day!==R.cur.day}).concat([{day:R.cur.day,stamp:R.cur.stamp,rows:R.cur.rows}]).sort(function(a,b){return a.day<b.day?1:-1});T('✅ النشرة اتحفظت');render()}catch(e){this.disabled=false;T('❌ '+aErr(e))}};
     var ps=g('tr-post');if(ps)ps.onclick=async function(){var t=rPost(rCalc(R.cur,R.prev));try{await navigator.clipboard.writeText(t);T('📋 اتنسخ نص البوست')}catch(e){prompt('انسخ:',t)}};
-    document.querySelectorAll('[data-trimg]').forEach(function(b){b.onclick=async function(){var w=+b.dataset.trimg,d=sheet(w===1?'🖼️ أعلى 5':'🖼️ أبطال المحافظات','<div id="tri" style="text-align:center;color:#5e7282;padding:20px">⏳ بنرسم…</div>');
-      var cv=await rImg(rCalc(R.cur,R.prev),w),bl=await blobOf(cv),fn='نشرة التصويت '+R.cur.day+(w===1?' - أعلى 5':' - أبطال المحافظات')+'.png',el=d.querySelector('#tri');
+    document.querySelectorAll('[data-trimg]').forEach(function(b){b.onclick=async function(){var w=+b.dataset.trimg,d=sheet(w===1?'🖼️ أعلى 10':'🖼️ أبطال المحافظات'+(w===3?' ٢/٢':''),'<div id="tri" style="text-align:center;color:#5e7282;padding:20px">⏳ بنرسم…</div>');
+      var cv=await rImg(rCalc(R.cur,R.prev),w),bl=await blobOf(cv),fn='نشرة التصويت '+R.cur.day+(w===1?' - أعلى 10':' - أبطال المحافظات'+(w===3?' 2':''))+'.png',el=d.querySelector('#tri');
       el.innerHTML='<img src="'+cv.toDataURL('image/png')+'" style="width:100%;border-radius:12px"><div style="display:flex;gap:6px;margin-top:8px"><button id="tri-d" style="flex:1;padding:10px;border:0;border-radius:10px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800">⬇️ تحميل</button>'+(navigator.share?'<button id="tri-s" style="flex:1;padding:10px;border:0;border-radius:10px;background:#00a35a;color:#fff;font-family:Cairo,sans-serif;font-weight:800">📤 مشاركة / حفظ</button>':'')+'</div><p style="font-size:11px;color:#5e7282;margin:6px 0 0">لو التحميل ما اشتغلش جوه التطبيق: اضغط ضغطة طويلة على الصورة واحفظها.</p>';
       el.querySelector('#tri-d').onclick=function(){saveBlob(bl,fn)};var s2=el.querySelector('#tri-s');if(s2)s2.onclick=function(){navigator.share({files:[new File([bl],fn,{type:'image/png'})]}).catch(function(){})}}});
     var lk=g('tr-links');if(lk)lk.onclick=async function(){var L=R.cur.rows.filter(function(r){if(!r.id||!r.pid)return false;var it=A.items.find(function(x){return x.id===r.id});return it&&(it.photo||'').indexOf(r.pid)<0}).map(function(r){var it=A.items.find(function(x){return x.id===r.id});return it.name+' | '+(it.gov||UNK)+' | https://www.facebook.com/groups/346107035759429/posts/'+r.pid});

@@ -990,6 +990,59 @@ exports.onVolunteerContestEntry = onDocumentCreated(
 // ===== الأدمن: إدارة الاستفتاءات (إيميلات المرشِّحين، تعديل وحذف الترشيحات، حذف مشترك/مرشح) =====
 // بيشتغل بصلاحيات السيرفر، فمش محتاج أي تعديل في الـ rules
 const POLL_RE = /^(person|volunteer)\d{4}$/;
+// ===== تصويت أفضل شخصية: اختيارين لكل حساب، والتسجيل من السيرفر =====
+// كل حساب (جوجل أو إيميل متأكد) ليه لحد PERSON_MAX_VOTES صوت لشخصيات مختلفة. كل صوت مستند لوحده في poll_votes
+// (poll_uid للأول و poll_uid_2 للتاني) عشان حذف المرشح وملف النتايج يفضلوا شغالين زي ما هم.
+const PERSON_MAX_VOTES = 2;
+exports.personVote = onCall({region: "europe-west1"}, async (request) => {
+  const d = request.data || {};
+  const poll = String(d.poll || "");
+  if (!/^person\d{4}$/.test(poll)) throw new HttpsError("invalid-argument", "الاستفتاء مش صحيح");
+  if (!request.auth) throw new HttpsError("unauthenticated", "سجّل دخول الأول");
+  const uid = request.auth.uid;
+  const ids = [poll + "_" + uid, poll + "_" + uid + "_2"].slice(0, PERSON_MAX_VOTES);
+  const refs = ids.map((id) => db.collection("poll_votes").doc(id));
+  const readMine = async (tx) => {
+    const snaps = tx ? await Promise.all(refs.map((r) => tx.get(r))) : await Promise.all(refs.map((r) => r.get()));
+    return snaps.map((s, i) => ({ref: refs[i], exists: s.exists, data: s.exists ? s.data() : null}));
+  };
+  if (String(d.action || "") === "mine") {
+    const m = await readMine();
+    return {max: PERSON_MAX_VOTES, votes: m.filter((x) => x.exists).map((x) => ({cid: x.data.cid, receipt: x.data.receipt || ""}))};
+  }
+  if (request.auth.token.email_verified !== true) throw new HttpsError("permission-denied", "أكّد إيميلك الأول");
+  const cfg = await db.collection("poll_config").doc(poll).get();
+  if (!cfg.exists) throw new HttpsError("failed-precondition", "الاستفتاء مش موجود");
+  const c = cfg.data();
+  const now = Date.now();
+  const ms = (t) => (t && t.toMillis ? t.toMillis() : 0);
+  if (!(now >= ms(c.voteOpen) && now <= ms(c.voteClose))) throw new HttpsError("failed-precondition", "التصويت مش مفتوح دلوقتي");
+  const cids = [...new Set((Array.isArray(d.cids) ? d.cids : []).map(String).filter(Boolean))].slice(0, PERSON_MAX_VOTES);
+  if (!cids.length) throw new HttpsError("invalid-argument", "اختار شخصية");
+  for (const cid of cids) {
+    const cs = await db.collection("poll_candidates").doc(cid).get();
+    if (!cs.exists || cs.data().poll !== poll || cs.data().active === false) throw new HttpsError("invalid-argument", "واحد من الاختيارات مش في قايمة التصويت");
+  }
+  const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const rc = () => Array.from(require("crypto").randomBytes(10)).map((b) => A[b % A.length]).join("");
+  return await db.runTransaction(async (tx) => {
+    const m = await readMine(tx);
+    const had = m.filter((x) => x.exists).map((x) => x.data.cid);
+    const fresh = cids.filter((x) => !had.includes(x));
+    if (!fresh.length) throw new HttpsError("already-exists", "صوّت للشخصية دي قبل كده");
+    const free = m.filter((x) => !x.exists);
+    if (fresh.length > free.length) throw new HttpsError("resource-exhausted", free.length ? "فاضل لك صوت واحد بس" : "استخدمت صوتينك خلاص");
+    const out = [];
+    fresh.forEach((cid, i) => {
+      const r = rc();
+      tx.set(free[i].ref, {poll, cid, uid, receipt: r, slot: free[i].ref.id.endsWith("_2") ? 2 : 1, createdAt: FieldValue.serverTimestamp()});
+      tx.set(db.collection("poll_counts").doc(cid), {poll, n: FieldValue.increment(1)}, {merge: true});
+      out.push({cid, receipt: r});
+    });
+    return {ok: true, added: out, votes: m.filter((x) => x.exists).map((x) => ({cid: x.data.cid, receipt: x.data.receipt || ""})).concat(out)};
+  });
+});
+
 exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
   assertAdmin(request);
   const d = request.data || {};

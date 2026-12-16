@@ -16,6 +16,7 @@
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-firestore-compat.js"></script>
+<script src="vendor/firebase-functions-compat.js"></script>
 <style>
 :root{--navy:#1a3a6b;--cyan:#00aeef;--ink:#16263f;--muted:#5e7282;--line:#e3eaf2;--bg:#f2f6fa;--ok:#00703a;--okbg:#e6f6ed;--bad:#b42318;--badbg:#fdecea;--gold:#f6a609}
 *{box-sizing:border-box}
@@ -84,7 +85,8 @@ var ADMIN='elzieni2007@gmail.com';
 var P=(new URLSearchParams(location.search).get('p')||'person2026').replace(/[^a-z0-9_-]/gi,'');
 var WANT_ADMIN=new URLSearchParams(location.search).has('admin');
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='adm-lo'){auth.signOut().then(function(){location.reload()});}});
-var CFG=null, CANDS=[], COUNTS={}, MYVOTE=null, MYNOMS=[], SEL=null, USER=null;
+var CFG=null, CANDS=[], COUNTS={}, MYVOTE=null, MYNOMS=[], SEL=null, USER=null, MYVOTES=[], SELS=[], PMAX=2;
+function PV(d){return firebase.app().functions('europe-west1').httpsCallable('personVote')(d).then(function(r){return r.data;});}
 var $=function(id){return document.getElementById(id);};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function ms(t){return t&&t.toMillis?t.toMillis():0;}
@@ -187,6 +189,9 @@ async function loadMine(){
   if(!USER) return;
   try{ var v=await db.collection('poll_votes').doc(P+'_'+USER.uid).get(); if(v.exists) MYVOTE=v.data(); }catch(e){}
   if(ENTRIES()) return;
+  MYVOTES=MYVOTE?[{cid:MYVOTE.cid,receipt:MYVOTE.receipt}]:[];
+  try{ var mv=await PV({action:'mine',poll:P}); PMAX=mv.max||2; MYVOTES=mv.votes||MYVOTES; }catch(e){}
+  MYVOTE=MYVOTES[0]||null;
   for(var k=1;k<=3;k++){ try{ var n=await db.collection('poll_nominations').doc(P+'_'+USER.uid+'_'+k).get(); if(n.exists){ var x=n.data(); x.k=k; MYNOMS.push(x);} }catch(e){} }
 }
 function countsVisible(){ return !!CFG&&(ENTRIES()||CFG.showCounts===true||phase()==='closed'||isAdmin()); }
@@ -234,15 +239,16 @@ function renderNominate(){
 }
 function renderVote(){
   var vis=countsVisible(), max=0; CANDS.forEach(function(c){ if((COUNTS[c.id]||0)>max) max=COUNTS[c.id]; });
-  var h='<div class="card"><h2>🗳️ صوّت لأفضل شخصية تنموية</h2><p class="muted">اختار شخصية واحدة بس. صوتك ما ينفعش يتغير بعد ما تأكده.</p>'+datesLine()+'</div>';
-  if(USER&&verified()&&MYVOTE){
-    var c=CANDS.find(function(x){return x.id===MYVOTE.cid;});
-    h+='<div class="card" style="text-align:center"><div style="font-size:34px">✅</div><h2>صوتك اتسجل</h2><p>صوّت لـ <b>'+esc(c?c.name:'—')+'</b></p><p class="muted small">كود الإيصال بتاعك، احتفظ بيه عشان تتأكد من صوتك في ملف النتايج بعد الإغلاق:</p><span class="rcpt">'+esc(MYVOTE.receipt)+'</span>'+
+  var left=Math.max(0,PMAX-MYVOTES.length);
+  var h='<div class="card"><h2>🗳️ صوّت لأفضل شخصية تنموية</h2><p class="muted">ليك <b>'+(PMAX===2?'صوتين':PMAX+' أصوات')+'</b> لشخصيتين مختلفتين (وتقدر تكتفي بواحدة). الصوت ما ينفعش يتغير بعد ما تأكده.</p>'+datesLine()+'</div>';
+  if(USER&&verified()&&MYVOTES.length){
+    h+='<div class="card" style="text-align:center"><div style="font-size:34px">✅</div><h2>'+(left?'صوتك الأول اتسجل':'صوتينك اتسجلوا')+'</h2>'+MYVOTES.map(function(v){var c=CANDS.find(function(x){return x.id===v.cid;});return '<p style="margin:6px 0">صوّت لـ <b>'+esc(c?c.name:'—')+'</b><br><span class="rcpt">'+esc(v.receipt||'')+'</span></p>';}).join('')+
+      '<p class="muted small">أكواد الإيصال، احتفظ بيها عشان تتأكد من صوتك في ملف النتايج بعد الإغلاق.</p>'+(left?'<div class="msg info">لسه ليك صوت كمان لشخصية تانية 👇</div>':'')+
       '<button class="btn alt" id="shr">📤 ابعت اللينك لأصحابك</button></div>';
-    h+=joinCard('<div style="border-top:1px dashed var(--line);margin-top:12px;padding-top:10px"><b>🏆 إنت متطوع؟</b><p class="muted small" style="margin:2px 0 0">اشترك في مسابقة أفضل متطوع 2026 وخد شهادة مشاركة باسمك.</p><a class="btn" style="display:block;text-align:center;text-decoration:none;background:var(--gold);color:#3b2600" href="'+GH+'volunteer.html">✍️ سجّل في مسابقة المتطوعين</a></div>');
   }
-  h+='<div class="card"><input id="q" placeholder="🔎 دوّر باسم أو مجال">'+'<div id="list">'+candList(vis,max,!(USER&&MYVOTE))+'</div>';
-  if(!(USER&&MYVOTE)) h+='<button class="btn" id="vbtn2" '+(SEL?'':'disabled')+'>صوّت</button><div id="vm"></div>';
+  var can=!(USER&&verified())||left>0;
+  h+='<div class="card"><input id="q" placeholder="🔎 دوّر باسم أو مجال">'+'<div id="list">'+candList(vis,max,can)+'</div>';
+  if(can) h+='<button class="btn" id="vbtn2" '+(SELS.length?'':'disabled')+'>'+(SELS.length>1?'صوّت للاتنين':'صوّت')+'</button><div id="vm"></div>';
   h+='</div>';
   if(!USER) h+=loginBox('سجّل دخول عشان تصوّت');
   else if(!verified()) h+=verifyBox();
@@ -253,8 +259,8 @@ function candList(vis,max,selectable){
   var L=CANDS.filter(function(c){return c.active!==false&&(!q||(c.name+' '+(c.field||'')).indexOf(q)>=0);});
   if(!L.length) return '<p class="muted" style="text-align:center">مفيش نتايج.</p>';
   return L.map(function(c){
-    var n=COUNTS[c.id]||0, mine=MYVOTE&&MYVOTE.cid===c.id;
-    return '<div class="cand'+(SEL===c.id||mine?' sel':'')+'" '+(selectable?'data-c="'+esc(c.id)+'"':'style="cursor:default"')+'>'+
+    var n=COUNTS[c.id]||0, mine=MYVOTES.some(function(v){return v.cid===c.id;})||(MYVOTE&&MYVOTE.cid===c.id), sl=selectable&&!mine;
+    return '<div class="cand'+(SELS.indexOf(c.id)>=0||mine?' sel':'')+'" '+(sl?'data-c="'+esc(c.id)+'"':'style="cursor:default"')+'>'+
       (selectable||mine?'<span class="rd"></span>':'')+'<div style="flex:1"><div class="nm">'+esc(c.name)+'</div><div class="fd">'+esc(c.field||'')+'</div>'+
       (vis?'<div class="bar"><i style="width:'+(max?Math.round(n*100/max):0)+'%"></i></div>':'')+'</div>'+(vis?'<span class="ct">'+n.toLocaleString('ar-EG')+'</span>':'')+'</div>';
   }).join('');
@@ -270,14 +276,29 @@ function renderResults(){
 }
 function bindMain(){
   var list=$('list');
-  if(list) list.onclick=function(e){ var el=e.target.closest('[data-c]'); if(!el) return; SEL=el.getAttribute('data-c'); list.querySelectorAll('.cand').forEach(function(x){x.classList.toggle('sel',x===el);}); if($('vbtn2')) $('vbtn2').disabled=false; };
+  if(list) list.onclick=function(e){ var el=e.target.closest('[data-c]'); if(!el) return; var id=el.getAttribute('data-c'), left=Math.max(1,PMAX-MYVOTES.length), k=SELS.indexOf(id);
+    if(k>=0) SELS.splice(k,1); else { if(SELS.length>=left) SELS.shift(); SELS.push(id); }
+    SEL=SELS[0]||null; el.classList.toggle('sel',SELS.indexOf(id)>=0); list.querySelectorAll('.cand[data-c]').forEach(function(x){x.classList.toggle('sel',SELS.indexOf(x.getAttribute('data-c'))>=0);});
+    var b=$('vbtn2'); if(b){ b.disabled=!SELS.length; b.textContent=SELS.length>1?'صوّت للاتنين':'صوّت'; } if($('vm')) msg($('vm'),SELS.length&&SELS.length<left?'تقدر تختار شخصية كمان، أو تصوّت بالاختيار ده بس':'','info'); };
   if($('q')) $('q').oninput=function(){ var vis=countsVisible(),max=0;CANDS.forEach(function(c){if((COUNTS[c.id]||0)>max)max=COUNTS[c.id];}); $('list').innerHTML=candList(vis,max,!(USER&&MYVOTE)); };
   if($('vbtn2')) $('vbtn2').onclick=castVote;
   if($('nbtn')) $('nbtn').onclick=nominate;
   document.querySelectorAll('[data-del]').forEach(function(b){ b.onclick=async function(){ if(!confirm('تحذف الترشيح ده؟'))return; try{ await db.collection('poll_nominations').doc(P+'_'+USER.uid+'_'+b.getAttribute('data-del')).delete(); await loadMine(); render(); }catch(e){ alert('ماقدرناش نحذف.'); } }; });
   if($('shr')) $('shr').onclick=async function(){ var u=location.origin+location.pathname+'?p='+P; try{ if(navigator.share) await navigator.share({title:document.title,url:u}); else { await navigator.clipboard.writeText(u); alert('اتنسخ اللينك ✅'); } }catch(e){} };
 }
+async function personCast(){
+  var b=$('vbtn2'), m=$('vm');
+  if(!USER){ msg(m,'سجّل دخول الأول من تحت 👇','info'); var g=$('gbtn'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  if(!verified()){ msg(m,'أكّد إيميلك الأول من تحت 👇','info'); return; }
+  if(!SELS.length) return;
+  var names=SELS.map(function(id){var c=CANDS.find(function(x){return x.id===id;});return c?c.name:'';});
+  if(!confirm('هتصوّت لـ «'+names.join('» و«')+'». الصوت ما ينفعش يتغير بعد كده. متأكد؟')) return;
+  if(b) b.disabled=true; msg(m,'⏳ بنسجل صوتك…','info');
+  try{ var r=await PV({action:'cast',poll:P,cids:SELS.slice()}); (r.added||[]).forEach(function(v){COUNTS[v.cid]=(COUNTS[v.cid]||0)+1;}); MYVOTES=r.votes||MYVOTES; MYVOTE=MYVOTES[0]||null; SELS=[]; SEL=null; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+  catch(e){ await loadMine(); render(); var m2=$('vm'); if(m2) msg(m2,'❌ '+esc((e&&e.message)||'ماقدرناش نسجل الصوت، جرّب تاني.'),'bad'); }
+}
 async function castVote(){
+  if(!ENTRIES()) return personCast();
   var b=$('vbtn2')||$('vbtn3'), m=$('vm')||$('vm3');
   if(!USER){ msg(m,'سجّل دخول الأول من تحت 👇','info'); var g=$('gbtn'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'}); return; }
   if(!verified()){ msg(m,'أكّد إيميلك الأول من تحت 👇','info'); return; }
@@ -662,7 +683,7 @@ auth.onAuthStateChanged(async function(u){
   render();
 });
 // تحديث الأرقام كل دقيقة لو ظاهرة
-setInterval(async function(){ if(phase()==='vote'&&countsVisible()&&!document.hidden){ await loadCounts(); var l=$('list'); if(l){ var max=0;CANDS.forEach(function(c){if((COUNTS[c.id]||0)>max)max=COUNTS[c.id];}); l.innerHTML=candList(true,max,!(USER&&MYVOTE)); } } },60000);
+setInterval(async function(){ if(phase()==='vote'&&countsVisible()&&!document.hidden){ await loadCounts(); var l=$('list'); if(l){ var max=0;CANDS.forEach(function(c){if((COUNTS[c.id]||0)>max)max=COUNTS[c.id];}); l.innerHTML=candList(true,max,ENTRIES()?!(USER&&MYVOTE):(!(USER&&verified())||PMAX-MYVOTES.length>0)); } } },60000);
 })();
 </script>
 </body>

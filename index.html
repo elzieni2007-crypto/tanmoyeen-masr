@@ -1956,7 +1956,7 @@ function tmNoSheets(){ return Promise.resolve({ok:true,json:function(){ return P
     </div>
     <div class="fg"><label class="fl">مجال عمل المؤسسة *</label><input class="fi" type="text" id="org-field" placeholder="مثال: تعليم - صحة - تمكين اقتصادي"></div>
     <div class="fg"><label class="fl">رقم الهاتف *</label><input class="fi" id="org-phone" type="tel" placeholder="01xxxxxxxxx" style="direction:ltr;text-align:left"></div>
-    <label class="vis-check"><input type="checkbox" id="org-show-phone" checked> 👁️ اظهر رقمي للمستخدمين</label>
+    <div style="font-size:11px;color:var(--muted);margin:-4px 0 10px">🔒 الرقم بيظهر لإدارة تنمويين مصر بس، ومش بيتعرض للجمهور</div>
     <div class="fg"><label class="fl">البريد الإلكتروني *</label><input class="fi" id="org-email" type="email" placeholder="example@email.com" style="direction:ltr;text-align:left"></div>
     <label class="vis-check"><input type="checkbox" id="org-show-email" checked> 👁️ اظهر إيميلي للمستخدمين</label>
     <div class="fg"><label class="fl">نبذة عن المؤسسة</label><textarea class="fi" rows="3" id="org-notes" placeholder="اكتب نبذة عن نشاط وأهداف المؤسسة..."></textarea></div>
@@ -3050,6 +3050,7 @@ function loadFromFirebase(){
   // Firebase real-time listener - only when admin logged in
   if(typeof db !== 'undefined' && typeof auth !== 'undefined'){
     auth.onAuthStateChanged(function(user){
+      try{ if(typeof renderOrgs==='function' && (window.ORGS||[]).length) renderOrgs(); }catch(e){}
       if(user && tmIsAdminUser(user)){
         isLoggedIn = true;
         console.log('✅ Admin auto-logged in:', user.email);
@@ -3962,7 +3963,7 @@ async function doReg(type){
     data.email   = getVal('org-email');
     data.notes   = getVal('org-notes');
     data.desc    = getVal('org-notes');
-    data.showPhone = document.getElementById('org-show-phone') ? document.getElementById('org-show-phone').checked : true;
+    data.showPhone = false; // رقم المؤسسة للأدمن بس
     data.showEmail = document.getElementById('org-show-email') ? document.getElementById('org-show-email').checked : true;
   } else if(type === 'sup'){
     data.name    = getVal('sup-name');
@@ -4755,13 +4756,14 @@ function renderOrgs(){
       '</div>' +
       (o.field ? '<div style="font-size:11px;color:var(--a);margin-top:8px;font-weight:600">🎯 ' + o.field + '</div>' : '') +
       '<div style="display:flex;gap:6px;margin-top:10px">' +
-        (o.phone ? '<a href="tel:' + o.phone + '" style="flex:1;padding:8px;background:#e8f0fe;color:var(--p);border-radius:9px;text-align:center;text-decoration:none;font-size:11px;font-weight:700">📞 اتصال</a>' : '') +
+        (tmOrgAdm() && o.phone ? '<a href="tel:' + o.phone + '" style="flex:1;padding:8px;background:#e8f0fe;color:var(--p);border-radius:9px;text-align:center;text-decoration:none;font-size:11px;font-weight:700">📞 اتصال</a>' : '') +
         (o.email ? '<a href="mailto:' + o.email + '" style="flex:1;padding:8px;background:#e7faf3;color:#00703a;border-radius:9px;text-align:center;text-decoration:none;font-size:11px;font-weight:700">✉️ إيميل</a>' : '') +
       '</div>' +
     '</div>';
   }).join('');
 }
 
+function tmOrgAdm(){ try{ return typeof tmIsAdminUser==='function' && typeof auth!=='undefined' && tmIsAdminUser(auth.currentUser); }catch(e){ return false; } }
 function openOrg(idx){
   var orgsData = (typeof ORGS !== 'undefined') ? ORGS : [];
   var search = (document.getElementById('org-search')||{}).value || '';
@@ -4770,7 +4772,7 @@ function openOrg(idx){
   });
   var o = data[idx];
   if(!o) return;
-  var showPhone = o.showPhone !== false;
+  var showPhone = tmOrgAdm();
   var showEmail = o.showEmail !== false;
   document.getElementById('mbody').innerHTML =
     '<div class="prof-header" style="background:linear-gradient(135deg,#1a3a6e,#0094cc)">' +
@@ -4786,7 +4788,7 @@ function openOrg(idx){
       '<tr><td>نوع المؤسسة</td><td>'+(o.type||o.orgtype||'—')+'</td></tr>' +
       '<tr><td>المحافظة</td><td>'+(o.gov||'—')+'</td></tr>' +
       '<tr><td>مجال العمل</td><td>'+(o.field||o.spec||'—')+'</td></tr>' +
-      (showPhone?'<tr><td>رقم الموبايل</td><td style="direction:ltr;text-align:right">'+(o.phone||'—')+'</td></tr>':'')+
+      (showPhone?'<tr><td>رقم الموبايل 🔒</td><td style="direction:ltr;text-align:right">'+(o.phone||'—')+' <span style="font-size:9px;color:var(--muted)">(للأدمن بس)</span></td></tr>':'')+
       (showEmail?'<tr><td>البريد الإلكتروني</td><td style="direction:ltr;text-align:right;font-size:10px;word-break:break-all">'+(o.email||'—')+'</td></tr>':'')+
       (o.desc||o.notes ? '<tr><td>نبذة</td><td>'+(o.desc||o.notes)+'</td></tr>' : '') +
     '</table></div>' +

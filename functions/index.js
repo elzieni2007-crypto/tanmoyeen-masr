@@ -1054,6 +1054,18 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
     return {added: added.length, skipped};
   }
 
+  // استبعاد مرشح من قايمة التصويت أو إرجاعه (من غير ما أصواته تتمسح)
+  if (act === "setCand") {
+    const poll = String(d.poll || "");
+    const cid = String(d.cid || "");
+    if (!POLL_RE.test(poll) || !cid) throw new HttpsError("invalid-argument", "بيانات ناقصة");
+    const ref = db.collection("poll_candidates").doc(cid);
+    const cs = await ref.get();
+    if (!cs.exists || cs.data().poll !== poll) throw new HttpsError("not-found", "المرشح مش موجود");
+    await ref.update({active: d.active === true});
+    return {ok: true};
+  }
+
   if (act === "delCand") {
     const poll = String(d.poll || "");
     const cid = String(d.cid || "");

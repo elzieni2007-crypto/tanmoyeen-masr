@@ -1027,6 +1027,33 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
     return {ok: true};
   }
 
+  // إضافة قايمة نهائية كاملة مرة واحدة (أفضل شخصية): كل عنصر {name, field}، والأسامي الموجودة بالفعل مش بتتكرر
+  if (act === "addCands") {
+    const poll = String(d.poll || "");
+    if (!/^person\d{4}$/.test(poll)) throw new HttpsError("invalid-argument", "الاستفتاء مش صحيح");
+    const items = (Array.isArray(d.items) ? d.items : []).slice(0, 200);
+    const nk = (x) => String(x || "").replace(/^(د|أ|ا|م|ا\.د|أ\.د)\s*[.\/]\s*/, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ْـ]/g, "").replace(/\s+/g, "").toLowerCase();
+    const ex = await db.collection("poll_candidates").where("poll", "==", poll).get();
+    const have = new Set(ex.docs.map((x) => nk(x.data().name)));
+    let order = ex.size;
+    const added = [];
+    const skipped = [];
+    const b = db.batch();
+    for (const it of items) {
+      const name = cleanTxt(it && it.name, 80).replace(/\s+/g, " ");
+      const field = cleanTxt(it && it.field, 120);
+      if (name.length < 2) continue;
+      if (have.has(nk(name))) { skipped.push(name); continue; }
+      have.add(nk(name));
+      const ref = db.collection("poll_candidates").doc();
+      b.set(ref, {poll, name, field, active: true, order: ++order, pn: poll + "|" + nk(name), createdAt: FieldValue.serverTimestamp()});
+      b.set(db.collection("poll_counts").doc(ref.id), {poll, n: 0});
+      added.push(name);
+    }
+    if (added.length) await b.commit();
+    return {added: added.length, skipped};
+  }
+
   if (act === "delCand") {
     const poll = String(d.poll || "");
     const cid = String(d.cid || "");

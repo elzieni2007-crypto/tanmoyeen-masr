@@ -82,6 +82,8 @@ var firebaseConfig={apiKey:"AIzaSyCk98_i0ozMuQumsO4PUDpXGRga5aWI4C8",authDomain:
 firebase.initializeApp(firebaseConfig);
 var auth=firebase.auth(), db=firebase.firestore(), TS=firebase.firestore.Timestamp, FV=firebase.firestore.FieldValue;
 var ADMIN='elzieni2007@gmail.com';
+// مسابقات اتلغت: الصفحة بتعرض رسالة شكر بس، ومفيش ترشيح ولا تصويت
+var CANCELLED={person2026:true};
 var P=(new URLSearchParams(location.search).get('p')||'person2026').replace(/[^a-z0-9_-]/gi,'');
 var WANT_ADMIN=new URLSearchParams(location.search).has('admin');
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='adm-lo'){auth.signOut().then(function(){location.reload()});}});
@@ -207,6 +209,7 @@ function datesLine(){
 function render(){
   var m=$('main'), ph=phase(), h='';
   if(ENTRIES()){ renderEntries(); renderAdmin(); return; }
+  if(CANCELLED[P]){ m.innerHTML='<div class="card" style="text-align:center"><div style="font-size:38px">💙</div><h2>اتلغت مسابقة أفضل شخصية تنموية 2026</h2><p>قررنا ما نكملش المسابقة السنة دي. شكرا لكل اللي رشّح وشارك، وشكرا لكل اللي شغالين في التنمية، واحنا عارفين ومقدرين المجهود اللي بتبذلوه كل يوم.</p><p class="muted">مسابقة أفضل متطوع ومسابقة أفضل جمعية مستمرين عادي.</p><a class="btn" href="?p=volunteer2026" style="display:inline-block;text-decoration:none;margin-top:6px">🙋 مسابقة أفضل متطوع</a></div>'+(isAdmin()?'<div class="msg info">👀 انت داخل كأدمن: الصفحة دي مقفولة للجمهور، والتصويت والترشيح متوقفين.</div>':(WANT_ADMIN&&!USER?loginBox('دخول الأدمن'):'')); bindLogin(); renderAdmin(); return; }
   if(ph==='none'){ h='<div class="card"><h2>قريبا</h2><p class="muted">الاستفتاء لسه ما بدأش.</p></div>'; }
   else if(ph==='soon'){ h='<div class="card"><h2>⏳ الترشيح هيبدأ قريبا</h2>'+datesLine()+'</div>'; }
   else if(ph==='nominate') h=renderNominate();
@@ -287,6 +290,7 @@ function bindMain(){
   if($('shr')) $('shr').onclick=async function(){ var u=location.origin+location.pathname+'?p='+P; try{ if(navigator.share) await navigator.share({title:document.title,url:u}); else { await navigator.clipboard.writeText(u); alert('اتنسخ اللينك ✅'); } }catch(e){} };
 }
 async function personCast(){
+  if(CANCELLED[P]) return;
   var b=$('vbtn2'), m=$('vm');
   if(!USER){ msg(m,'سجّل دخول الأول من تحت 👇','info'); var g=$('gbtn'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'}); return; }
   if(!verified()){ msg(m,'أكّد إيميلك الأول من تحت 👇','info'); return; }

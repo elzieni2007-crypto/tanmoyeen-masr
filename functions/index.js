@@ -994,10 +994,13 @@ const POLL_RE = /^(person|volunteer)\d{4}$/;
 // كل حساب (جوجل أو إيميل متأكد) ليه لحد PERSON_MAX_VOTES صوت لشخصيات مختلفة. كل صوت مستند لوحده في poll_votes
 // (poll_uid للأول و poll_uid_2 للتاني) عشان حذف المرشح وملف النتايج يفضلوا شغالين زي ما هم.
 const PERSON_MAX_VOTES = 2;
+const PERSON_CANCELLED = new Set(["person2026"]);
 exports.personVote = onCall({region: "europe-west1"}, async (request) => {
   const d = request.data || {};
   const poll = String(d.poll || "");
   if (!/^person\d{4}$/.test(poll)) throw new HttpsError("invalid-argument", "الاستفتاء مش صحيح");
+  // المسابقات اللي اتلغت: ممنوع أي تصويت جديد
+  if (d.action !== "mine" && PERSON_CANCELLED.has(poll)) throw new HttpsError("failed-precondition", "المسابقة دي اتلغت");
   if (!request.auth) throw new HttpsError("unauthenticated", "سجّل دخول الأول");
   const uid = request.auth.uid;
   const ids = [poll + "_" + uid, poll + "_" + uid + "_2"].slice(0, PERSON_MAX_VOTES);

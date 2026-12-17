@@ -1648,3 +1648,51 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
 
   throw new HttpsError("invalid-argument", "أمر غير معروف");
 });
+
+// ===== متابعة حسابات منصة الفرص (للأدمن بس) =====
+// بيقرا بروفايل كل جمعية بصلاحيات السيرفر ويحسب نسبة الاكتمال بنفس معادلة المنصة بالظبط (profileCompleteness في app.html)،
+// وبيجمع استهلاك الذكاء الاصطناعي لكل جمعية من fp_usage لكل الشهور.
+function fpProfilePct(raw, org) {
+  const BLANK_DOCS = {}; ["reg", "audit", "tax", "board", "finance", "psea", "antifraud", "procurement", "data", "hr"].forEach((k) => { BLANK_DOCS[k] = {s: "غير متوفر", ref: ""}; });
+  let P = raw;
+  if (!P) P = {name: org.name || "", short: org.name || "", email: org.email || "", phone: org.phone || "", hq: org.gov || "", reg: org.regNumber || ""};
+  P = Object.assign({name: "", reg: "", vision: "", mission: "", themes: [], govs: [], groups: [], budgets: {}, ownFunds: 0, projects: [], team: [], partners: [],
+    systems: {finance: "", me: "", procurement: "", comm: ""}, achievements: ""}, P);
+  P.docs = Object.assign({}, BLANK_DOCS, P.docs || {});
+  const A = (x) => (Array.isArray(x) ? x : []);
+  const miss = []; const chk = (c, m) => { if (!c) miss.push(m); };
+  chk(P.name, "اسم الجمعية"); chk(P.reg, "رقم الإشهار"); chk(P.vision, "الرؤية"); chk(P.mission, "الرسالة");
+  chk(A(P.themes).length, "مجالات العمل"); chk(A(P.govs).length, "المحافظات"); chk(A(P.groups).length, "الفئات المستهدفة");
+  chk(Object.values(P.budgets || {}).filter(Number).length >= 2, "ميزانيات آخر سنتين"); chk(A(P.projects).length >= 2, "مشروعات سابقة (2 على الأقل)");
+  chk(A(P.team).length >= 3, "الفريق الرئيسي"); chk(A(P.partners).length, "الشركاء"); chk((P.systems || {}).me, "نظام المتابعة والتقييم"); chk((P.systems || {}).finance, "النظام المالي");
+  const dv = Object.values(P.docs);
+  chk(dv.filter((d) => d && d.s === "متوفر").length >= 6, "مستندات وسياسات"); chk(dv.every((d) => !d || d.s !== "متوفر" || d.ref), "مراجع المستندات");
+  chk(P.achievements, "الإنجازات"); chk(+P.ownFunds, "الموارد الذاتية");
+  return {pct: Math.round((17 - miss.length) / 17 * 100), miss};
+}
+exports.fpFollow = onCall({region: "europe-west1"}, async (request) => {
+  assertAdmin(request);
+  const [orgs, usage] = await Promise.all([db.collection("orgs").get(), db.collection("fp_usage").get()]);
+  const use = {};
+  usage.docs.forEach((d) => {
+    const x = d.data() || {}; const id = x.orgId; if (!id || id === "_total") return;
+    const u = use[id] || (use[id] = {calls: 0, usd: 0, full: 0, months: 0, month: {calls: 0, usd: 0}, last: 0, tasks: {}});
+    u.calls += +x.calls || 0; u.usd += +x.usd || 0; u.full += +(((x.by || {}).full || {}).calls) || 0; u.months++;
+    Object.entries(x.tasks || {}).forEach(([k, v]) => { u.tasks[k] = (u.tasks[k] || 0) + (+v || 0); });
+    if (x.month === new Date().toISOString().slice(0, 7)) u.month = {calls: +x.calls || 0, usd: +x.usd || 0};
+    const l = x.last && x.last.toMillis ? x.last.toMillis() : 0; if (l > u.last) u.last = l;
+  });
+  const out = {};
+  await Promise.all(orgs.docs.map(async (o) => {
+    const org = o.data() || {};
+    const s = await db.doc("orgs/" + o.id + "/fp/profile").get();
+    let raw = null; let at = 0;
+    if (s.exists) {
+      const x = s.data() || {};
+      if (typeof x.j === "string") { try { raw = JSON.parse(x.j); } catch (e) { raw = null; } at = x.u && x.u.toMillis ? x.u.toMillis() : 0; } else raw = x;
+    }
+    const p = fpProfilePct(raw, org);
+    out[o.id] = {pct: p.pct, miss: p.miss, has: !!raw, at, use: use[o.id] || null};
+  }));
+  return {ok: true, at: Date.now(), orgs: out};
+});

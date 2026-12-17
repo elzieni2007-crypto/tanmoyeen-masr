@@ -242,7 +242,7 @@
   function render(){var h=g('fpa-head'),l=g('fpa-list');if(!h||!l)return;h.innerHTML=head();l.innerHTML=listHTML();var f=g('fpa-f');if(f)f.value=S.f;bind()}
   function renderList(){var w=g('fpa-wait');if(w){w.innerHTML=waitHTML();bindFill()}var l=g('fpa-list');if(l){l.innerHTML=listHTML();if(S.tab==='follow')bindFollowList();else bindList()}}
   // كل الطلبات بتتبعت مع بعض بدل ما تستنى واحدة ورا التانية
-  async function load(){var l=g('fpa-list');if(l)l.innerHTML='<div class="fpa-m" style="text-align:center;padding:20px">⏳ جاري التحميل…</div>';
+  async function load(){FW.loaded=false;FW.prof={};var l=g('fpa-list');if(l)l.innerHTML='<div class="fpa-m" style="text-align:center;padding:20px">⏳ جاري التحميل…</div>';
     var mon=new Date().toISOString().slice(0,7);
     var pOrgs=db.collection('orgs').get(),pMem=db.collectionGroup('members').get().catch(function(e){console.warn('members',e);return null}),
       pWait=db.collection('funding_waitlist').get().catch(function(){return null}),pUse=db.collection('fp_usage').where('month','==',mon).get().catch(function(){return null});
@@ -314,8 +314,12 @@
     return {pct:Math.round((17-miss.length)/17*100),miss:miss}}
   async function loadProfiles(){if(FW.loading||FW.loaded)return;FW.loading=true;
     var L=S.orgs.filter(function(o){return !isTr(o)});
-    await Promise.all(L.map(function(o){return db.collection('orgs').doc(o.id).collection('fp').doc('profile').get().then(function(s){var x=s.exists?s.data():null,P=null;
-      if(x&&typeof x.j==='string'){try{P=JSON.parse(x.j)}catch(e){}}else P=x;FW.prof[o.id]=P?profPct(P):{pct:0,miss:['لسه مفيش بيانات'],none:true}}).catch(function(e){FW.prof[o.id]={err:e.code||e.message}})}));
+    // نفس حسبة المنصة بالظبط: لو الجمعية لسه ما فتحتش البروفايل، المنصة بتبدأه باسمها ورقم إشهارها من حسابها
+    await Promise.all(L.map(function(o){var ref=db.collection('orgs').doc(o.id).collection('fp').doc('profile');
+      return ref.get({source:'server'}).catch(function(){return ref.get()}).then(function(s){var x=s.exists?s.data():null,P=null,at=null;
+      if(x&&typeof x.j==='string'){try{P=JSON.parse(x.j)}catch(e){}at=toD(x.u)}else P=x;
+      if(!P)P={name:o.name||'',short:o.name||'',email:o.email||'',phone:o.phone||'',hq:o.gov||'',reg:o.regNumber||''};
+      var r=profPct(P);r.at=at;r.none=!x;FW.prof[o.id]=r}).catch(function(e){FW.prof[o.id]={err:e.code||e.message}})}));
     FW.loading=false;FW.loaded=true;if(S.tab==='follow')render()}
   // حالة كل بند: k = ok / warn / bad / na
   function fState(o){var F=o.follow||{},now=new Date(),st=state(o),until=toD(o.paidUntil),dep=depDate(o),created=toD(o.createdAt),li=lastIn(o),pr=FW.prof[o.id],it={};
@@ -380,7 +384,7 @@
         '<div class="fpa-m" style="margin-top:4px">لو المسؤول اتغير، امسح الرقم واكتب رقم المسؤول الجديد. ده الرقم اللي زرار الواتساب هيفتحه.</div>')+
       SEC('✅ الخطوات',CK('fe-tr',tr.done,'🎓 الجمعية خدت التدريب على المنصة')+'<div id="fe-trw" style="'+(tr.done?'':'display:none')+'">'+LB('تاريخ التدريب')+'<input id="fe-trd" type="date" style="'+IN+'" value="'+ymd(toD(tr.at)||new Date())+'"></div>'+
         CK('fe-pp',pp.done,'📄 الورق وصل')+'<div id="fe-ppw" style="'+(pp.done?'display:none':'')+'">'+LB('الورق الناقص')+'<input id="fe-ppm" style="'+IN+'" placeholder="مثلا: العقد الموقع، صورة الإشهار" value="'+esc(pp.miss||'')+'"></div>'+
-        CK('fe-po',F.profileOk,'👤 راجعت البروفايل بتاعهم')+(pr.pct!=null?'<div class="fpa-m">البروفايل مكتمل '+pr.pct+'%'+(pr.miss&&pr.miss.length?' • ناقص: '+esc(pr.miss.join('، ')):'')+'</div>':''))+
+        CK('fe-po',F.profileOk,'👤 راجعت البروفايل بتاعهم')+(pr.pct!=null?'<div class="fpa-m">البروفايل مكتمل '+pr.pct+'%'+(pr.none?' (الجمعية لسه ما فتحتش البروفايل)':pr.at?' • آخر تعديل '+fmt(pr.at):'')+(pr.miss&&pr.miss.length?' • ناقص: '+esc(pr.miss.join('، ')):'')+'</div>':''))+
       SEC('📅 المتابعة',LB('ميعاد المتابعة الجاية')+'<input id="fe-nx" type="date" style="'+IN+'" value="'+esc(F.next||'')+'">'+LB('ملاحظة')+'<textarea id="fe-nt" rows="2" style="'+IN+'" placeholder="اتفقنا على إيه…">'+esc(F.note||'')+'</textarea>'+CK('fe-call',false,'📞 كلمتهم النهارده')+
         (F.lastContact?'<div class="fpa-m">آخر تواصل: '+fmt(toD(F.lastContact))+'</div>':''))+
       '<div style="display:flex;gap:8px"><button type="button" id="fe-save" style="flex:1;border:0;background:#1a3a6e;color:#fff;border-radius:12px;padding:13px;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer">💾 حفظ</button><button type="button" data-x style="border:0;background:#eef2f6;border-radius:12px;padding:13px 18px;font-family:inherit;font-weight:700;cursor:pointer">إلغاء</button></div>';

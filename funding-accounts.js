@@ -335,67 +335,81 @@
     var nx=pd(F.next);it.nx=nx?{k:nx<now?'bad':'ok',t:'المتابعة الجاية '+fmt(nx)+(nx<now?' (فاتت)':'')}:null;
     var n=0;['pay','tr','pf','pp','us','use'].forEach(function(k){if(it[k].k==='bad')n+=2;else if(it[k].k==='warn')n++});if(it.nx&&it.nx.k==='bad')n++;it.score=n;return it}
   var FC={ok:['#0f8a5f','#e0f4ec','✅'],warn:['#a86300','#fdf0d7','⚠️'],bad:['#b33a3a','#fbe6e6','⛔'],na:['#64758a','#eef2f6','•']};
-  var FF=[['','كل المفعلة'],['pay','💰 متأخرين في الدفع أو قرب التجديد'],['tr','🎓 من غير تدريب'],['pf','👤 بروفايل ناقص'],['pp','📄 ورق ناقص'],['us','⏱️ احنا متأخرين'],['use','🔑 مش بيستخدموا المنصة'],['nx','📅 متابعة فاتت']];
-  function followHead(){var L=S.orgs.filter(function(o){return !isTr(o)}),c={pay:0,tr:0,pf:0,pp:0,us:0};
-    L.forEach(function(o){var x=fState(o);if(x.pay.k==='bad')c.pay++;if(x.us.k==='bad')c.us++;if(x.tr.k!=='ok')c.tr++;if(x.pf.k==='warn'||x.pf.k==='bad')c.pf++;if(x.pp.k!=='ok')c.pp++});
-    var late=c.pay;
-    return '<div class="fpa-k" style="grid-template-columns:repeat(3,1fr)"><div><b>'+L.length+'</b><small>حساب مفعل</small></div><div><b style="color:#b33a3a">'+late+'</b><small>متأخرين في الدفع</small></div><div><b style="color:#b33a3a">'+c.us+'</b><small>احنا متأخرين معاهم</small></div>'+
-      '<div><b>'+c.tr+'</b><small>من غير تدريب</small></div><div><b>'+c.pf+'</b><small>بروفايل أقل من '+PROF_OK+'%</small></div><div><b>'+c.pp+'</b><small>الورق ما وصلش</small></div></div>'+
-      '<div class="fpa-m" style="margin:-4px 0 8px">مواعيدنا من تاريخ العربون: الحساب خلال '+SLA.account+' يوم، والتدريب خلال '+SLA.training+' أيام، والبروفايل يوصل '+PROF_OK+'% خلال '+SLA.profile+' يوم. الحسابات مترتبة من الأكتر محتاجة متابعة.</div>'+
-      '<div class="fpa-row" style="margin:6px 0 10px"><select class="fpa-in" id="fw-f">'+FF.map(function(x){return '<option value="'+x[0]+'"'+(FW.f===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select><button class="fpa-b" id="fw-csv">⬇️ ملف المتابعة (CSV)</button></div>'}
   function waT(o,k,s){var n=o.waName||o.contactName||o.name;
     return {pay:'أهلا '+n+' 👋\nمعاك فريق منصة فرص تنمويين مصر. حابين نفكركم إن اشتراك «'+o.name+'» على المنصة '+(s.pay.k==='bad'?'انتهى بتاريخ ':'بيخلص بتاريخ ')+fmt(toD(o.paidUntil))+'، وعشان حسابكم يفضل شغال من غير ما يقف، ياريت نرتب التجديد. تحبوا نبعتلكم تفاصيل التحويل؟',
       tr:'أهلا '+n+' 👋\nمعاك فريق منصة فرص تنمويين مصر. عايزين نحدد معاكم ميعاد للتدريب على المنصة (حوالي ساعة أونلاين) عشان فريقكم يستفيد من كل أدواتها. إيه الأيام والمواعيد المناسبة ليكم؟',
       pf:'أهلا '+n+' 👋\nبروفايل «'+o.name+'» على المنصة مكتمل '+((FW.prof[o.id]||{}).pct||0)+'% بس. كل ما البروفايل يكمل، المقترحات والميزانيات بتطلع أدق وأقرب لجمعيتكم. الناقص: '+(((FW.prof[o.id]||{}).miss)||[]).slice(0,5).join('، ')+'. لو محتاجين مساعدة قولولنا.',
       pp:'أهلا '+n+' 👋\nمعاك فريق منصة فرص تنمويين مصر. لسه مستنيين منكم الورق الخاص بالاشتراك'+((o.follow&&o.follow.papers&&o.follow.papers.miss)?' ('+o.follow.papers.miss+')':'')+'. ممكن تبعتوه هنا على الواتساب؟ شكرا ليكم 🙏'}[k]}
-  function followCard(o){var s=fState(o),F=o.follow||{},tr=F.training||{},pp=F.papers||{};
-    var chip=function(lbl,x){var c=FC[x.k];return '<div style="background:'+c[1]+';color:'+c[0]+';border-radius:10px;padding:7px 9px;font-size:12.5px;font-weight:700"><span style="opacity:.8">'+lbl+'</span><br>'+c[2]+' '+esc(x.t)+'</div>'};
-    var wa=['pay','tr','pf','pp'].filter(function(k){return s[k].k==='bad'||s[k].k==='warn'}).map(function(k){var u=waLink(waPh(o),waT(o,k,s));return u?'<a class="fpa-b" style="text-decoration:none;background:#e7f8ee;color:#0a7a45" target="_blank" rel="noopener" href="'+u+'">💬 '+{pay:'تذكير الدفع',tr:'ميعاد التدريب',pf:'كمّلوا البروفايل',pp:'اطلب الورق'}[k]+'</a>':''}).join('');
-    return '<div class="fpa-card" data-fw="'+o.id+'"'+(s.score>=4?' style="border-color:#f1b4b4"':'')+'><div class="fpa-row" style="justify-content:space-between"><b style="font-size:15px">'+esc(o.name)+'</b><span class="fpa-pill" style="color:'+(s.score?'#b33a3a':'#0f8a5f')+';background:'+(s.score?'#fbe6e6':'#e0f4ec')+'">'+(s.score?'محتاجة متابعة':'كله تمام ✅')+'</span></div>'+
-      '<div class="fpa-m" dir="ltr" style="text-align:right">'+esc(o.email)+'</div>'+
-      '<div style="background:#f3f7fb;border-radius:10px;padding:8px;margin-top:6px"><div class="fpa-m" style="font-weight:800;color:#1a3a6e;margin-bottom:4px">📱 مسؤول التواصل الحالي (واتساب)</div>'+
-      '<div class="fpa-row"><input class="fpa-in" data-fwcn placeholder="اسم المسؤول" value="'+esc(o.waName||o.contactName||'')+'"><input class="fpa-in" data-fwph dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(waPh(o))+'" style="max-width:170px"><button class="fpa-b p" data-fwct>💾 حفظ</button>'+
-      (waPh(o)?'<a class="fpa-b" style="text-decoration:none;background:#e7f8ee;color:#0a7a45" target="_blank" rel="noopener" href="'+waLink(waPh(o),'')+'">💬 فتح واتساب</a>':'')+'</div>'+
-      (o.waPhone&&o.phone&&phone(o.waPhone)!==phone(o.phone)?'<div class="fpa-m" style="margin-top:3px">رقم التسجيل الأصلي: <span dir="ltr">'+esc(o.phone)+'</span>'+(o.waAt?' • اتغير '+fmt(toD(o.waAt)):'')+'</div>':'')+
-      (!waPh(o)?'<div class="fpa-m" style="color:#b33a3a;margin-top:3px">مفيش رقم واتساب للجمعية دي</div>':'')+'</div>'+
-      '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-top:8px">'+chip('💰 الدفع',s.pay)+chip('🎓 التدريب',s.tr)+chip('👤 البروفايل',s.pf)+chip('📄 الورق',s.pp)+chip('⏱️ التزامنا من العربون',s.us)+chip('🔑 الاستخدام',s.use)+(s.nx?chip('📅 المتابعة',s.nx):'')+'</div>'+
-      (s.pf.miss&&s.pf.miss.length&&s.pf.k!=='ok'?'<details class="fpa-m" style="margin-top:6px"><summary style="cursor:pointer">الناقص في البروفايل ('+s.pf.miss.length+')</summary>'+esc(s.pf.miss.join('، '))+'</details>':'')+
-      '<div class="fpa-row" style="margin-top:10px;align-items:center">'+
-        (tr.done?'<button class="fpa-b" data-fwtr="0">↩️ التدريب لسه</button>':'<button class="fpa-b g" data-fwtr="1">🎓 خدت التدريب</button>')+'<input class="fpa-in" type="date" data-fwtrd value="'+ymd(toD(tr.at))+'" style="flex:none" title="تاريخ التدريب">'+
-        (pp.done?'<button class="fpa-b" data-fwpp="0">↩️ الورق لسه</button>':'<button class="fpa-b g" data-fwpp="1">📄 الورق وصل</button>')+
-        (F.profileOk?'<button class="fpa-b" data-fwpo="0">↩️ البروفايل محتاج مراجعة</button>':'<button class="fpa-b" data-fwpo="1">👤 راجعت البروفايل</button>')+'</div>'+
-      '<div class="fpa-row" style="margin-top:6px">'+(pp.done?'':'<input class="fpa-in" data-fwppm placeholder="الورق الناقص (العقد الموقع، صورة الإشهار…)" value="'+esc(pp.miss||'')+'">')+
-        '<label class="fpa-m" style="display:flex;gap:6px;align-items:center;flex:none">📅 المتابعة الجاية <input class="fpa-in" type="date" data-fwnx value="'+esc(F.next||'')+'" style="flex:none"></label></div>'+
-      '<div class="fpa-row" style="margin-top:6px"><input class="fpa-in" data-fwnote placeholder="ملاحظة المتابعة (اتفقنا على إيه، مين المسؤول عندهم…)" value="'+esc(F.note||'')+'"><button class="fpa-b" data-fwcall>📞 سجّل تواصل النهارده</button></div>'+
-      (F.lastContact?'<div class="fpa-m" style="margin-top:4px">آخر تواصل: '+fmt(toD(F.lastContact))+'</div>':'')+
-      (wa?'<div class="fpa-row" style="margin-top:8px">'+wa+'</div><div class="fpa-m">ابعت الرسايل واحدة واحدة من موبايلك، مش بالجملة.</div>':'')+'</div>'}
+  // ---- واجهة بسيطة: صف لكل جمعية + شاشة «تحديث» واحدة + شاشة «واتساب» ----
+  var FF=[['','الكل'],['pay','💰 الدفع'],['tr','🎓 التدريب'],['pf','👤 البروفايل'],['pp','📄 الورق'],['use','🔑 مش بيدخلوا'],['us','⏱️ احنا متأخرين']];
+  function short(o,s){var F=o.follow||{},until=toD(o.paidUntil),now=new Date(),li=lastIn(o),pr=FW.prof[o.id];
+    return {pay:s.pay.k==='ok'?'مدفوع':s.pay.k==='warn'?'التجديد بعد '+Math.ceil((until-now)/864e5)+' يوم':(state(o).k==='off'?'موقوف':'متأخرة '+(until?dd(until):'')+' يوم'),
+      tr:(F.training||{}).done?'اتدربوا':'لسه',pf:pr&&pr.pct!=null?pr.pct+'%':'…',pp:(F.papers||{}).done?'وصل':'لسه',
+      use:!li?'محدش دخل':dd(li)===0?'دخلوا النهارده':'آخر دخول '+dd(li)+' يوم'}}
+  function followHead(){var L=S.orgs.filter(function(o){return !isTr(o)}),c={need:0,pay:0,tr:0,pp:0};
+    L.forEach(function(o){var x=fState(o);if(x.score)c.need++;if(x.pay.k==='bad')c.pay++;if(x.tr.k!=='ok')c.tr++;if(x.pp.k!=='ok')c.pp++});
+    var box=function(n,t,red){return '<div><b'+(red&&n?' style="color:#b33a3a"':'')+'>'+n+'</b><small>'+t+'</small></div>'};
+    return '<div class="fpa-k">'+box(c.need,'محتاجين متابعة',1)+box(c.pay,'متأخرين في الدفع',1)+box(c.tr,'لسه ما اتدربوش')+box(c.pp,'الورق لسه')+'</div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px">'+FF.map(function(x){var on=FW.f===x[0];return '<button type="button" data-fwf="'+x[0]+'" style="border:1px solid '+(on?'#1a3a6e':'#d6e0ea')+';background:'+(on?'#1a3a6e':'#fff')+';color:'+(on?'#fff':'#1a3a6e')+';border-radius:20px;padding:5px 12px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer">'+x[1]+'</button>'}).join('')+'</div>'+
+      '<div class="fpa-m" style="margin-bottom:8px">✅ تمام • ⚠️ خد بالك • ⛔ متأخر — دوس «✏️ تحديث» على أي جمعية عشان تسجل التدريب والورق ورقم التواصل.</div>'}
+  function followCard(o){var s=fState(o),t=short(o,s);
+    var b=function(ic,lbl,txt,k){var c=FC[k]||FC.na;return '<span style="display:inline-flex;align-items:center;gap:4px;background:'+c[1]+';color:'+c[0]+';border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;white-space:nowrap">'+ic+' '+lbl+': '+esc(txt)+'</span>'};
+    return '<div class="fpa-card" data-fw="'+o.id+'" style="padding:12px'+(s.score>=4?';border-color:#f1b4b4':'')+'">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">'+(s.score>=2?'🔴 ':s.score?'🟡 ':'🟢 ')+esc(o.name)+'</b>'+
+      '<div style="display:flex;gap:6px;flex:none"><button class="fpa-b p" data-fwedit>✏️ تحديث</button>'+(waPh(o)?'<button class="fpa-b" data-fwwa style="background:#e7f8ee;color:#0a7a45">💬 واتساب</button>':'')+'</div></div>'+
+      '<div class="fpa-m" style="margin:4px 0 8px">📱 '+(waPh(o)?esc(o.waName||o.contactName||'')+' <span dir="ltr">'+esc(waPh(o))+'</span>':'<span style="color:#b33a3a">مفيش رقم تواصل، دوس تحديث وضيفه</span>')+'</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:5px">'+b('💰','الدفع',t.pay,s.pay.k)+b('🎓','التدريب',t.tr,s.tr.k)+b('👤','البروفايل',t.pf,s.pf.k)+b('📄','الورق',t.pp,s.pp.k)+b('🔑','الاستخدام',t.use,s.use.k)+
+        (s.us.k==='bad'?b('⏱️','احنا','متأخرين في التدريب','bad'):'')+(s.nx?b('📅','المتابعة',fmt(pd((o.follow||{}).next))+(s.nx.k==='bad'?' فاتت':''),s.nx.k):'')+'</div>'+
+      ((o.follow||{}).note?'<div class="fpa-m" style="margin-top:6px">📝 '+esc(o.follow.note)+'</div>':'')+'</div>'}
   function followList(){if(!FW.loaded)loadProfiles();var q=nq(S.q);
     var L=S.orgs.filter(function(o){return !isTr(o)&&(!q||q.split(' ').every(function(t){return hay(o).indexOf(t)>-1}))}).map(function(o){return {o:o,s:fState(o)}})
-      .filter(function(x){var f=FW.f;if(!f)return true;if(f==='nx')return x.s.nx&&x.s.nx.k==='bad';return x.s[f].k==='bad'||(f!=='us'&&x.s[f].k==='warn')})
-      .sort(function(a,b){return b.s.score-a.s.score});
-    if(!L.length)return '<div class="fpa-m" style="text-align:center;padding:20px">مفيش حسابات مفعلة'+(q||FW.f?' بالفلتر ده':'')+'</div>';
-    return L.map(function(x){return followCard(x.o)}).join('')}
-  async function fupd(o,path,val,msg){var d={updatedAt:FV().serverTimestamp()};d['follow.'+path]=val;
-    try{await db.collection('orgs').doc(o.id).update(d);o.follow=o.follow||{};var ks=path.split('.'),t=o.follow;for(var i=0;i<ks.length-1;i++){t[ks[i]]=t[ks[i]]||{};t=t[ks[i]]}t[ks[ks.length-1]]=val;if(msg)T(msg);render()}
-    catch(e){T('❌ '+(e.code==='permission-denied'?'مش مسموح: اتأكد إنك داخل بحساب الأدمن':e.message))}}
-  function bindFollow(){var f=g('fw-f');if(f)f.onchange=function(){FW.f=f.value;var l=g('fpa-list');if(l){l.innerHTML=followList();bindFollowList()}};
+      .filter(function(x){var f=FW.f;if(!f)return true;return x.s[f].k==='bad'||(f!=='us'&&x.s[f].k==='warn')}).sort(function(a,b){return b.s.score-a.s.score});
+    if(!L.length)return '<div class="fpa-m" style="text-align:center;padding:20px">'+(FW.f?'مفيش جمعيات عندها المشكلة دي 👌':'مفيش حسابات مفعلة')+'</div>';
+    return L.map(function(x){return followCard(x.o)}).join('')+'<div style="text-align:center;margin-top:10px"><button class="fpa-b" id="fw-csv">⬇️ تنزيل ملف المتابعة</button></div>'}
+  function fwSheet(title,html){var old=g('fw-sheet');if(old)old.remove();var d=document.createElement('div');d.id='fw-sheet';
+    d.style.cssText='position:fixed;inset:0;background:rgba(10,25,45,.55);z-index:99999;display:flex;align-items:flex-end;justify-content:center';
+    d.innerHTML='<div style="background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 24px;font-family:Cairo,sans-serif;direction:rtl;box-sizing:border-box">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:16px;color:#1a3a6e">'+title+'</b><button type="button" data-x style="border:0;background:#eef2f6;border-radius:50%;width:34px;height:34px;font-size:16px;cursor:pointer">✕</button></div>'+html+'</div>';
+    d.onclick=function(e){if(e.target===d||e.target.closest('[data-x]'))d.remove()};document.body.appendChild(d);return d}
+  var SEC=function(t,h){return '<div style="border:1px solid #e3eaf2;border-radius:12px;padding:12px;margin-bottom:10px"><div style="font-weight:800;color:#1a3a6e;margin-bottom:8px">'+t+'</div>'+h+'</div>'};
+  var LB=function(t){return '<div style="font-size:12.5px;font-weight:700;color:#3c4a5c;margin:6px 0 3px">'+t+'</div>'};
+  var IN='width:100%;box-sizing:border-box;border:1px solid #cfd9e4;border-radius:10px;padding:10px;font-family:inherit;font-size:14px';
+  var CK=function(id,on,t){return '<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;padding:6px 0;cursor:pointer"><input type="checkbox" id="'+id+'"'+(on?' checked':'')+' style="width:22px;height:22px">'+t+'</label>'};
+  function openEdit(o){var F=o.follow||{},tr=F.training||{},pp=F.papers||{},pr=FW.prof[o.id]||{};
+    var h=SEC('📱 بنكلمهم على مين؟',LB('اسم المسؤول')+'<input id="fe-cn" style="'+IN+'" value="'+esc(o.waName||o.contactName||'')+'">'+LB('رقم الواتساب')+'<input id="fe-ph" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" style="'+IN+'" value="'+esc(waPh(o))+'">'+
+        '<div class="fpa-m" style="margin-top:4px">لو المسؤول اتغير، امسح الرقم واكتب رقم المسؤول الجديد. ده الرقم اللي زرار الواتساب هيفتحه.</div>')+
+      SEC('✅ الخطوات',CK('fe-tr',tr.done,'🎓 الجمعية خدت التدريب على المنصة')+'<div id="fe-trw" style="'+(tr.done?'':'display:none')+'">'+LB('تاريخ التدريب')+'<input id="fe-trd" type="date" style="'+IN+'" value="'+ymd(toD(tr.at)||new Date())+'"></div>'+
+        CK('fe-pp',pp.done,'📄 الورق وصل')+'<div id="fe-ppw" style="'+(pp.done?'display:none':'')+'">'+LB('الورق الناقص')+'<input id="fe-ppm" style="'+IN+'" placeholder="مثلا: العقد الموقع، صورة الإشهار" value="'+esc(pp.miss||'')+'"></div>'+
+        CK('fe-po',F.profileOk,'👤 راجعت البروفايل بتاعهم')+(pr.pct!=null?'<div class="fpa-m">البروفايل مكتمل '+pr.pct+'%'+(pr.miss&&pr.miss.length?' • ناقص: '+esc(pr.miss.join('، ')):'')+'</div>':''))+
+      SEC('📅 المتابعة',LB('ميعاد المتابعة الجاية')+'<input id="fe-nx" type="date" style="'+IN+'" value="'+esc(F.next||'')+'">'+LB('ملاحظة')+'<textarea id="fe-nt" rows="2" style="'+IN+'" placeholder="اتفقنا على إيه…">'+esc(F.note||'')+'</textarea>'+CK('fe-call',false,'📞 كلمتهم النهارده')+
+        (F.lastContact?'<div class="fpa-m">آخر تواصل: '+fmt(toD(F.lastContact))+'</div>':''))+
+      '<div style="display:flex;gap:8px"><button type="button" id="fe-save" style="flex:1;border:0;background:#1a3a6e;color:#fff;border-radius:12px;padding:13px;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer">💾 حفظ</button><button type="button" data-x style="border:0;background:#eef2f6;border-radius:12px;padding:13px 18px;font-family:inherit;font-weight:700;cursor:pointer">إلغاء</button></div>';
+    var d=fwSheet('✏️ '+esc(o.name),h),q=function(s){return d.querySelector(s)};
+    q('#fe-tr').onchange=function(){q('#fe-trw').style.display=this.checked?'':'none'};q('#fe-pp').onchange=function(){q('#fe-ppw').style.display=this.checked?'none':''};
+    q('#fe-save').onclick=async function(){var raw=q('#fe-ph').value.trim(),dg=phone(raw);if(raw&&!dg){T('رقم الواتساب مش مظبوط: اكتبه 11 رقم زي 01012345678');return}
+      var trd=q('#fe-trd').value,up={updatedAt:FV().serverTimestamp(),waName:q('#fe-cn').value.trim(),waPhone:dg?'0'+dg:'',
+        'follow.training':q('#fe-tr').checked?{done:true,at:TS(trd?new Date(trd+'T12:00:00'):new Date())}:{done:false},
+        'follow.papers':q('#fe-pp').checked?{done:true,at:(pp.done&&pp.at)||TS(new Date())}:{done:false,miss:q('#fe-ppm').value.trim()},
+        'follow.profileOk':q('#fe-po').checked,'follow.next':q('#fe-nx').value||'','follow.note':q('#fe-nt').value.trim()};
+      if(q('#fe-call').checked)up['follow.lastContact']=TS(new Date());this.disabled=true;this.textContent='⏳ جاري الحفظ…';
+      try{await db.collection('orgs').doc(o.id).update(up);o.waName=up.waName;o.waPhone=up.waPhone;o.follow=o.follow||{};
+        Object.keys(up).forEach(function(k){if(k.indexOf('follow.')===0)o.follow[k.slice(7)]=up[k]});d.remove();T('✅ اتحفظت بيانات '+o.name);render()}
+      catch(e){this.disabled=false;this.textContent='💾 حفظ';T('❌ '+(e.code==='permission-denied'?'مش مسموح: اتأكد إنك داخل بحساب الأدمن':e.message))}}}
+  function openWa(o){var s=fState(o),ks=['pay','tr','pf','pp'],need=ks.filter(function(k){return s[k].k!=='ok'&&s[k].k!=='na'}),rest=ks.filter(function(k){return need.indexOf(k)<0});
+    var L={pay:'💰 تذكير بالدفع والتجديد',tr:'🎓 تحديد ميعاد التدريب',pf:'👤 تكملة البروفايل',pp:'📄 طلب الورق'};
+    var btn=function(k,hi){return '<a target="_blank" rel="noopener" href="'+waLink(waPh(o),waT(o,k,s))+'" style="display:block;text-decoration:none;border-radius:12px;padding:12px;margin-bottom:8px;font-weight:800;font-size:14px;'+(hi?'background:#e7f8ee;color:#0a7a45;border:1px solid #9fdcbc':'background:#f3f6f9;color:#3c4a5c;border:1px solid #e3eaf2')+'">'+L[k]+'</a>'};
+    fwSheet('💬 واتساب: '+esc(o.waName||o.contactName||o.name),'<div class="fpa-m" style="margin-bottom:8px">هيفتح واتساب على <span dir="ltr">'+esc(waPh(o))+'</span> والرسالة جاهزة، وانت تراجعها وتبعت.</div>'+
+      (need.length?'<div style="font-weight:800;margin-bottom:6px">المطلوب معاهم دلوقتي</div>'+need.map(function(k){return btn(k,1)}).join(''):'<div class="fpa-m" style="margin-bottom:8px">مفيش حاجة متأخرة عندهم 👌</div>')+
+      (rest.length?'<div style="font-weight:800;margin:6px 0">رسايل تانية</div>'+rest.map(function(k){return btn(k,0)}).join(''):'')+
+      '<a target="_blank" rel="noopener" href="'+waLink(waPh(o),'')+'" style="display:block;text-align:center;text-decoration:none;color:#1a3a6e;font-weight:700;padding:8px">فتح الشات من غير رسالة</a>')}
+  function bindFollow(){document.querySelectorAll('#fpa-head [data-fwf]').forEach(function(b){b.onclick=function(){FW.f=b.dataset.fwf;render()}});bindFollowList()}
+  function bindFollowList(){
     var cv=g('fw-csv');if(cv)cv.onclick=function(){var rows=[['الجمعية','الإيميل','مسؤول التواصل','واتساب','الدفع','التدريب','البروفايل','الورق','التزامنا','الاستخدام','المتابعة الجاية','آخر تواصل','ملاحظة']];
       S.orgs.filter(function(o){return !isTr(o)}).forEach(function(o){var s=fState(o),F=o.follow||{};rows.push([o.name,o.email,o.waName||o.contactName||'',waPh(o),s.pay.t,s.tr.t,s.pf.t,s.pp.t,s.us.t,s.use.t,F.next||'',F.lastContact?fmt(toD(F.lastContact)):'',F.note||''])});
       var csv='\ufeff'+rows.map(function(r){return r.map(function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')}).join('\n');
       var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='متابعة حسابات المنصة '+ymd(new Date())+'.csv';document.body.appendChild(a);a.click();a.remove()};
-    bindFollowList()}
-  function bindFollowList(){document.querySelectorAll('#fpa-list [data-fw]').forEach(function(card){var o=S.orgs.find(function(x){return x.id===card.dataset.fw});if(!o)return;var q=function(s){return card.querySelector(s)};
-    var b=q('[data-fwtr]');if(b)b.onclick=function(){var on=b.dataset.fwtr==='1',dv=q('[data-fwtrd]').value;fupd(o,'training',on?{done:true,at:TS(dv?new Date(dv+'T12:00:00'):new Date())}:{done:false},on?'🎓 اتسجل إن الجمعية خدت التدريب':'اتلغى')};
-    var td=q('[data-fwtrd]');if(td)td.onchange=function(){if(o.follow&&o.follow.training&&o.follow.training.done&&td.value)fupd(o,'training',{done:true,at:TS(new Date(td.value+'T12:00:00'))},'اتعدل تاريخ التدريب')};
-    var p=q('[data-fwpp]');if(p)p.onclick=function(){var on=p.dataset.fwpp==='1';fupd(o,'papers',on?{done:true,at:TS(new Date())}:{done:false,miss:''},on?'📄 اتسجل إن الورق وصل':'اتلغى')};
-    var pm=q('[data-fwppm]');if(pm)pm.onchange=function(){fupd(o,'papers',{done:false,miss:pm.value.trim()},'اتحفظ الورق الناقص')};
-    var po=q('[data-fwpo]');if(po)po.onclick=function(){fupd(o,'profileOk',po.dataset.fwpo==='1','✅ اتحفظ')};
-    var nx=q('[data-fwnx]');if(nx)nx.onchange=function(){fupd(o,'next',nx.value||'','📅 اتحدد ميعاد المتابعة')};
-    var nt=q('[data-fwnote]');if(nt)nt.onchange=function(){fupd(o,'note',nt.value.trim(),'اتحفظت الملاحظة')};
-    var ct=q('[data-fwct]');if(ct)ct.onclick=function(){var nm=q('[data-fwcn]').value.trim(),raw=q('[data-fwph]').value.trim(),d=phone(raw);
-      if(raw&&!d){T('الرقم مش مظبوط: اكتبه 11 رقم زي 01012345678');return}
-      upd(o.id,{waName:nm,waPhone:d?'0'+d:'',waAt:TS(new Date())},'✅ اتحفظ مسؤول التواصل ورقمه')};
-    var cl=q('[data-fwcall]');if(cl)cl.onclick=function(){fupd(o,'lastContact',TS(new Date()),'📞 اتسجل التواصل')}})}
+    document.querySelectorAll('#fpa-list [data-fw]').forEach(function(card){var o=S.orgs.find(function(x){return x.id===card.dataset.fw});if(!o)return;
+      var e=card.querySelector('[data-fwedit]');if(e)e.onclick=function(){openEdit(o)};var w=card.querySelector('[data-fwwa]');if(w)w.onclick=function(){openWa(o)}})}
   // ---------- ربط التبويب في لوحة الأدمن (نفس طريقة تبويب التواصل) ----------
   function mount(){var bar=document.querySelector('.adm-tab[onclick*="\'settings\'"]');var list=g('adm-list');
     if(!bar||!list)return false;if(document.querySelector('.adm-tab[data-tma]'))return true;

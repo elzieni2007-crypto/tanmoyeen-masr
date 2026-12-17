@@ -78,6 +78,8 @@
     searchRow()+
     '<div id="fpa-wait">'+waitHTML()+'</div>'}
   // ---------- الحساب التجريبي ----------
+  // رقم واتساب المسؤول الحالي (لو اتغير) وإلا رقم التسجيل
+  var waPh=function(o){return (o&&(o.waPhone||o.phone))||''};
   var waLink=function(p,t){var d=phone(p);return d?'https://wa.me/20'+d+'?text='+encodeURIComponent(t||''):''};
   function hotHTML(){var tr=S.orgs.filter(function(o){return o.plan==='trial'}),hot=tr.filter(function(o){return o.hot}).sort(function(a,b){return (toD(b.hot.last)||0)-(toD(a.hot.last)||0)});
     if(!tr.length)return '';
@@ -86,7 +88,7 @@
       (hot.length?'<div class="fpa-m" style="margin-bottom:6px">دول جمعيات تجريبية حاولت تكتب مقترح أو تستخدم أداة للمشتركين. كلمهم في نفس اليوم.</div>'+hot.slice(0,15).map(function(o){var h=o.hot||{};
         var t='السلام عليكم، معاك مصطفى من تنمويين مصر. شفت إنكم بتجهزوا مقترح'+(h.opp?' لـ «'+h.opp+'»':'')+' على منصة الفرص. تحبوا نكمل المقترح سوا؟';
         return '<div class="fpa-row" style="border-top:1px dashed #f1d98e;padding-top:6px;margin-top:6px"><div style="flex:1;min-width:180px"><b>'+esc(o.name)+'</b><div class="fpa-m">🔥 '+(h.count||1)+' مرة · آخر مرة '+fmt(toD(h.last))+(h.feature?' · '+esc(FEAT[h.feature]||h.feature):'')+(h.opp?'<br>الفرصة: '+esc(h.opp):'')+'</div></div>'+
-          (waLink(o.phone)?'<a class="fpa-b g" style="text-decoration:none" target="_blank" rel="noopener" href="'+waLink(o.phone,t)+'">💬 واتساب</a>':'')+'</div>'}).join(''):'<div class="fpa-m">لسه مفيش عملاء ساخنين.</div>')+
+          (waLink(waPh(o))?'<a class="fpa-b g" style="text-decoration:none" target="_blank" rel="noopener" href="'+waLink(waPh(o),t)+'">💬 واتساب</a>':'')+'</div>'}).join(''):'<div class="fpa-m">لسه مفيش عملاء ساخنين.</div>')+
       '<div class="fpa-m" style="margin-top:8px">لما جمعية تجريبية تدفع، دوس «+ شهر» أو «+ سنة» على حسابها وهيتحول لاشتراك عادي بـ 3 مستخدمين.</div></div>'}
   var FEAT={write:'كتابة المقترح','كتابة المقترح':'كتابة المقترح'};
   // ---------- إيميل عرض السعر للحجوزات ----------
@@ -341,16 +343,21 @@
       '<div><b>'+c.tr+'</b><small>من غير تدريب</small></div><div><b>'+c.pf+'</b><small>بروفايل أقل من '+PROF_OK+'%</small></div><div><b>'+c.pp+'</b><small>الورق ما وصلش</small></div></div>'+
       '<div class="fpa-m" style="margin:-4px 0 8px">مواعيدنا من تاريخ العربون: الحساب خلال '+SLA.account+' يوم، والتدريب خلال '+SLA.training+' أيام، والبروفايل يوصل '+PROF_OK+'% خلال '+SLA.profile+' يوم. الحسابات مترتبة من الأكتر محتاجة متابعة.</div>'+
       '<div class="fpa-row" style="margin:6px 0 10px"><select class="fpa-in" id="fw-f">'+FF.map(function(x){return '<option value="'+x[0]+'"'+(FW.f===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select><button class="fpa-b" id="fw-csv">⬇️ ملف المتابعة (CSV)</button></div>'}
-  function waT(o,k,s){var n=o.contactName||o.name;
+  function waT(o,k,s){var n=o.waName||o.contactName||o.name;
     return {pay:'أهلا '+n+' 👋\nمعاك فريق منصة فرص تنمويين مصر. حابين نفكركم إن اشتراك «'+o.name+'» على المنصة '+(s.pay.k==='bad'?'انتهى بتاريخ ':'بيخلص بتاريخ ')+fmt(toD(o.paidUntil))+'، وعشان حسابكم يفضل شغال من غير ما يقف، ياريت نرتب التجديد. تحبوا نبعتلكم تفاصيل التحويل؟',
       tr:'أهلا '+n+' 👋\nمعاك فريق منصة فرص تنمويين مصر. عايزين نحدد معاكم ميعاد للتدريب على المنصة (حوالي ساعة أونلاين) عشان فريقكم يستفيد من كل أدواتها. إيه الأيام والمواعيد المناسبة ليكم؟',
       pf:'أهلا '+n+' 👋\nبروفايل «'+o.name+'» على المنصة مكتمل '+((FW.prof[o.id]||{}).pct||0)+'% بس. كل ما البروفايل يكمل، المقترحات والميزانيات بتطلع أدق وأقرب لجمعيتكم. الناقص: '+(((FW.prof[o.id]||{}).miss)||[]).slice(0,5).join('، ')+'. لو محتاجين مساعدة قولولنا.',
       pp:'أهلا '+n+' 👋\nمعاك فريق منصة فرص تنمويين مصر. لسه مستنيين منكم الورق الخاص بالاشتراك'+((o.follow&&o.follow.papers&&o.follow.papers.miss)?' ('+o.follow.papers.miss+')':'')+'. ممكن تبعتوه هنا على الواتساب؟ شكرا ليكم 🙏'}[k]}
   function followCard(o){var s=fState(o),F=o.follow||{},tr=F.training||{},pp=F.papers||{};
     var chip=function(lbl,x){var c=FC[x.k];return '<div style="background:'+c[1]+';color:'+c[0]+';border-radius:10px;padding:7px 9px;font-size:12.5px;font-weight:700"><span style="opacity:.8">'+lbl+'</span><br>'+c[2]+' '+esc(x.t)+'</div>'};
-    var wa=['pay','tr','pf','pp'].filter(function(k){return s[k].k==='bad'||s[k].k==='warn'}).map(function(k){var u=waLink(o.phone,waT(o,k,s));return u?'<a class="fpa-b" style="text-decoration:none;background:#e7f8ee;color:#0a7a45" target="_blank" rel="noopener" href="'+u+'">💬 '+{pay:'تذكير الدفع',tr:'ميعاد التدريب',pf:'كمّلوا البروفايل',pp:'اطلب الورق'}[k]+'</a>':''}).join('');
+    var wa=['pay','tr','pf','pp'].filter(function(k){return s[k].k==='bad'||s[k].k==='warn'}).map(function(k){var u=waLink(waPh(o),waT(o,k,s));return u?'<a class="fpa-b" style="text-decoration:none;background:#e7f8ee;color:#0a7a45" target="_blank" rel="noopener" href="'+u+'">💬 '+{pay:'تذكير الدفع',tr:'ميعاد التدريب',pf:'كمّلوا البروفايل',pp:'اطلب الورق'}[k]+'</a>':''}).join('');
     return '<div class="fpa-card" data-fw="'+o.id+'"'+(s.score>=4?' style="border-color:#f1b4b4"':'')+'><div class="fpa-row" style="justify-content:space-between"><b style="font-size:15px">'+esc(o.name)+'</b><span class="fpa-pill" style="color:'+(s.score?'#b33a3a':'#0f8a5f')+';background:'+(s.score?'#fbe6e6':'#e0f4ec')+'">'+(s.score?'محتاجة متابعة':'كله تمام ✅')+'</span></div>'+
-      '<div class="fpa-m" dir="ltr" style="text-align:right">'+esc(o.email)+(o.phone?' · '+esc(o.phone):'')+'</div>'+
+      '<div class="fpa-m" dir="ltr" style="text-align:right">'+esc(o.email)+'</div>'+
+      '<div style="background:#f3f7fb;border-radius:10px;padding:8px;margin-top:6px"><div class="fpa-m" style="font-weight:800;color:#1a3a6e;margin-bottom:4px">📱 مسؤول التواصل الحالي (واتساب)</div>'+
+      '<div class="fpa-row"><input class="fpa-in" data-fwcn placeholder="اسم المسؤول" value="'+esc(o.waName||o.contactName||'')+'"><input class="fpa-in" data-fwph dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(waPh(o))+'" style="max-width:170px"><button class="fpa-b p" data-fwct>💾 حفظ</button>'+
+      (waPh(o)?'<a class="fpa-b" style="text-decoration:none;background:#e7f8ee;color:#0a7a45" target="_blank" rel="noopener" href="'+waLink(waPh(o),'')+'">💬 فتح واتساب</a>':'')+'</div>'+
+      (o.waPhone&&o.phone&&phone(o.waPhone)!==phone(o.phone)?'<div class="fpa-m" style="margin-top:3px">رقم التسجيل الأصلي: <span dir="ltr">'+esc(o.phone)+'</span>'+(o.waAt?' • اتغير '+fmt(toD(o.waAt)):'')+'</div>':'')+
+      (!waPh(o)?'<div class="fpa-m" style="color:#b33a3a;margin-top:3px">مفيش رقم واتساب للجمعية دي</div>':'')+'</div>'+
       '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-top:8px">'+chip('💰 الدفع',s.pay)+chip('🎓 التدريب',s.tr)+chip('👤 البروفايل',s.pf)+chip('📄 الورق',s.pp)+chip('⏱️ التزامنا من العربون',s.us)+chip('🔑 الاستخدام',s.use)+(s.nx?chip('📅 المتابعة',s.nx):'')+'</div>'+
       (s.pf.miss&&s.pf.miss.length&&s.pf.k!=='ok'?'<details class="fpa-m" style="margin-top:6px"><summary style="cursor:pointer">الناقص في البروفايل ('+s.pf.miss.length+')</summary>'+esc(s.pf.miss.join('، '))+'</details>':'')+
       '<div class="fpa-row" style="margin-top:10px;align-items:center">'+
@@ -372,8 +379,8 @@
     try{await db.collection('orgs').doc(o.id).update(d);o.follow=o.follow||{};var ks=path.split('.'),t=o.follow;for(var i=0;i<ks.length-1;i++){t[ks[i]]=t[ks[i]]||{};t=t[ks[i]]}t[ks[ks.length-1]]=val;if(msg)T(msg);render()}
     catch(e){T('❌ '+(e.code==='permission-denied'?'مش مسموح: اتأكد إنك داخل بحساب الأدمن':e.message))}}
   function bindFollow(){var f=g('fw-f');if(f)f.onchange=function(){FW.f=f.value;var l=g('fpa-list');if(l){l.innerHTML=followList();bindFollowList()}};
-    var cv=g('fw-csv');if(cv)cv.onclick=function(){var rows=[['الجمعية','الإيميل','الموبايل','الدفع','التدريب','البروفايل','الورق','التزامنا','الاستخدام','المتابعة الجاية','آخر تواصل','ملاحظة']];
-      S.orgs.filter(function(o){return !isTr(o)}).forEach(function(o){var s=fState(o),F=o.follow||{};rows.push([o.name,o.email,o.phone||'',s.pay.t,s.tr.t,s.pf.t,s.pp.t,s.us.t,s.use.t,F.next||'',F.lastContact?fmt(toD(F.lastContact)):'',F.note||''])});
+    var cv=g('fw-csv');if(cv)cv.onclick=function(){var rows=[['الجمعية','الإيميل','مسؤول التواصل','واتساب','الدفع','التدريب','البروفايل','الورق','التزامنا','الاستخدام','المتابعة الجاية','آخر تواصل','ملاحظة']];
+      S.orgs.filter(function(o){return !isTr(o)}).forEach(function(o){var s=fState(o),F=o.follow||{};rows.push([o.name,o.email,o.waName||o.contactName||'',waPh(o),s.pay.t,s.tr.t,s.pf.t,s.pp.t,s.us.t,s.use.t,F.next||'',F.lastContact?fmt(toD(F.lastContact)):'',F.note||''])});
       var csv='\ufeff'+rows.map(function(r){return r.map(function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')}).join('\n');
       var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='متابعة حسابات المنصة '+ymd(new Date())+'.csv';document.body.appendChild(a);a.click();a.remove()};
     bindFollowList()}
@@ -385,6 +392,9 @@
     var po=q('[data-fwpo]');if(po)po.onclick=function(){fupd(o,'profileOk',po.dataset.fwpo==='1','✅ اتحفظ')};
     var nx=q('[data-fwnx]');if(nx)nx.onchange=function(){fupd(o,'next',nx.value||'','📅 اتحدد ميعاد المتابعة')};
     var nt=q('[data-fwnote]');if(nt)nt.onchange=function(){fupd(o,'note',nt.value.trim(),'اتحفظت الملاحظة')};
+    var ct=q('[data-fwct]');if(ct)ct.onclick=function(){var nm=q('[data-fwcn]').value.trim(),raw=q('[data-fwph]').value.trim(),d=phone(raw);
+      if(raw&&!d){T('الرقم مش مظبوط: اكتبه 11 رقم زي 01012345678');return}
+      upd(o.id,{waName:nm,waPhone:d?'0'+d:'',waAt:TS(new Date())},'✅ اتحفظ مسؤول التواصل ورقمه')};
     var cl=q('[data-fwcall]');if(cl)cl.onclick=function(){fupd(o,'lastContact',TS(new Date()),'📞 اتسجل التواصل')}})}
   // ---------- ربط التبويب في لوحة الأدمن (نفس طريقة تبويب التواصل) ----------
   function mount(){var bar=document.querySelector('.adm-tab[onclick*="\'settings\'"]');var list=g('adm-list');

@@ -29,10 +29,24 @@
       {onSave:function(q){saveQuote(r,q,tok,false)},onSent:function(q){saveQuote(r,q,tok,true)}})};
   window.copyQuoteLink=function(id){var r=rowById(id);if(!r||!r.quoteToken)return;var u=FQ_BASE+r.quoteToken;
     (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('✅ اتنسخ رابط الموافقة')},function(){prompt('انسخ رابط الموافقة',u)})};
+  // رسالة واتساب بعد موافقة الجمعية على العرض: تأكيد + طلب جدية التعاقد + الخطوات الجاية
+  function fqWaPhone(p){var d=String(p||'').replace(/[^\d]/g,'');if(d.indexOf('20')===0&&d.length===12)d=d.slice(2);if(d.length===10&&d[0]==='1')d='0'+d;return /^01\d{9}$/.test(d)?'2'+d:''}
+  function fqAcceptMsg(r,x){var q=r.quote||{},f=function(n){return (+n||0).toLocaleString('en-US')},n=String((x&&x.name)||r.contactName||'').replace(/^\s*(أ|ا|د|م)\s*[\/.]\s*/,'').trim();
+    var pay=[];if(q.instapay)pay.push('• إنستاباي: '+q.instapay);if(q.bankAcc)pay.push('• تحويل بنكي'+(q.bankName?' ('+q.bankName+')':'')+': '+q.bankAcc);
+    return 'السلام عليكم '+(n?'أ/ '+n:'')+' 🌿\n\n'+
+      'شكرا لثقتكم في منصة فرص تنمويين مصر 💙 وصلتنا موافقة «'+(r.orgName||'الجمعية')+'» على عرض السعر'+(q.no?' رقم '+q.no:'')+'، ويسعدنا نبدأ معاكم.\n\n'+
+      '📌 الخطوة الجاية: تحويل جدية التعاقد'+(q.deposit?' بقيمة '+f(q.deposit)+' جنيه':'')+'، وبتتخصم من رسوم التأسيس.\n'+
+      (pay.length?pay.join('\n')+'\n':'')+'وياريت تبعتولنا صورة التحويل هنا على الواتساب.\n\n'+
+      '✅ وبعد وصول التحويل:\n'+
+      '1️⃣ تفعيل حساب مستقل خاص بالجمعية خلال 3 أيام عمل\n'+
+      '2️⃣ الحساب فيه 3 مستخدمين لفريق الجمعية، كل واحد بإيميله وصلاحيته\n'+
+      '3️⃣ نبدأ معاكم في إعداد بروفايل الجمعية على المنصة\n'+
+      '4️⃣ نرتب تدريب أونلاين للعاملين على استخدام المنصة\n\n'+
+      'لو عندكم أي استفسار احنا موجودين في أي وقت.\nفريق منصة فرص تنمويين مصر'}
   window.fqCardExtra=function(r){var E=escapeHtml,q=r.quote,x=RESP[r.quoteToken||'-'];var h='';
     if(x){var d=x.at&&x.at.toMillis?new Date(x.at.toMillis()).toLocaleString('ar-EG'):'';
       h+=x.decision==='accepted'
-        ?'<div style="background:#e7faf3;border:1.5px solid #0a8f6a;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:11.5px"><b style="color:#0a8f6a">🤝 الجمعية وافقت على العرض</b><br>'+E(x.name||'')+(x.title?' · '+E(x.title):'')+(x.phone?' · <span dir="ltr">'+E(x.phone)+'</span>':'')+'<br><span style="color:#6b7a8d">'+E(d)+'</span>'+(x.note?'<br>💬 '+E(x.note):'')+(r.status!=='paid'&&r.status!=='active'?'<br><b style="color:#b4590a">مستني تحويل الجدية: لما توصل غيّر الحالة لـ «💰 حوّل الجدية»</b>':'')+'</div>'
+        ?'<div style="background:#e7faf3;border:1.5px solid #0a8f6a;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:11.5px"><b style="color:#0a8f6a">🤝 الجمعية وافقت على العرض</b><br>'+E(x.name||'')+(x.title?' · '+E(x.title):'')+(x.phone?' · <span dir="ltr">'+E(x.phone)+'</span>':'')+'<br><span style="color:#6b7a8d">'+E(d)+'</span>'+(x.note?'<br>💬 '+E(x.note):'')+(r.status!=='paid'&&r.status!=='active'?'<br><b style="color:#b4590a">مستني تحويل الجدية: لما توصل غيّر الحالة لـ «💰 حوّل الجدية»</b>':'')+(function(){var ph=fqWaPhone((x.phone)||r.phone);return ph?'<a target="_blank" rel="noopener" href="https://wa.me/'+ph+'?text='+encodeURIComponent(fqAcceptMsg(r,x))+'" style="display:block;text-align:center;margin-top:7px;padding:8px;background:#25d366;color:#fff;border-radius:8px;text-decoration:none;font-weight:800;font-size:12px">💬 رسالة واتساب: تأكيد الموافقة وطلب جدية التعاقد</a>':'<br><span style="color:#b33a3a">مفيش رقم موبايل صحيح للجمعية دي عشان رسالة الواتساب</span>'})()+'</div>'
         :'<div style="background:#fff3cd;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:11.5px"><b style="color:#c06010">💬 الجمعية عندها استفسار على العرض</b><br>'+E(x.name||'')+(x.phone?' · <span dir="ltr">'+E(x.phone)+'</span>':'')+'<br>'+E(x.note||'')+'<br><span style="color:#6b7a8d">'+E(d)+'</span></div>'}
     else if(q&&q.status==='sent')h+='<div style="background:#f1edff;border-radius:10px;padding:6px 10px;margin-bottom:8px;font-size:11.5px;color:#4b36a8">📄 العرض <span dir="ltr">'+E(q.no||'')+'</span> اتبعت · لسه مفيش رد من الجمعية</div>';
     else if(q)h+='<div style="background:#f4f6f9;border-radius:10px;padding:6px 10px;margin-bottom:8px;font-size:11.5px;color:#6b7a8d">📝 مسودة عرض سعر <span dir="ltr">'+E(q.no||'')+'</span></div>';

@@ -9461,6 +9461,7 @@ var GOVS=['القاهرة','الجيزة','الإسكندرية','القليوب
 var ST={new:{t:'⏳ جديد',c:'#d49a00'},confirmed:{t:'✅ مؤكد',c:'#00a37a'},waitlist:{t:'🕒 انتظار',c:'#6b7280'},cancelled:{t:'❌ ملغي',c:'#e05050'},attended:{t:'🎓 حضر',c:'#1463a5'}};
 var CST={open:'🟢 التسجيل مفتوح',closed:'🔒 التسجيل مقفول',finished:'🏁 انتهى'};
 var DEFAULT_TPL=[
+  {cid:'U3PWFtmXgqxlihvW5Ewd',name:'📧 الجلسة الأولى النهارده + اللي هتاخده مجانا (Enablix)',title:'النهارده 7 مساء: الجلسة الأولى من تدريب تنمية الموارد للجمعيات الأهلية + اللي هتاخده مجانا',text:'أهلاً {الاسم}\nبنفكرك إن الجلسة الأولى من تدريب «{الكورس}» النهارده، بالشراكة بين أكاديمية تنمويين مصر و Enablix Consultancy & Integrated Services Hub.\n\n🗓️ الجلسة الأولى: النهارده السبت 19 ديسمبر\n⏰ من 7 لـ 9 مساء (بتوقيت القاهرة)\n💻 على Google Meet\n\n✅ أولا: أكّد حضورك من هنا\n{الحضور}\nاكتب رقم الموبايل اللي سجلت بيه. هي نفس الصفحة اللي هتسجل فيها كود الحضور وقت الجلسة.\n\n🔗 لينك دخول الجلسة:\nhttps://meet.google.com/gug-zwyd-njt\nياريت تدخل قبل الميعاد بـ 5 دقايق، باسمك الثلاثي زي ما سجلت.\n\n🎁 اللي هتاخده مجانا من Enablix لحضورك التدريب:\n1. أدوات عملية جاهزة للتطبيق في جمعيتك\n2. نسخة من المحتوى العلمي للتدريب\n3. بروفايل تعريفي مجاني لجمعيتك على منصة Enablix\n4. كوبون خصم خاص لحضور التدريب من مجتمع تنمويين مصر على دليل الاستدامة وتنمية الموارد\n\n🎓 وكمان شهادة حضور مشتركة من الجهتين.\n\n📍 مهم جدا: الشهادة للي يحضر الجلستين، السبت 19 والأحد 20 ديسمبر. وفي كل جلسة هيتقال كود حضور، بتسجله من نفس صفحة تأكيد الحضور. الجلسة التانية بكره الأحد في نفس الميعاد، من 7 لـ 9 مساء.\n\nمستنيينك 🌱\nأكاديمية تنمويين مصر'},
   {name:'✅ تأكيد التسجيل',title:'✅ تم تأكيد تسجيلك',text:'أهلاً {الاسم} 👋\nتم تأكيد تسجيلك في تدريب "{الكورس}" مع {المدرب}.\n🗓️ الموعد: {الموعد}\nهنبعتلك لينك الحضور قبل التدريب.\n👥 انضم لجروب التدريب على واتساب: {الجروب}\nأكاديمية تنمويين مصر للتعلم عن بعد'},
   {name:'📅 أكّد حضورك',title:'📅 أكّد حضورك في التدريب',text:'أهلاً {الاسم} 👋\nتدريب "{الكورس}" {الموعد}.\nعلشان نحجزلك مكانك ويظهرلك لينك الدخول، أكّد حضورك من هنا:\n{الحضور}\n⚠️ لينك الدخول بيظهر للي أكّدوا بس.\nأكاديمية تنمويين مصر 🌱'},
   {name:'📍 كود الحضور (وقت الجلسة)',title:'📍 سجّل حضورك',text:'يا {الاسم} 👋\nعلشان حضورك يتسجل وتاخد الشهادة، افتح اللينك ده واكتب رقم موبايلك والكود اللي قاله المحاضر:\n{الحضور}'},
@@ -10197,8 +10198,9 @@ function openAttendanceImport(){
     try{ data=await readAttendance(f); show(); }catch(e){ data=null; $('att-out').innerHTML='<div style="color:#b42318;font-size:13px">❌ '+esc(e.message||e)+'</div>'; }
   };
 }
+function allTpls(){ var cid=A.course&&A.course.id; return DEFAULT_TPL.filter(function(t){return !t.cid||t.cid===cid;}).concat(A.tpls); }
 function msgPanel(){
-  var tpls=DEFAULT_TPL.concat(A.tpls);
+  var tpls=allTpls();
   return '<div class="aca-msg"><div class="t" style="font-weight:900;color:#1a3a6e;font-size:14px;margin-bottom:8px">✉️ رسالة لكل المسجلين مرة واحدة</div>'+
     '<select id="aca-tpl"><option value="">📋 اختار رسالة محفوظة...</option>'+tpls.map(function(t,i){return '<option value="'+i+'">'+esc(t.name)+'</option>';}).join('')+'</select>'+
     '<input id="aca-mtitle" placeholder="عنوان الرسالة (للإشعار والإيميل)">'+
@@ -10249,7 +10251,7 @@ function updateCount(){
     (already?'<br><span style="color:#00703a;font-weight:800">✓ '+already+' وصلتهم الرسالة دي قبل كده'+(skipOn()?' — هيتخطوا':'')+'</span>':'');
 }
 function bindMsg(){
-  var tpls=DEFAULT_TPL.concat(A.tpls);
+  var tpls=allTpls();
   $('aca-tpl').onchange=function(){ var t=tpls[this.value]; if(!t) return; $('aca-mtitle').value=t.title||''; $('aca-mtext').value=t.text||''; if(t.to) $('aca-to').value=t.to; updateCount(); };
   $('aca-to').onchange=updateCount; updateCount();
   $('aca-skip').onchange=updateCount;

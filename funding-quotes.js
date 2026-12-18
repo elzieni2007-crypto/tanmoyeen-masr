@@ -32,21 +32,43 @@
   // رسالة واتساب بعد موافقة الجمعية على العرض: تأكيد + طلب جدية التعاقد + الخطوات الجاية
   function fqWaPhone(p){var d=String(p||'').replace(/[^\d]/g,'');if(d.indexOf('20')===0&&d.length===12)d=d.slice(2);if(d.length===10&&d[0]==='1')d='0'+d;return /^01\d{9}$/.test(d)?'2'+d:''}
   function fqAcceptMsg(r,x){var q=r.quote||{},f=function(n){return (+n||0).toLocaleString('en-US')},n=String((x&&x.name)||r.contactName||'').replace(/^\s*(أ|ا|د|م)\s*[\/.]\s*/,'').trim();
-    var pay=[];if(q.instapay)pay.push('• إنستاباي: '+q.instapay);if(q.bankAcc)pay.push('• تحويل بنكي'+(q.bankName?' ('+q.bankName+')':'')+': '+q.bankAcc);
     return 'السلام عليكم '+(n?'أ/ '+n:'')+' 🌿\n\n'+
       'شكرا لثقتكم في منصة فرص تنمويين مصر 💙 وصلتنا موافقة «'+(r.orgName||'الجمعية')+'» على عرض السعر'+(q.no?' رقم '+q.no:'')+'، ويسعدنا نبدأ معاكم.\n\n'+
       '📌 الخطوة الجاية: تحويل جدية التعاقد'+(q.deposit?' بقيمة '+f(q.deposit)+' جنيه':'')+'، وبتتخصم من رسوم التأسيس.\n'+
-      (pay.length?pay.join('\n')+'\n':'')+'وياريت تبعتولنا صورة التحويل هنا على الواتساب.\n\n'+
+      'التحويل ممكن عن طريق إنستاباي أو تحويل بنكي، قولولنا الطريقة اللي تناسبكم ونبعتلكم البيانات، وبعد التحويل ابعتولنا صورته هنا على الواتساب.\n\n'+
       '✅ وبعد وصول التحويل:\n'+
       '1️⃣ تفعيل حساب مستقل خاص بالجمعية خلال 3 أيام عمل\n'+
       '2️⃣ الحساب فيه 3 مستخدمين لفريق الجمعية، كل واحد بإيميله وصلاحيته\n'+
       '3️⃣ نبدأ معاكم في إعداد بروفايل الجمعية على المنصة\n'+
       '4️⃣ نرتب تدريب أونلاين للعاملين على استخدام المنصة\n\n'+
       'لو عندكم أي استفسار احنا موجودين في أي وقت.\nفريق منصة فرص تنمويين مصر'}
+  var FQ_FOLLOW_DAYS=3;
+  function fqFollowMsg(r,x){var q=r.quote||{},f=function(n){return (+n||0).toLocaleString('en-US')},n=String((x&&x.name)||r.contactName||'').replace(/^\s*(أ|ا|د|م)\s*[\/.]\s*/,'').trim();
+    return 'السلام عليكم '+(n?'أ/ '+n:'')+' 🌿\n\n'+
+      'بنطمن على حضراتكم، وحابين نتابع معاكم بخصوص اشتراك «'+(r.orgName||'الجمعية')+'» في منصة فرص تنمويين مصر.\n\n'+
+      'لسه مستنيين تحويل جدية التعاقد'+(q.deposit?' ('+f(q.deposit)+' جنيه)':'')+' عشان نبدأ على طول في تفعيل الحساب المستقل للجمعية خلال 3 أيام عمل، وإعداد البروفايل، وترتيب التدريب الأونلاين لفريقكم.\n\n'+
+      'لو محتاجين بيانات التحويل (إنستاباي أو تحويل بنكي)، أو عندكم أي استفسار قبل التحويل، احنا موجودين.\n'+
+      'فريق منصة فرص تنمويين مصر'}
+  function fqDt(t){var d=t&&t.toMillis?new Date(t.toMillis()):t&&t.toDate?t.toDate():t?new Date(t):null;return d&&!isNaN(d)?d:null}
+  function fqFmt(d){return d?d.toLocaleDateString('ar-EG',{day:'numeric',month:'long'}):''}
+  // بيتسجل لما تدوس على زرار الواتساب: waAccept / waFollow على الحجز
+  window.fqWaSent=function(id,k){var r=rowById(id);if(!r)return;var up={updatedAt:firebase.firestore.FieldValue.serverTimestamp()};up[k]=firebase.firestore.Timestamp.now();
+    r[k]=new Date();db.collection('funding_waitlist').doc(id).update(up).then(function(){setTimeout(renderFundingList,400)},function(e){toast('❌ ما اتسجلش إن الرسالة اتبعتت: '+e.message)})};
+  function fqWaBlock(r,x){var ph=fqWaPhone((x&&x.phone)||r.phone);if(!ph)return '<br><span style="color:#b33a3a">مفيش رقم موبايل صحيح للجمعية دي عشان رسالة الواتساب</span>';
+    var btn=function(k,txt,msg,bg){return '<a target="_blank" rel="noopener" onclick="fqWaSent(\''+r.id+'\',\''+k+'\')" href="https://wa.me/'+ph+'?text='+encodeURIComponent(msg)+'" style="display:block;text-align:center;margin-top:7px;padding:8px;background:'+bg+';color:#fff;border-radius:8px;text-decoration:none;font-weight:800;font-size:12px">'+txt+'</a>'};
+    var done=function(t){return '<div style="margin-top:6px;color:#0a8f6a;font-weight:800">✅ '+t+'</div>'};
+    var a=fqDt(r.waAccept),f=fqDt(r.waFollow),paid=r.status==='paid'||r.status==='active',h='';
+    if(!a)return btn('waAccept','💬 رسالة واتساب: تأكيد الموافقة وطلب جدية التعاقد',fqAcceptMsg(r,x),'#25d366');
+    h+=done('رسالة التأكيد اتبعتت '+fqFmt(a))+'<a target="_blank" rel="noopener" href="https://wa.me/'+ph+'?text='+encodeURIComponent(fqAcceptMsg(r,x))+'" style="font-size:11px;color:#0a8f6a">إعادة الإرسال</a>';
+    if(paid)return h;
+    if(f)return h+done('رسالة المتابعة اتبعتت '+fqFmt(f));
+    var days=Math.floor((Date.now()-a)/864e5),due=new Date(a.getTime()+FQ_FOLLOW_DAYS*864e5);
+    return h+(days>=FQ_FOLLOW_DAYS?'<div style="margin-top:6px;color:#b4590a;font-weight:800">⏰ عدّى '+days+' يوم ولسه الجدية ما وصلتش</div>'+btn('waFollow','💬 رسالة متابعة: تذكير بتحويل الجدية',fqFollowMsg(r,x),'#d98c10')
+      :'<div style="margin-top:6px;color:#6b7a8d">⏳ رسالة المتابعة هتظهر يوم '+fqFmt(due)+' لو الجدية ما وصلتش</div>')}
   window.fqCardExtra=function(r){var E=escapeHtml,q=r.quote,x=RESP[r.quoteToken||'-'];var h='';
     if(x){var d=x.at&&x.at.toMillis?new Date(x.at.toMillis()).toLocaleString('ar-EG'):'';
       h+=x.decision==='accepted'
-        ?'<div style="background:#e7faf3;border:1.5px solid #0a8f6a;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:11.5px"><b style="color:#0a8f6a">🤝 الجمعية وافقت على العرض</b><br>'+E(x.name||'')+(x.title?' · '+E(x.title):'')+(x.phone?' · <span dir="ltr">'+E(x.phone)+'</span>':'')+'<br><span style="color:#6b7a8d">'+E(d)+'</span>'+(x.note?'<br>💬 '+E(x.note):'')+(r.status!=='paid'&&r.status!=='active'?'<br><b style="color:#b4590a">مستني تحويل الجدية: لما توصل غيّر الحالة لـ «💰 حوّل الجدية»</b>':'')+(function(){var ph=fqWaPhone((x.phone)||r.phone);return ph?'<a target="_blank" rel="noopener" href="https://wa.me/'+ph+'?text='+encodeURIComponent(fqAcceptMsg(r,x))+'" style="display:block;text-align:center;margin-top:7px;padding:8px;background:#25d366;color:#fff;border-radius:8px;text-decoration:none;font-weight:800;font-size:12px">💬 رسالة واتساب: تأكيد الموافقة وطلب جدية التعاقد</a>':'<br><span style="color:#b33a3a">مفيش رقم موبايل صحيح للجمعية دي عشان رسالة الواتساب</span>'})()+'</div>'
+        ?'<div style="background:#e7faf3;border:1.5px solid #0a8f6a;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:11.5px"><b style="color:#0a8f6a">🤝 الجمعية وافقت على العرض</b><br>'+E(x.name||'')+(x.title?' · '+E(x.title):'')+(x.phone?' · <span dir="ltr">'+E(x.phone)+'</span>':'')+'<br><span style="color:#6b7a8d">'+E(d)+'</span>'+(x.note?'<br>💬 '+E(x.note):'')+(r.status!=='paid'&&r.status!=='active'?'<br><b style="color:#b4590a">مستني تحويل الجدية: لما توصل غيّر الحالة لـ «💰 حوّل الجدية»</b>':'')+fqWaBlock(r,x)+'</div>'
         :'<div style="background:#fff3cd;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:11.5px"><b style="color:#c06010">💬 الجمعية عندها استفسار على العرض</b><br>'+E(x.name||'')+(x.phone?' · <span dir="ltr">'+E(x.phone)+'</span>':'')+'<br>'+E(x.note||'')+'<br><span style="color:#6b7a8d">'+E(d)+'</span></div>'}
     else if(q&&q.status==='sent')h+='<div style="background:#f1edff;border-radius:10px;padding:6px 10px;margin-bottom:8px;font-size:11.5px;color:#4b36a8">📄 العرض <span dir="ltr">'+E(q.no||'')+'</span> اتبعت · لسه مفيش رد من الجمعية</div>';
     else if(q)h+='<div style="background:#f4f6f9;border-radius:10px;padding:6px 10px;margin-bottom:8px;font-size:11.5px;color:#6b7a8d">📝 مسودة عرض سعر <span dir="ltr">'+E(q.no||'')+'</span></div>';

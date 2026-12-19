@@ -63,8 +63,9 @@ input.code{letter-spacing:10px;font-size:28px;font-weight:900}
         '<button class="sw" id="mailsw">'+(byMail?'📱 أسجل برقم الموبايل':'🤔 نسيت الرقم اللي سجلت بيه؟ سجّل بالإيميل')+'</button>'+
         (I.sessions>1?'<div class="sub" style="margin-top:10px">التدريب '+I.sessions+' جلسات، والشهادة للي يسجل حضوره في كل الجلسات.</div>':'')+
         '<button class="sw" id="newsw">🆕 حاضر الجلسة ومسجلتش في التدريب قبل كده؟ سجّل هنا</button>'+
-        '<button class="sw" id="sw">لسه ماأكدتش حضورك؟ أكّد من هنا</button></div>';
-      document.getElementById('sw').onclick=function(){mode='confirm';render()};
+        // وقت الجلسة مفيش لزوم لزرار «أكّد حضورك»: تسجيل الكود نفسه بيأكد الحضور
+        (I.open?'':'<button class="sw" id="sw">لسه ماأكدتش حضورك؟ أكّد من هنا</button>')+'</div>';
+      if(document.getElementById('sw')) document.getElementById('sw').onclick=function(){mode='confirm';render()};
       document.getElementById('mailsw').onclick=function(){I._mail=!byMail;render()};
       document.getElementById('newsw').onclick=function(){walkForm('')};
       var okMsg=function(r){return '<div class="ok">'+(r.already?'👍 حضورك في الجلسة '+r.s+' متسجل من قبل كده يا '+esc(r.name):'🎉 أهلا '+esc(r.name)+'، حضورك في الجلسة '+(r.total>1?r.s+' ':'')+'اتسجل')+

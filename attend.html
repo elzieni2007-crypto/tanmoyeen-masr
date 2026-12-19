@@ -52,20 +52,49 @@ input.code{letter-spacing:10px;font-size:28px;font-weight:900}
   function render(){
     if(I.finished){wrap.innerHTML='<div class="card">'+head()+'<div class="big" style="margin-top:10px">🏁</div><div class="sub">التدريب ده خلص. لو حضرت، شهادتك هتوصلك على الموبايل والإيميل.</div></div>';return}
     if(mode==='checkin'){
+      var byMail=!!I._mail;
       wrap.innerHTML='<div class="card">'+head()+'<div style="text-align:center;margin-top:12px"><span class="pill">'+(I.open?'🟢 تسجيل الحضور مفتوح — الجلسة '+(I.sessions>1?I.open:''):'📍 تسجيل الحضور')+'</span></div>'+
-        '<div class="sub">اكتب رقم الموبايل اللي سجلت بيه، والكود اللي قاله المحاضر في الجلسة.</div>'+
-        '<label>رقم الموبايل</label><input id="ph" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(lsGet())+'">'+
+        '<div class="sub">'+(byMail?'اكتب الإيميل اللي سجلت بيه، والكود اللي قاله المحاضر في الجلسة.':'اكتب رقم الموبايل اللي سجلت بيه، والكود اللي قاله المحاضر في الجلسة.')+'</div>'+
+        (byMail?'<label>الإيميل اللي سجلت بيه</label><input id="em" type="email" inputmode="email" placeholder="name@example.com">'
+               :'<label>رقم الموبايل</label><input id="ph" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(lsGet())+'">')+
         '<label>كود الحضور</label><input id="cd" class="code" inputmode="numeric" maxlength="4" placeholder="••••">'+
         '<button class="btn g" id="go">✅ سجّل حضوري</button><div class="msg" id="m"></div>'+
+        '<div id="walk"></div>'+
+        '<button class="sw" id="mailsw">'+(byMail?'📱 أسجل برقم الموبايل':'🤔 نسيت الرقم اللي سجلت بيه؟ سجّل بالإيميل')+'</button>'+
         (I.sessions>1?'<div class="sub" style="margin-top:10px">التدريب '+I.sessions+' جلسات، والشهادة للي يسجل حضوره في كل الجلسات.</div>':'')+
+        '<button class="sw" id="newsw">🆕 حاضر الجلسة ومسجلتش في التدريب قبل كده؟ سجّل هنا</button>'+
         '<button class="sw" id="sw">لسه ماأكدتش حضورك؟ أكّد من هنا</button></div>';
       document.getElementById('sw').onclick=function(){mode='confirm';render()};
-      document.getElementById('go').onclick=async function(){var b=this,m=document.getElementById('m'),ph=document.getElementById('ph').value,cd=document.getElementById('cd').value;
-        b.disabled=true;m.innerHTML='⏳ لحظة…';
-        try{var r=await call({action:'checkin',cid:cid,phone:ph,code:cd});lsSet(ph);
-          m.innerHTML='<div class="ok">'+(r.already?'👍 حضورك في الجلسة '+r.s+' متسجل من قبل كده يا '+esc(r.name):'🎉 أهلا '+esc(r.name)+'، حضورك في الجلسة '+(r.total>1?r.s+' ':'')+'اتسجل')+
-            (r.total>1?'<br><span style="font-weight:600">حضرت '+r.done+' من '+r.total+' جلسات'+(r.done>=r.total?' — كده شهادتك مضمونة 🎓':'، كمّل باقي الجلسات علشان الشهادة')+'</span>':'<br><span style="font-weight:600">شهادتك هتوصلك بعد التدريب 🎓</span>')+'</div>'}
-        catch(e){m.innerHTML='<span class="err">'+esc(errMsg(e))+'</span>'}finally{b.disabled=false}};
+      document.getElementById('mailsw').onclick=function(){I._mail=!byMail;render()};
+      document.getElementById('newsw').onclick=function(){walkForm('')};
+      var okMsg=function(r){return '<div class="ok">'+(r.already?'👍 حضورك في الجلسة '+r.s+' متسجل من قبل كده يا '+esc(r.name):'🎉 أهلا '+esc(r.name)+'، حضورك في الجلسة '+(r.total>1?r.s+' ':'')+'اتسجل')+
+            (r.total>1?'<br><span style="font-weight:600">حضرت '+r.done+' من '+r.total+' جلسات'+(r.done>=r.total?' — كده شهادتك مضمونة 🎓':'، كمّل باقي الجلسات علشان الشهادة')+'</span>':'<br><span style="font-weight:600">شهادتك هتوصلك بعد التدريب 🎓</span>')+'</div>'};
+      // فورم التسجيل وقت الجلسة (للي مسجلش قبل كده)
+      function walkForm(note){var w=document.getElementById('walk'),ph=document.getElementById('ph'),em=document.getElementById('em');
+        w.innerHTML='<div style="background:#f3f7fb;border-radius:14px;padding:14px;margin-top:12px">'+
+          '<div style="font-weight:900;color:#1a3a6e;text-align:center">🆕 سجّل بياناتك وحضورك هيتسجل على طول</div>'+(note?'<div class="sub" style="margin-top:4px">'+esc(note)+'</div>':'')+
+          '<label>الاسم بالكامل (زي ما عايزه في الشهادة)</label><input id="wn" style="direction:rtl;font-size:17px" placeholder="الاسم الثلاثي">'+
+          '<label>رقم الموبايل</label><input id="wp" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(ph?ph.value:lsGet())+'">'+
+          '<label>الإيميل (هتستلم عليه الشهادة)</label><input id="we" type="email" inputmode="email" placeholder="name@example.com" value="'+esc(em?em.value:'')+'">'+
+          '<label>الجمعية أو جهة العمل (اختياري)</label><input id="wo" style="direction:rtl;font-size:17px">'+
+          '<label style="display:flex;gap:8px;align-items:center;font-weight:700;font-size:13px"><input type="checkbox" id="wc" style="width:20px;height:20px"> الاسم ده صح ومتأكد منه علشان الشهادة</label>'+
+          '<button class="btn g" id="wgo">✅ سجّلني وسجّل حضوري</button><div class="msg" id="wm"></div></div>';
+        w.scrollIntoView({behavior:'smooth',block:'start'});
+        document.getElementById('wgo').onclick=async function(){var b=this,wm=document.getElementById('wm'),cd=document.getElementById('cd').value,
+            nm=document.getElementById('wn').value,pp=document.getElementById('wp').value,ee=document.getElementById('we').value,oo=document.getElementById('wo').value;
+          if(!document.getElementById('wc').checked){wm.innerHTML='<span class="err">اتأكد من اسمك وعلّم على المربع</span>';return}
+          if(String(cd).replace(/[٠-٩]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'.indexOf(x)}).replace(/\D/g,'').length!==4){wm.innerHTML='<span class="err">اكتب كود الحضور (4 أرقام) في الخانة اللي فوق</span>';document.getElementById('cd').focus();return}
+          b.disabled=true;wm.innerHTML='⏳ لحظة…';
+          try{var r=await call({action:'checkin',cid:cid,phone:pp,email:ee,code:cd,walkin:{name:nm,org:oo}});lsSet(pp);w.innerHTML='';document.getElementById('m').innerHTML=okMsg(r)}
+          catch(e){wm.innerHTML='<span class="err">'+esc(errMsg(e))+'</span>'}finally{b.disabled=false}};
+      }
+      document.getElementById('go').onclick=async function(){var b=this,m=document.getElementById('m'),cd=document.getElementById('cd').value,
+          ph=byMail?'':document.getElementById('ph').value,em=byMail?document.getElementById('em').value:'';
+        b.disabled=true;m.innerHTML='⏳ لحظة…';document.getElementById('walk').innerHTML='';
+        try{var r=await call({action:'checkin',cid:cid,phone:ph,email:em,code:cd});if(ph)lsSet(ph);m.innerHTML=okMsg(r)}
+        catch(e){var nr=e&&e.details&&e.details.reason==='notreg';m.innerHTML='<span class="err">'+esc(errMsg(e))+'</span>';
+          if(nr){m.innerHTML+='<div class="sub" style="margin-top:6px">لو سجلت بإيميل، جرّب «نسيت الرقم». ولو ماسجلتش خالص، سجّل بياناتك تحت 👇</div>';walkForm('')}}
+        finally{b.disabled=false}};
       return}
     wrap.innerHTML='<div class="card">'+head()+'<div class="big" style="margin-top:10px">🎟️</div><h1 style="font-size:18px">أكّد حضورك</h1>'+
       '<div class="sub">أكّد إنك هتحضر علشان نحجزلك مكانك ويظهرلك لينك الدخول.</div>'+

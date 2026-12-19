@@ -1302,10 +1302,48 @@ exports.academyAttend = onCall({region: "europe-west1"}, async (request) => {
   if (d.action === "confirm" || d.action === "checkin") {
     if (await attBlocked(request)) throw new HttpsError("resource-exhausted", "محاولات غلط كتير. استنى ربع ساعة وجرب تاني.");
     const phone = normEgPhone(d.phone);
-    if (!/^01[0125]\d{8}$/.test(phone)) throw new HttpsError("invalid-argument", "اكتب رقم الموبايل صح (11 رقم)");
-    const regRef = db.collection("course_registrations").doc(cid + "_" + phone);
-    const rs = await regRef.get();
-    if (!rs.exists) { await attFail(request); throw new HttpsError("not-found", "الرقم ده مش مسجل في التدريب ده. اكتب الرقم اللي سجلت بيه."); }
+    const email = String(d.email || "").trim().toLowerCase().slice(0, 120);
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+    const byEmail = async () => {
+      if (!emailOk) return null;
+      const q = await db.collection("course_registrations").where("courseId", "==", cid).where("email", "==", email).limit(1).get();
+      return q.empty ? null : q.docs[0];
+    };
+    let regRef = null; let rs = null;
+    if (/^01[0125]\d{8}$/.test(phone)) {
+      regRef = db.collection("course_registrations").doc(cid + "_" + phone);
+      rs = await regRef.get();
+      if (!rs.exists) rs = null;
+    } else if (!(d.action === "checkin" && emailOk && !d.walkin)) {
+      throw new HttpsError("invalid-argument", "اكتب رقم الموبايل صح (11 رقم)");
+    }
+    // نسي الرقم، أو سجل برقم تاني: بندور بالإيميل
+    if (!rs && emailOk) { const x = await byEmail(); if (x) { rs = x; regRef = x.ref; } }
+    if (!rs) {
+      // حضور من غير تسجيل سابق: مسموح وقت الجلسة بس، وبكود صحيح ومفتوح
+      if (d.action === "checkin" && d.walkin) {
+        const w = d.walkin || {};
+        const name = String(w.name || "").trim().replace(/\s+/g, " ").slice(0, 80);
+        if (name.length < 5 || name.split(" ").length < 2) throw new HttpsError("invalid-argument", "اكتب اسمك بالكامل (اسمين على الأقل) زي ما عايزه في الشهادة");
+        if (!/^01[0125]\d{8}$/.test(phone)) throw new HttpsError("invalid-argument", "اكتب رقم الموبايل صح (11 رقم)");
+        if (!emailOk) throw new HttpsError("invalid-argument", "اكتب الإيميل صح، هتستلم عليه الشهادة");
+        const code0 = String(d.code || "").replace(/[٠-٩]/g, (x) => "٠١٢٣٤٥٦٧٨٩".indexOf(x)).replace(/\D/g, "");
+        const as0 = await attRef.get(), codes0 = (as0.exists && as0.data().codes) || {};
+        let ok0 = false;
+        for (let s = 1; s <= total; s++) { const x = codes0[s]; if (x && x.code === code0 && isOpen(x)) ok0 = true; }
+        if (!ok0) { await attFail(request); throw new HttpsError("permission-denied", "التسجيل وقت الجلسة محتاج كود الحضور الصحيح اللي قاله المحاضر."); }
+        regRef = db.collection("course_registrations").doc(cid + "_" + phone);
+        await regRef.set({courseId: cid, courseTitle: c.title || "", name, phone, email, gov: String(w.gov || "").slice(0, 40), org: String(w.org || "").trim().slice(0, 120),
+          jobTitle: "", consent: true, status: "confirmed", source: "walkin", walkin: true, selfConfirmedAt: FieldValue.serverTimestamp(),
+          confirmedAt: FieldValue.serverTimestamp(), createdAt: FieldValue.serverTimestamp()});
+        rs = await regRef.get();
+      } else {
+        await attFail(request);
+        throw new HttpsError("not-found", d.action === "checkin" ?
+          (emailOk && !/^01[0125]\d{8}$/.test(phone) ? "الإيميل ده مش مسجل في التدريب ده." : "الرقم ده مش مسجل في التدريب ده.") :
+          "الرقم ده مش مسجل في التدريب ده. اكتب الرقم اللي سجلت بيه.", {reason: "notreg"});
+      }
+    }
     const r = rs.data();
     const first = String(r.name || "").trim().split(/\s+/)[0] || "";
 
@@ -1321,6 +1359,7 @@ exports.academyAttend = onCall({region: "europe-west1"}, async (request) => {
     }
 
     // checkin
+    if (r.status === "cancelled") throw new HttpsError("failed-precondition", "تسجيلك في التدريب ده متلغي. كلم الأكاديمية.");
     const code = String(d.code || "").replace(/[٠-٩]/g, (x) => "٠١٢٣٤٥٦٧٨٩".indexOf(x)).replace(/\D/g, "");
     if (!/^\d{4}$/.test(code)) throw new HttpsError("invalid-argument", "الكود 4 أرقام");
     const as = await attRef.get(), codes = (as.exists && as.data().codes) || {};

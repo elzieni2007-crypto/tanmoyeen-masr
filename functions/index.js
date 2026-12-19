@@ -1190,10 +1190,11 @@ exports.academyPartner = onCall({region: "europe-west1"}, async (request) => {
     const regs = q.docs.map((x) => {
       const r = x.data();
       return {name: r.name || "", org: r.org || "", jobTitle: r.jobTitle || "", gov: r.gov || "", phone: r.phone || "", email: r.email || "",
-        status: r.status || "new", cert: !!r.certId, at: ts(r.createdAt)};
+        status: r.status || "new", cert: !!r.certId, at: ts(r.createdAt), walkin: !!r.walkin,
+        att: Object.keys(r.att || {}).filter((k) => /^s\d+$/.test(k) && r.att[k]).map((k) => +k.slice(1)).sort()};
     }).sort((a, b) => b.at - a.at);
     return {course: {title: c.title || "", partnerName: c.partnerName || "", startDate: c.startDate || "", endDate: c.endDate || "",
-      timeText: c.timeText || "", seats: +c.seats || 0, status: c.status || ""}, regs, at: Date.now()};
+      timeText: c.timeText || "", seats: +c.seats || 0, status: c.status || "", sessions: Math.max(1, Math.min(10, +c.sessions || 1))}, regs, at: Date.now()};
   }
 
   throw new HttpsError("invalid-argument", "أمر غير معروف");

@@ -305,7 +305,7 @@
     gs.forEach(function(g){by[g].sort(function(x,y){return aKey(x.name).localeCompare(aKey(y.name),'ar')})});return {by:by,gs:gs}}
   function aText(){var G=aGroups('');var n=0;return G.gs.map(function(g){return '📍 '+(g===UNK?'محافظة غير محددة':g)+' ('+G.by[g].filter(function(a){return !a.hidden}).length+')\n'+G.by[g].filter(function(a){return !a.hidden}).map(function(a){return (++n)+'. '+a.name}).join('\n')}).join('\n\n')}
   function aVotes(){
-    var S2=(R.snaps||[]).slice().sort(function(a,b){return a.day<b.day?1:-1}),cur=S2[0],prv=S2[1];if(!cur)return null;
+    var S2=(R.snaps||[]).slice().sort(function(a,b){return SK(a)<SK(b)?1:-1}),cur=S2[0],prv=S2[1];if(!cur)return null;
     var m={},pm={};(cur.rows||[]).forEach(function(r){if(r.id&&r.inc!==false)m[r.id]=r.v});if(prv)(prv.rows||[]).forEach(function(r){if(r.id&&r.inc!==false)pm[r.id]=r.v});
     var st=new Date(cur.stamp||cur.day),h=st.getHours();var when=st.getDate()+'/'+(st.getMonth()+1)+' '+(h%12||12)+':'+String(st.getMinutes()).padStart(2,'0')+(h<12?' ص':' م');
     return {m:m,pm:pm,when:when,hasPrev:!!prv};
@@ -532,8 +532,11 @@
     }
     return cv;
   }
+  function SK(s){return String((s&&(s.stamp||(s.day+'T12:00')))||'').slice(0,16)}
+  function SL(s){var k=SK(s);return k.slice(0,10)+' '+k.slice(11,16)}
   async function rLoadSnaps(){try{var r=await AP({action:'snapList'});R.snaps=r.snaps||[]}catch(e){R.snaps=[];R.err=aErr(e)}if(S.view==='assoc')render()}
-  function prevOf(day){return (R.snaps||[]).filter(function(s){return s.day<day}).sort(function(a,b){return a.day<b.day?1:-1})[0]||null}
+  // كل قراءة نشرة لوحدها حسب تاريخها وساعتها (مش يوم واحد لكل تاريخ)، علشان قرايتين في نفس اليوم ما يمسحوش بعض
+  function prevOf(st){st=String(st||'');if(st.length<=10)st+='T23:59';return (R.snaps||[]).filter(function(s){return SK(s)<st}).sort(function(a,b){return SK(a)<SK(b)?1:-1})[0]||null}
   function rBox(){
     if(R.snaps===null)rLoadSnaps();
     var now=new Date(),loc=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,16);
@@ -541,7 +544,7 @@
       '<p style="font-size:11.5px;color:#5e7282;margin:6px 0;line-height:1.8">ارفع ملف الريأكتات (CSV) بتاع النهارده، وهيطلعلك الداشبورد والصورتين ونص البوست. الأرقام دي للأدمن بس، ومش بتظهر في صفحة الجمعيات.</p>'+
       '<label style="'+LBL+'">وقت القراءة</label><input id="tr-t" type="datetime-local" style="'+INP+'" value="'+(R.cur?R.cur.stamp.slice(0,16):loc)+'">'+
       '<label style="'+LBL+'">ملف الريأكتات</label><input id="tr-f" type="file" accept=".csv,text/csv" style="'+INP+';font-size:12px">'+
-      (R.snaps&&R.snaps.length?'<label style="'+LBL+'">أو افتح نشرة قديمة</label><select id="tr-old" style="'+INP+'"><option value="">—</option>'+R.snaps.map(function(s){return '<option value="'+s.day+'"'+(R.cur&&R.cur.day===s.day&&R.saved?' selected':'')+'>'+s.day+'</option>'}).join('')+'</select>':'')+
+      (R.snaps&&R.snaps.length?'<label style="'+LBL+'">أو افتح نشرة قديمة</label><select id="tr-old" style="'+INP+'"><option value="">—</option>'+R.snaps.slice().sort(function(a,b){return SK(a)<SK(b)?1:-1}).map(function(s){return '<option value="'+SK(s)+'"'+(R.cur&&SK(R.cur)===SK(s)&&R.saved?' selected':'')+'>'+SL(s)+'</option>'}).join('')+'</select>':'')+
       '<div id="tr-out">'+(R.cur?rDash():'')+'</div></details>';
     return h;
   }
@@ -565,12 +568,12 @@
   }
   function rBind(){
     var f=g('tr-f');if(f)f.onchange=function(){var file=f.files[0];if(!file)return;var rd=new FileReader();rd.onload=function(){
-      try{var t=g('tr-t').value||new Date().toISOString().slice(0,16);var rows=parseVotes(rd.result);R.cur={day:t.slice(0,10),stamp:t,rows:rows};R.prev=prevOf(R.cur.day);R.saved=false;render();T('✅ اتقرا '+rows.length+' كارت')}catch(e){T('❌ '+e.message)}};rd.readAsText(file,'utf-8')};
-    var o=g('tr-old');if(o)o.onchange=function(){var s=(R.snaps||[]).find(function(x){return x.day===o.value});if(!s)return;R.cur={day:s.day,stamp:s.stamp||s.day+'T12:00',rows:s.rows};R.prev=prevOf(s.day);R.saved=true;render()};
+      try{var t=g('tr-t').value||new Date().toISOString().slice(0,16);var rows=parseVotes(rd.result);R.cur={day:t.slice(0,10),stamp:t,rows:rows};R.prev=prevOf(SK(R.cur));R.saved=false;render();T('✅ اتقرا '+rows.length+' كارت')}catch(e){T('❌ '+e.message)}};rd.readAsText(file,'utf-8')};
+    var o=g('tr-old');if(o)o.onchange=function(){var s=(R.snaps||[]).find(function(x){return SK(x)===o.value});if(!s)return;R.cur={day:s.day,stamp:s.stamp||s.day+'T12:00',rows:s.rows};R.prev=prevOf(SK(s));R.saved=true;render()};
     var rv=g('tr-rev');if(rv)rv.onchange=function(){try{localStorage.setItem('tm_assoc_review',rv.value)}catch(e){}render()};
     document.querySelectorAll('[data-trinc]').forEach(function(c){c.onchange=function(){R.cur.rows[+c.dataset.trinc].inc=c.checked;R.saved=false;render()}});
     var sv=g('tr-save');if(sv)sv.onclick=async function(){this.disabled=true;try{await AP({action:'snapSave',day:R.cur.day,stamp:R.cur.stamp,rows:R.cur.rows});R.saved=true;
-      R.snaps=(R.snaps||[]).filter(function(s){return s.day!==R.cur.day}).concat([{day:R.cur.day,stamp:R.cur.stamp,rows:R.cur.rows}]).sort(function(a,b){return a.day<b.day?1:-1});T('✅ النشرة اتحفظت');render()}catch(e){this.disabled=false;T('❌ '+aErr(e))}};
+      R.snaps=(R.snaps||[]).filter(function(s){return SK(s)!==SK(R.cur)}).concat([{day:R.cur.day,stamp:R.cur.stamp,rows:R.cur.rows}]).sort(function(a,b){return SK(a)<SK(b)?1:-1});T('✅ النشرة اتحفظت');render()}catch(e){this.disabled=false;T('❌ '+aErr(e))}};
     var ps=g('tr-post');if(ps)ps.onclick=async function(){var t=rPost(rCalc(R.cur,R.prev));try{await navigator.clipboard.writeText(t);T('📋 اتنسخ نص البوست')}catch(e){prompt('انسخ:',t)}};
     document.querySelectorAll('[data-trimg]').forEach(function(b){b.onclick=async function(){var w=+b.dataset.trimg,d=sheet(w===1?'🖼️ أعلى 10':'🖼️ أبطال المحافظات'+(w===3?' ٢/٢':''),'<div id="tri" style="text-align:center;color:#5e7282;padding:20px">⏳ بنرسم…</div>');
       var cv=await rImg(rCalc(R.cur,R.prev),w),bl=await blobOf(cv),fn='نشرة التصويت '+R.cur.day+(w===1?' - أعلى 10':' - أبطال المحافظات'+(w===3?' 2':''))+'.png',el=d.querySelector('#tri');

@@ -9964,7 +9964,7 @@ async function attPanel(c,op,s){
   catch(e){ box.innerHTML='<div class="aca-small" style="color:#b42318">❌ '+esc(/not-found|internal/i.test(String(e.code||''))?'محتاجة deploy للـ function academyAttend':(e.message||e))+'</div>'; return; }
   var regs=regsOf(c.id), act=regs.filter(function(r){return r.status!=='cancelled';}), conf=regs.filter(function(r){return r.status==='confirmed'||r.status==='attended';}).length;
   var selfC=act.filter(function(r){return r.selfConfirmedAt;}).length, autoC=regs.filter(function(r){return r.status==='confirmed'&&!r.selfConfirmedAt;});
-  var h='<div class="aca-small" style="margin-bottom:8px">🎟️ أكّدوا بنفسهم: <b>'+selfC+'</b> من <b>'+act.length+'</b> مسجل • ✅ حالتهم مؤكد: <b>'+conf+'</b> • 🎓 حضروا كل الجلسات: <b>'+regs.filter(function(r){return r.status==='attended';}).length+'</b></div>'+
+  var h='<div class="aca-small" style="margin-bottom:8px">🎟️ أكّدوا بنفسهم: <b>'+selfC+'</b> من <b>'+act.length+'</b> مسجل • ✅ حالتهم مؤكد: <b>'+conf+'</b> • 🎓 '+(c.certAny?'حالتهم «حضر»':'حضروا كل الجلسات')+': <b>'+regs.filter(function(r){return r.status==='attended';}).length+'</b></div>'+
     (!c.requireConfirm?'<div class="aca-small" style="background:#fff7e6;border-radius:9px;padding:8px;margin-bottom:8px">💡 التدريب ده كل اللي بيسجل فيه بيبقى «مؤكد» على طول. لو عايز التأكيد يبقى بإيد المتدرب، من ✏️ تعديل خلي «تأكيد الحضور قبل التدريب» = أيوه.</div>':
       (autoC.length?'<button class="aca-b" id="att-reset" style="width:100%;margin-bottom:8px;background:#fff7e6;color:#7a4b00">↩️ رجّع '+autoC.length+' مسجل اتأكدوا تلقائي لـ «جديد» (لحد ما يأكدوا بنفسهم)</button>':''));
   for(var k=1;k<=st.sessions;k++){ var x=st.codes[k]||{}, n=regs.filter(function(r){return r.att&&r.att['s'+k];}).length;
@@ -9975,11 +9975,25 @@ async function attPanel(c,op,s){
       '<div class="aca-row" style="margin-top:6px">'+(x.open?'<button class="aca-b r" data-att="close" data-s="'+k+'" style="flex:1">⏹️ اقفل الكود</button>':'<button class="aca-b g" data-att="open" data-s="'+k+'" style="flex:1">▶️ افتح الكود</button>')+
       '<button class="aca-b" data-att="new" data-s="'+k+'">🔄 كود جديد</button></div></div>';
   }
+  if(st.sessions>1){ var anyAtt=regs.filter(function(r){return r.status!=='cancelled'&&r.status!=='attended'&&r.att&&Object.keys(r.att).some(function(k){return /^s\d+$/.test(k)&&r.att[k];});});
+    h+='<div style="border:1.5px solid #d6e0ea;border-radius:12px;padding:10px;margin-bottom:8px;background:#f8fafc"><div class="t" style="font-weight:800;color:#1a3a6e;margin-bottom:6px">🎓 مين ياخد الشهادة؟</div>'+
+      '<label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700;margin:4px 0"><input type="radio" name="att-rule" value="all"'+(c.certAny?'':' checked')+'> اللي حضر كل الجلسات ('+st.sessions+' من '+st.sessions+')</label>'+
+      '<label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700;margin:4px 0"><input type="radio" name="att-rule" value="any"'+(c.certAny?' checked':'')+'> أي حد حضر جلسة واحدة على الأقل</label>'+
+      (c.certAny&&anyAtt.length?'<button class="aca-b g" id="att-sync" style="width:100%;margin-top:6px">🎓 حوّل '+anyAtt.length+' حضروا جلسة لـ «حضر» علشان ياخدوا الشهادة</button>':'')+'</div>'; }
   h+='<div class="aca-row"><button class="aca-b p" id="att-copy" style="flex:1">📋 نسخ لينك الحضور</button><button class="aca-b" id="att-ref">🔄 تحديث الأرقام</button></div>'+
     '<div class="aca-small" style="margin-top:6px">نفس اللينك للتأكيد قبل التدريب ولكود الحضور وقت الجلسة. ابعته برسالة «📅 أكّد حضورك» قبلها بيومين، وحطه في شات الجلسة مع الكود. الكود بيتقفل لوحده بعد 4 ساعات.</div>';
   box.innerHTML=h;
   box.querySelectorAll('[data-att]').forEach(function(b){ b.onclick=function(){ var o=b.getAttribute('data-att'); if(o==='new'&&!confirm('الكود القديم هيبطل. نكمل؟')) return; attPanel(c,o,+b.getAttribute('data-s')); }; });
   $('att-copy').onclick=function(){ copy(attUrl(c),'✅ اتنسخ لينك الحضور'); };
+  box.querySelectorAll('input[name="att-rule"]').forEach(function(rb){ rb.onchange=async function(){ var on=rb.value==='any';
+    if(on&&!confirm('الشهادة هتبقى لأي حد حضر جلسة واحدة على الأقل، واللي هيسجل كود من دلوقتي هيتحول «حضر» على طول. نكمل؟')){ attPanel(c); return; }
+    try{ await getDb().collection('courses').doc(c.id).update({certAny:on,updatedAt:FV().serverTimestamp()}); c.certAny=on; say(on?'✅ الشهادة بقت لأي حد حضر جلسة':'✅ الشهادة للي حضر كل الجلسات'); attPanel(c); }
+    catch(e){ say('❌ '+(e.message||e)); attPanel(c); } }; });
+  if($('att-sync')) $('att-sync').onclick=async function(){ var ids=regs.filter(function(r){return r.status!=='cancelled'&&r.status!=='attended'&&r.att&&Object.keys(r.att).some(function(k){return /^s\d+$/.test(k)&&r.att[k];});}).map(function(r){return r.id;});
+    if(!ids.length) return; if(!confirm('هيتحول '+ids.length+' مسجل لحالة «🎓 حضر». نكمل؟')) return;
+    var d=getDb(); try{ for(var i=0;i<ids.length;i+=400){ var b=d.batch(); ids.slice(i,i+400).forEach(function(id){ b.update(d.collection('course_registrations').doc(id),{status:'attended',updatedAt:FV().serverTimestamp()}); }); await b.commit(); }
+      A.regs.forEach(function(r){ if(ids.indexOf(r.id)>-1) r.status='attended'; }); say('🎓 اتحولوا «حضر» — تقدر تطلّع الشهادات دلوقتي'); renderRegs(); updateCount(); attPanel(c); }
+    catch(e){ say('❌ '+(e.message||e)); } };
   if($('att-reset')) $('att-reset').onclick=async function(){
     if(!confirm('هيرجع '+autoC.length+' مسجل لحالة «جديد»، ولما يأكدوا من لينك الحضور هيرجعوا «مؤكد». نكمل؟')) return;
     var d=getDb(), ids=autoC.map(function(r){return r.id;});

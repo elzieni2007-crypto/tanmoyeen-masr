@@ -61,7 +61,7 @@ input.code{letter-spacing:10px;font-size:28px;font-weight:900}
         '<button class="btn g" id="go">✅ سجّل حضوري</button><div class="msg" id="m"></div>'+
         '<div id="walk"></div>'+
         '<button class="sw" id="mailsw">'+(byMail?'📱 أسجل برقم الموبايل':'🤔 نسيت الرقم اللي سجلت بيه؟ سجّل بالإيميل')+'</button>'+
-        (I.sessions>1?'<div class="sub" style="margin-top:10px">التدريب '+I.sessions+' جلسات، والشهادة للي يسجل حضوره في كل الجلسات.</div>':'')+
+        (I.sessions>1?'<div class="sub" style="margin-top:10px">التدريب '+I.sessions+' جلسات، والشهادة '+(I.certAny?'لأي حد يسجل حضوره في جلسة واحدة على الأقل':'للي يسجل حضوره في كل الجلسات')+'.</div>':'')+
         '<button class="sw" id="newsw">🆕 حاضر الجلسة ومسجلتش في التدريب قبل كده؟ سجّل هنا</button>'+
         // وقت الجلسة مفيش لزوم لزرار «أكّد حضورك»: تسجيل الكود نفسه بيأكد الحضور
         (I.open?'':'<button class="sw" id="sw">لسه ماأكدتش حضورك؟ أكّد من هنا</button>')+'</div>';
@@ -69,7 +69,7 @@ input.code{letter-spacing:10px;font-size:28px;font-weight:900}
       document.getElementById('mailsw').onclick=function(){I._mail=!byMail;render()};
       document.getElementById('newsw').onclick=function(){walkForm('')};
       var okMsg=function(r){return '<div class="ok">'+(r.already?'👍 حضورك في الجلسة '+r.s+' متسجل من قبل كده يا '+esc(r.name):'🎉 أهلا '+esc(r.name)+'، حضورك في الجلسة '+(r.total>1?r.s+' ':'')+'اتسجل')+
-            (r.total>1?'<br><span style="font-weight:600">حضرت '+r.done+' من '+r.total+' جلسات'+(r.done>=r.total?' — كده شهادتك مضمونة 🎓':'، كمّل باقي الجلسات علشان الشهادة')+'</span>':'<br><span style="font-weight:600">شهادتك هتوصلك بعد التدريب 🎓</span>')+'</div>'};
+            (r.total>1?'<br><span style="font-weight:600">حضرت '+r.done+' من '+r.total+' جلسات'+((r.certOk||r.done>=r.total)?' — كده شهادتك مضمونة 🎓':'، كمّل باقي الجلسات علشان الشهادة')+'</span>':'<br><span style="font-weight:600">شهادتك هتوصلك بعد التدريب 🎓</span>')+'</div>'};
       // فورم التسجيل وقت الجلسة (للي مسجلش قبل كده)
       function walkForm(note){var w=document.getElementById('walk'),ph=document.getElementById('ph'),em=document.getElementById('em');
         w.innerHTML='<div style="background:#f3f7fb;border-radius:14px;padding:14px;margin-top:12px">'+

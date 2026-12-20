@@ -1246,7 +1246,7 @@ exports.academyAttend = onCall({region: "europe-west1"}, async (request) => {
     let open = 0;
     for (let s = 1; s <= total; s++) if (isOpen(codes[s])) { open = s; break; }
     return {title: c.title || "", partnerName: c.partnerName || "", timeText: c.timeText || "", startDate: c.startDate || "", endDate: c.endDate || "",
-      sessions: total, open, finished: c.status === "finished"};
+      sessions: total, open, finished: c.status === "finished", certAny: c.certAny === true};
   }
 
   if (d.action === "state" || d.action === "code") {
@@ -1378,9 +1378,11 @@ exports.academyAttend = onCall({region: "europe-west1"}, async (request) => {
     for (let s = 1; s <= total; s++) if (att["s" + s]) done++;
     const up = {updatedAt: FieldValue.serverTimestamp()};
     if (!already) up["att.s" + hit] = FieldValue.serverTimestamp();
-    if (done >= total && r.status !== "attended") up.status = "attended";
+    // certAny: الشهادة لأي حد حضر جلسة واحدة على الأقل (إعداد من الأدمن لكل تدريب)
+    const need = c.certAny === true ? 1 : total;
+    if (done >= need && r.status !== "attended") up.status = "attended";
     await regRef.update(up);
-    return {name: first, s: hit, already, done, total};
+    return {name: first, s: hit, already, done, total, certOk: done >= need, certAny: c.certAny === true};
   }
 
   throw new HttpsError("invalid-argument", "أمر غير معروف");

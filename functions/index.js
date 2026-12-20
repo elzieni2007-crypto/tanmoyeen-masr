@@ -1442,7 +1442,7 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
     const cfg = cs.exists ? cs.data() : {};
     let items = ls.docs.map((x) => {
       const v = x.data();
-      const o = {id: x.id, name: v.name || "", gov: v.gov || "", photo: v.photo || "", hidden: v.hidden === true, late: v.late === true};
+      const o = {id: x.id, name: v.name || "", gov: v.gov || "", photo: v.photo || "", hidden: v.hidden === true, late: v.late === true, withdrawn: v.withdrawn === true};
       if (isAdmin && v.late) Object.assign(o, {phone: v.phone || "", page: v.page || "", appliedAt: v.createdAt ? v.createdAt.toMillis() : 0, possibleDup: v.possibleDup || []});
       if (isAdmin && v.regNo) o.regNo = v.regNo;
       if (isAdmin && v.cardAt) o.cardAt = v.cardAt.toMillis ? v.cardAt.toMillis() : 0;
@@ -1455,7 +1455,7 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
         assocCache = {t: Date.now(), v};
         return v;
       }
-      items = items.filter((x) => !x.hidden).map((x) => ({id: x.id, name: x.name, gov: x.gov, photo: x.photo, late: x.late}));
+      items = items.filter((x) => !x.hidden).map((x) => ({id: x.id, name: x.name, gov: x.gov, photo: x.photo, late: x.late, withdrawn: x.withdrawn}));
     }
     const v = {live: cfg.live === true, albums: cfg.albums || {}, voteClose: cfg.voteClose || "", applyClose: cfg.applyClose || ASSOC_APPLY_CLOSE, items};
     if (!isAdmin) assocCache = {t: Date.now(), v};
@@ -1535,6 +1535,14 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
 
   // تعليم إن كارت الجمعية اتعمل (اتحمل من الأدمن)، عشان نفرق بين «محتاجة كارت» و«الكارت جاهز ناقص لينكه»
   // تعليم إن الأدمن فتح واتساب للجمعية وبعتلها لينك التصويت (للمتابعة بس)
+  // جمعية اعتذرت عن الاستكمال: الكارت يفضل ظاهر، والنتيجة تتحجب من الترتيب والنشرة
+  if (act === "withdraw") {
+    const id = String(d.id || "");
+    if (!id) throw new HttpsError("invalid-argument", "بيانات ناقصة");
+    await db.collection(ASSOC_COL).doc(id).update(d.on === false ? {withdrawn: false, withdrawnAt: FieldValue.delete()} : {withdrawn: true, withdrawnAt: FieldValue.serverTimestamp()});
+    assocCache = null;
+    return {ok: true};
+  }
   if (act === "waMark") {
     const id = String(d.id || "");
     if (!id) throw new HttpsError("invalid-argument", "بيانات ناقصة");

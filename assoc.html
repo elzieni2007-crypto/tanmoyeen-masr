@@ -86,10 +86,10 @@ input{flex:1.4}select{flex:1}
   function voteUrl(a){return a.photo||(a.late?'':D.albums[a.gov||'_'])||''}
   function link(a){return GH+'assoc.html?a='+encodeURIComponent(a.id)}
   function shareText(a){return '🏆 «'+a.name+'» مرشحة لأفضل جمعية 2026 من تنمويين مصر'+(a.gov?' عن محافظة '+a.gov:'')+'\nادعمها بريأكت على صورتها في ألبوم المحافظة 👇\n'+link(a)}
-  function voteBtn(a,big){var u=voteUrl(a);
+  function voteBtn(a,big){if(a.withdrawn)return '<span class="btn off" style="background:#e8f0fb;color:#1a3a6e">💙 اعتذرت عن الاستكمال</span>';var u=voteUrl(a);
     return u?'<a class="btn v" href="'+esc(u)+'" target="_blank" rel="noopener" data-vote="'+esc(a.id)+'">🗳️ '+(big?'صوّت ليها في ألبوم المحافظة':'صوّت')+'</a>':'<span class="btn off">⏳ '+(a.late?'الكارت قريب':'الألبوم قريب')+'</span>'}
   function row(a){return '<div class="a'+(a.id===FOCUS?' hl':'')+'" id="a-'+esc(a.id)+'"><div class="n">'+esc(a.name)+(a.late?' <span class="new">🆕 إضافي</span>':'')+'</div>'+voteBtn(a)+
-    '<button class="btn s" data-sh="'+esc(a.id)+'">🔗 شير</button><button class="ed" data-ed="'+esc(a.id)+'" title="تعديل بيانات الجمعية">✏️</button></div>'}
+    (a.withdrawn?'':'<button class="btn s" data-sh="'+esc(a.id)+'">🔗 شير</button>')+'<button class="ed" data-ed="'+esc(a.id)+'" title="تعديل بيانات الجمعية">✏️</button></div>'}
   function list(){
     var q=norm(Q), by={};
     D.items.forEach(function(a){if(G&&(a.gov||UNK)!==G)return;if(q&&norm(a.name).indexOf(q)<0)return;(by[a.gov||UNK]=by[a.gov||UNK]||[]).push(a)});

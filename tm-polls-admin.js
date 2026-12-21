@@ -521,13 +521,13 @@
     L.push('🗳️ '+c.tot+' صوت لحد دلوقتي'+(c.dt>0?'.. +'+c.dt+' من آخر قراءة! 🚀':''));
     L.push('👥 '+c.cnt+' متطوع ومتطوعة • '+c.act+' عليهم أصوات • فاضل '+c.left+' يوم ⏳');L.push('');
     if(c.rk.length){L.push('🚀 طالعين زي الصاروخ:');c.rk.forEach(function(r){L.push('• '+r.name+' ('+(r.org?r.org+' • ':'')+r.gov+'): +'+r.d)});L.push('')}
-    if(c.rkTop.length)L.push('🔥 في القمة: '+c.rkTop.map(function(r){return r.name+' (+'+r.d+')'}).join(' و')+' طالعين زي الصاروخ 🚀');
+    if(c.rkTop.length)L.push('🔥 في المنافسة: '+c.rkTop.map(function(r){return r.name+' (+'+r.d+')'}).join(' و')+' طالعين زي الصاروخ 🚀');
     L.push('🏆 أعلى 10 متطوعين:');c.top.forEach(function(r,i){L.push(md[i]+' '+r.name+' | '+(r.org||'—')+' | '+r.gov+': '+r.n+(r.d>0?' (+'+r.d+')':''))});L.push('');
     L.push('🏢 الجهات اللي سابقة في المسابقة:');c.orgs.slice(0,5).forEach(function(o,i){L.push(md[i]+' '+o.name+': '+o.c+' '+(o.c>=3&&o.c<=10?'متطوعين':'متطوع')+' • '+o.n+' صوت')});
     L.push('👀 وفين باقي الجهات؟ المسابقة مفتوحة لكل متطوع من أي جمعية أو مؤسسة، والترتيب بيتغير كل يوم 🔥');L.push('');
     L.push('📍 المحافظات: '+c.govs.slice(0,4).map(function(g2){return g2.name+' ('+g2.c+' متطوع)'}).join(' • '));L.push('');
     if(c.zero)L.push('💡 ولسه '+c.zero+' متطوع ما جالهمش ولا صوت.. يعني أي متطوع ممكن يقلب الترتيب!');
-    L.push('⏰ التسجيل والتصويت لحد 31 ديسمبر الساعة 11:59 بالليل');L.push('');L.push('📌 إزاي تشارك أو تصوّت؟ الشرح واللينك في أول تعليق 👇');
+    L.push('⏰ التسجيل والتصويت لحد 31 ديسمبر الساعة 11:59 بالليل');L.push('');L.push('📌 إزاي تشارك أو تصوّت؟ الشرح في أول تعليق 👇');L.push('');L.push('🔗 سجّل أو صوّت من هنا:');L.push(GH+'volunteer.html');
     return L.join('\n')}
   async function vImg(c){
     try{await Promise.all(['900 60px Cairo','700 30px Cairo'].map(function(f){return document.fonts.load(f,'أبج')}))}catch(e){}

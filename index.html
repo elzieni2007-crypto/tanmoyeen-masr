@@ -9898,6 +9898,7 @@ function courseForm(c){
 function filtered(){
   var rs=regsOf(A.course.id);
   if(A.filter==='nocert') rs=rs.filter(function(r){ return r.certId&&!certSeen(r).seen; });
+  if(A.filter==='nocertwa') rs=rs.filter(function(r){ return r.certId&&!r.certWaAt; });
   else if(A.filter==='nowa') rs=rs.filter(function(r){ return r.status!=='cancelled'&&!r.waClickedAt&&!r.waAdded; });
   else if(A.filter!=='all') rs=rs.filter(function(r){ return (r.status||'new')===A.filter; });
   if(A.q){ var q=A.q.toLowerCase(); rs=rs.filter(function(r){ return [r.name,r.phone,r.email,r.org,r.gov].join(' ').toLowerCase().indexOf(q)>-1; }); }
@@ -10052,12 +10053,17 @@ function waLine(r){
     ' <a href="https://wa.me/'+waNumber(r.phone)+'?text='+encodeURIComponent(msg)+'" target="_blank" style="font-weight:800">💬 ابعتله اللينك</a>'+
     ' • <a href="#" data-waadd="'+esc(r.id)+'" style="font-weight:800">'+(r.waAdded?'↩️ شيل علامة الإضافة':'✔️ ضفته يدوي')+'</a>')+'</div>';
 }
+// زرار واتساب يبعت الشهادة مباشرة لرقم المتدرب برسالة جاهزة، وبيتعلّم إنها اتبعتت
+function certWaBtn(r){ var ph=waNumber(r.phone); if(!ph) return '';
+  var t=DEFAULT_TPL.filter(function(x){return x.name==='🎓 الشهادة جاهزة';})[0], msg=fill(t?t.text:'مبروك يا {الاسم} 🎉\nشهادتك جاهزة:\n{الشهادة}',A.course,r);
+  return '<div class="aca-row" style="margin-top:4px"><a class="aca-b" data-certwa="'+esc(r.id)+'" href="https://wa.me/'+ph+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" style="text-decoration:none;background:'+(r.certWaAt?'#eef2f6':'#25d366')+';color:'+(r.certWaAt?'#3c4a5c':'#fff')+';font-size:12px">'+(r.certWaAt?'✅ الشهادة اتبعتت واتساب '+waT(r.certWaAt)+' • ابعت تاني':'💬 ابعت الشهادة واتساب')+'</a></div>'; }
 function renderRegs(){
   var all=regsOf(A.course.id), cnt={all:all.length};
   all.forEach(function(r){ var s=r.status||'new'; cnt[s]=(cnt[s]||0)+1; });
   $('aca-chips').innerHTML=[['all','الكل']].concat(Object.keys(ST).map(function(k){return [k,ST[k].t];})).filter(function(x){return x[0]==='all'||cnt[x[0]];})
     .map(function(x){ return '<button class="aca-chip'+(A.filter===x[0]?' on':'')+'" data-f="'+x[0]+'">'+x[1]+' ('+(cnt[x[0]]||0)+')</button>'; }).join('')+
     (function(){ var n=all.filter(function(r){return r.certId&&!certSeen(r).seen;}).length; return n?'<button class="aca-chip'+(A.filter==='nocert'?' on':'')+'" data-f="nocert">🙈 ماشافوش الشهادة ('+n+')</button>':''; })()+
+    (function(){ var n=all.filter(function(r){return r.certId&&!r.certWaAt;}).length; return n?'<button class="aca-chip'+(A.filter==='nocertwa'?' on':'')+'" data-f="nocertwa">💬 الشهادة لسه ما اتبعتتش واتساب ('+n+')</button>':''; })()+
     (function(){ if(!A.course.waGroup) return ''; var n=all.filter(function(r){return r.status!=='cancelled'&&!r.waClickedAt&&!r.waAdded;}).length;
       return '<button class="aca-chip'+(A.filter==='nowa'?' on':'')+'" data-f="nowa">👥 مش في الجروب ('+n+')</button>'+(A.filter==='nowa'&&n?'<button class="aca-chip" id="aca-nowa-copy">📋 نسخ أرقامهم</button>':''); })();
   $('aca-chips').querySelectorAll('[data-f]').forEach(function(b){ b.onclick=function(){ A.filter=b.getAttribute('data-f'); renderRegs(); }; });
@@ -10068,11 +10074,13 @@ function renderRegs(){
     return '<div style="border-top:1px solid #eef2f6;padding:10px 0"><div class="aca-row"><input type="checkbox" data-sel="'+esc(r.id)+'"'+(A.sel&&A.sel[r.id]?' checked':'')+' style="width:18px;height:18px;flex:none"><div class="t">'+esc(r.name)+'</div><span style="font-size:10px;font-weight:800;color:'+s.c+'">'+s.t+'</span></div>'+
       '<div class="aca-small">📱 <a href="https://wa.me/'+waNumber(r.phone)+'" target="_blank" dir="ltr">'+esc(r.phone)+'</a> • ✉️ <span dir="ltr">'+esc(r.email||'')+'</span>'+(r.pushId?' • 🔔':'')+(r.sent&&Object.keys(r.sent).length?' • ✉️ '+Object.keys(r.sent).length+' رسالة':'')+'</div>'+
       '<div class="aca-small">'+[r.gov,r.org,r.jobTitle].filter(Boolean).map(esc).join(' • ')+(r.notes?'<br>💬 '+esc(r.notes):'')+'</div>'+
-      (r.dupOf?'<div class="aca-small" style="color:#b42318">🔁 تسجيل مكرر بنفس الإيميل — اتلغى تلقائي</div>':'')+(r.selfConfirmedAt?'<div class="aca-small">🎟️ أكّد حضوره بنفسه '+waT(r.selfConfirmedAt)+'</div>':'')+waLine(r)+attMarks(r)+(r.certId?'<div class="aca-small">🎓 <a href="'+certUrl(r.certId)+'&a=1" target="_blank" dir="ltr">'+esc(r.certId)+'</a> • '+certBadge(r)+'</div>':'')+
+      (r.dupOf?'<div class="aca-small" style="color:#b42318">🔁 تسجيل مكرر بنفس الإيميل — اتلغى تلقائي</div>':'')+(r.selfConfirmedAt?'<div class="aca-small">🎟️ أكّد حضوره بنفسه '+waT(r.selfConfirmedAt)+'</div>':'')+waLine(r)+attMarks(r)+(r.certId?'<div class="aca-small">🎓 <a href="'+certUrl(r.certId)+'&a=1" target="_blank" dir="ltr">'+esc(r.certId)+'</a> • '+certBadge(r)+'</div>'+certWaBtn(r):'')+
       '<div class="aca-row" style="margin-top:6px"><select data-r="'+esc(r.id)+'" style="flex:1;border:1.5px solid #d6dee8;border-radius:9px;padding:6px;font-family:Cairo,sans-serif;font-size:12px">'+
         Object.keys(ST).map(function(k){return '<option value="'+k+'"'+((r.status||'new')===k?' selected':'')+'>'+ST[k].t+'</option>';}).join('')+'</select>'+
       '<button class="aca-b r" data-del="'+esc(r.id)+'">🗑️</button></div></div>';
   }).join(''):'<div class="aca-small" style="text-align:center;padding:16px">مفيش مسجلين هنا</div>';
+  $('aca-regs').querySelectorAll('[data-certwa]').forEach(function(a){ a.addEventListener('click',function(){ var id=a.getAttribute('data-certwa'), r=A.regs.filter(function(x){return x.id===id;})[0]; if(!r) return;
+    getDb().collection('course_registrations').doc(id).update({certWaAt:FV().serverTimestamp()}).then(function(){ var dd=new Date(); r.certWaAt={toDate:function(){return dd;}}; setTimeout(renderRegs,600); }).catch(function(){}); }); });
   $('aca-regs').querySelectorAll('[data-waadd]').forEach(function(a){ a.onclick=async function(e){ e.preventDefault();
     var id=a.getAttribute('data-waadd'), r=A.regs.filter(function(x){return x.id===id;})[0]; if(!r) return; var v=!r.waAdded;
     try{ await getDb().collection('course_registrations').doc(id).update({waAdded:v,updatedAt:FV().serverTimestamp()}); r.waAdded=v; say(v?'✅ اتعلّم إنه اتضاف':'↩️ اتشالت العلامة'); renderRegs(); }

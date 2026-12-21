@@ -10066,7 +10066,7 @@ function renderRegs(){
     (function(){ var n=all.filter(function(r){return r.certId&&!r.certWaAt;}).length; return n?'<button class="aca-chip'+(A.filter==='nocertwa'?' on':'')+'" data-f="nocertwa">💬 الشهادة لسه ما اتبعتتش واتساب ('+n+')</button>':''; })()+
     (function(){ if(!A.course.waGroup) return ''; var n=all.filter(function(r){return r.status!=='cancelled'&&!r.waClickedAt&&!r.waAdded;}).length;
       return '<button class="aca-chip'+(A.filter==='nowa'?' on':'')+'" data-f="nowa">👥 مش في الجروب ('+n+')</button>'+(A.filter==='nowa'&&n?'<button class="aca-chip" id="aca-nowa-copy">📋 نسخ أرقامهم</button>':''); })();
-  $('aca-chips').querySelectorAll('[data-f]').forEach(function(b){ b.onclick=function(){ A.filter=b.getAttribute('data-f'); renderRegs(); }; });
+  $('aca-chips').querySelectorAll('[data-f]').forEach(function(b){ b.onclick=function(){ A.filter=b.getAttribute('data-f'); if(A.filter==='nocert'&&A.course){ loadCertStats(A.course.id).then(renderRegs); } else renderRegs(); }; });
   if($('aca-nowa-copy')) $('aca-nowa-copy').onclick=function(){ copy(filtered().map(function(r){return r.phone;}).join('\n'),'✅ اتنسخت الأرقام — ضيفهم للجروب من واتساب'); };
   var rs=filtered();
   $('aca-regs').innerHTML=rs.length?rs.map(function(r){

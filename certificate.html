@@ -177,13 +177,10 @@ body{background:#eef3f8;font-family:Cairo,Tahoma,sans-serif;color:#1d2733;min-he
         if(needOwn) upd.ownerViewedAt=FVx.serverTimestamp();
         upd.lastViewedAt=FVx.serverTimestamp();
       } else { if(last) return; upd[kind]=FVx.increment(1); }
-      var ref=firebase.firestore().collection('certificates').doc(id);
       function ok(){ try{ localStorage.setItem(k,String(Date.now())); }catch(e){} if(upd.ownerViewedAt) c.ownerViewedAt=true; if(upd.firstViewedAt) c.firstViewedAt=true; }
-      ref.update(upd).then(ok).catch(function(){
-        // لو جهاز تاني سجّل أول فتح في نفس اللحظة، نعيد من غير التواريخ الأولى
-        if(!upd.firstViewedAt&&!upd.ownerViewedAt) return;
-        delete upd.firstViewedAt; delete upd.ownerViewedAt; ref.update(upd).then(ok).catch(function(e){ console.warn('track',e); });
-      });
+      // التسجيل بيتم من السيرفر (academyAttend/certTrack)
+      fetch('https://europe-west1-tanmoyeen-masr26.cloudfunctions.net/academyAttend',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({data:{action:'certTrack',id:id,kind:kind,first:!!upd.views,own:!!upd.ownerViewedAt}})}).then(function(r){ if(r.ok) ok(); }).catch(function(e){ console.warn('track',e); });
     }
     track('view');
     var url=location.origin+location.pathname+'?id='+encodeURIComponent(id);

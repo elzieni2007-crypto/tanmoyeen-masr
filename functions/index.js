@@ -1247,6 +1247,24 @@ async function attFail(request) {
 }
 exports.academyAttend = onCall({region: "europe-west1"}, async (request) => {
   const d = request.data || {};
+  // متابعة فتح الشهادات من السيرفر (أعداد وتواريخ بس، من غير بيانات شخصية) علشان ما تعتمدش على قواعد Firestore
+  if (d.action === "certTrack") {
+    const id = String(d.id || "").slice(0, 80);
+    const kind = ["view", "downloads", "shares"].includes(d.kind) ? d.kind : "";
+    if (!/^[A-Za-z0-9_-]{4,80}$/.test(id) || !kind) return {ok: false};
+    const ref = db.collection("certificates").doc(id);
+    const cs0 = await ref.get();
+    if (!cs0.exists) return {ok: false};
+    const x = cs0.data() || {}; const up = {};
+    if (kind === "view") {
+      if (d.first) up.views = FieldValue.increment(1);
+      if (!x.firstViewedAt) up.firstViewedAt = FieldValue.serverTimestamp();
+      if (d.own && !x.ownerViewedAt) up.ownerViewedAt = FieldValue.serverTimestamp();
+      up.lastViewedAt = FieldValue.serverTimestamp();
+    } else up[kind] = FieldValue.increment(1);
+    await ref.update(up);
+    return {ok: true};
+  }
   const cid = String(d.cid || "").slice(0, 80);
   if (!/^[A-Za-z0-9_-]{6,80}$/.test(cid)) throw new HttpsError("invalid-argument", "التدريب مش صحيح");
   const attRef = db.collection("academy_att").doc(cid);

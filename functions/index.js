@@ -1051,6 +1051,22 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
   const d = request.data || {};
   const act = String(d.action || "");
 
+  // قراءات نشرة المتطوعين اليومية: بنحفظ عدد أصوات كل متطوع وقت القراءة علشان نحسب الزيادة
+  if (act === "volSnapSave") {
+    const poll = String(d.poll || "");
+    if (!/^volunteer\d{4}$/.test(poll)) throw new HttpsError("invalid-argument", "الاستفتاء مش صحيح");
+    const rows = (Array.isArray(d.rows) ? d.rows : []).slice(0, 3000).map((r) => ({id: String(r.id || "").slice(0, 80), n: Math.max(0, Math.floor(+r.n || 0))})).filter((r) => r.id);
+    const stamp = String(d.stamp || "").slice(0, 16);
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(stamp)) throw new HttpsError("invalid-argument", "وقت القراءة مش مظبوط");
+    await db.collection("poll_snaps").doc(poll + "_" + stamp.replace(":", "")).set({poll, stamp, rows, savedAt: FieldValue.serverTimestamp()});
+    return {ok: true};
+  }
+  if (act === "volSnapList") {
+    const poll = String(d.poll || "");
+    const q = await db.collection("poll_snaps").where("poll", "==", poll).get();
+    return {snaps: q.docs.map((x) => ({stamp: x.data().stamp, rows: x.data().rows || []})).sort((a, b) => (a.stamp < b.stamp ? 1 : -1)).slice(0, 60)};
+  }
+
   if (act === "emails") {
     const uids = [...new Set((Array.isArray(d.uids) ? d.uids : []).map(String).filter(Boolean))].slice(0, 2000);
     const map = {};

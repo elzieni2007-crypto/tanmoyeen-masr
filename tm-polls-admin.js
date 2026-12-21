@@ -203,7 +203,7 @@
     if(S.view==='vol'){
       h+='<div style="display:flex;gap:6px;margin-bottom:8px"><a href="'+FB+'vote.html?p='+VOL+'&admin" target="_blank" style="flex:1;text-align:center;padding:9px;border-radius:10px;background:#f6a609;color:#3b2600;font-weight:800;text-decoration:none;font-size:12.5px">⚙️ إعدادات المسابقة</a>'+
         '<button data-copy="'+esc(GH+'volunteer.html')+'" style="flex:1;padding:9px;border-radius:10px;border:1px solid #1a3a6e;background:#fff;color:#1a3a6e;font-weight:800;font-family:Cairo,sans-serif;font-size:12.5px">🔗 لينك المسابقة</button></div>'+
-        shareRow(GH+'volunteer.html',VOL_TXT)+
+        shareRow(GH+'volunteer.html',VOL_TXT)+vBox()+
         '<details style="background:#f4f8fc;border:1px solid #dbe6f1;border-radius:10px;padding:8px 10px;margin-bottom:8px"><summary style="font-weight:800;color:#1a3a6e;font-size:12.5px;cursor:pointer">✏️ نص رسالة الواتساب</summary>'+
         '<p style="font-size:11px;color:#5e7282;margin:6px 0">استخدم {الاسم} و{اللينك} و{الشهادة} وهيتبدلوا لكل متطوع.</p><textarea id="tpa-msg" style="width:100%;min-height:150px;font-family:Cairo,sans-serif;font-size:12.5px;border:1px solid #cdd8e4;border-radius:8px;padding:8px;box-sizing:border-box">'+esc(curMsg())+'</textarea>'+
         '<div style="display:flex;gap:6px"><button id="tpa-msave" style="flex:1;padding:8px;border:0;border-radius:8px;background:#1a3a6e;color:#fff;font-family:Cairo,sans-serif;font-weight:800">حفظ النص</button><button id="tpa-mdef" style="padding:8px;border:1px solid #1a3a6e;border-radius:8px;background:#fff;color:#1a3a6e;font-family:Cairo,sans-serif">الأصلي</button></div></details>'+
@@ -237,7 +237,8 @@
     }
     box.innerHTML=h;bind();
   }
-  function bind(){
+  function bind(){try{vBind()}catch(e){}
+
     var box=g('tpa-body');
     var re=g('tpa-re');if(re)re.onclick=function(){if(S.view==='assoc'){A.items=null;render()}else load()};
     var sp=g('tpa-start');if(sp)sp.onclick=startPerson;
@@ -495,6 +496,76 @@
     if(c.zero.length)L.push('','👀 محافظات لسه على صفر: '+c.zero.join(' • '),'جمعيات المحافظات دي.. لقب «بطل المحافظة» لسه مفتوح لأي حد!');
     L.push('','🔎 دوّر على جمعيتك وادعمها بريأكت على كارتها:',GH+'assoc.html','','⚠️ الأرقام قراءة لحظية، والنتيجة الرسمية بعد قفل التصويت 31 ديسمبر الساعة 11:59 بالليل');return L.join('\n')}
   function ell(x,t,w){if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'}
+  // ---------- 📊 نشرة المتطوعين اليومية (أعلى 10 + الجهات + المحافظات) ----------
+  var VB={snaps:null,cmp:'',err:'',open:false};
+  function vOrg(o){var t=String(o||'').replace(/[ًٌٍَُِّْـ]/g,'').replace(/ة/g,'ه').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c)});
+    var F=[[/صناع الحيا/,'صناع الحياة'],[/2030/,'شباب 2030 للتنمية'],[/فرسان الخير/,'فرسان الخير'],[/حياه كريمه/,'حياة كريمة'],[/كاريتاس|كريتاس/,'كاريتاس مصر'],[/مكافحه.*الادمان|علاج الادمان/,'صندوق مكافحة وعلاج الإدمان'],[/مستقبلنا حلمنا/,'مستقبلنا حلمنا'],[/الهلال الاحمر/,'الهلال الأحمر المصري'],[/^(جمعيه |مؤسسه )?رساله/,'رسالة'],[/بنك الطعام/,'بنك الطعام المصري'],[/مصر الخير/,'مصر الخير'],[/غيث/,'مؤسسة غيث'],[/انا مصري/,'أنا مصري للتنمية'],[/المجلس الوطن/,'المجلس الوطني للتنمية والتدريب']];
+    for(var i=0;i<F.length;i++)if(F[i][0].test(t))return F[i][1];var r=String(o||'').trim();return r.length<3?'':r}
+  function vNow(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())}
+  function vWhen(st){var d=new Date(st),h=d.getHours();return d.getDate()+' '+MON[d.getMonth()]+' '+(h%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+(h<12?' ص':' م')}
+  async function vLoadSnaps(){try{var r=await PA({action:'volSnapList',poll:VOL});VB.snaps=r.snaps||[];VB.err=''}catch(e){VB.snaps=[];VB.err=fnErr(e)}
+    if(!VB.cmp){var lim=Date.now()-12*3600e3,o=VB.snaps.find(function(s){return new Date(s.stamp).getTime()<=lim})||VB.snaps[0];VB.cmp=o?o.stamp:''}if(S.view==='vol')render()}
+  function vCalc(){var L=(S.vols||[]).filter(function(c){return c.active!==false}),snap=(VB.snaps||[]).find(function(s){return s.stamp===VB.cmp}),pm={};
+    if(snap)snap.rows.forEach(function(r){pm[r.id]=r.n});
+    var rows=L.map(function(c){var n=c.n||0;return {id:c.id,name:String(c.name||'').trim(),org:vOrg(c.org),gov:c.gov||c.field||'',n:n,d:snap&&pm[c.id]!==undefined?n-pm[c.id]:(snap?n:null)}});
+    rows.sort(function(a,b){return b.n-a.n});var top=rows.slice(0,10);
+    var rk=snap?rows.filter(function(r){return r.d>0}).sort(function(a,b){return b.d-a.d}).slice(0,3):[];
+    var rkTop=top.filter(function(r){return r.d>=15}).sort(function(a,b){return b.d-a.d}).slice(0,2);
+    var O={},G={};rows.forEach(function(r){if(r.org){var o=O[r.org]=O[r.org]||{name:r.org,c:0,n:0};o.c++;o.n+=r.n}if(r.gov){var g2=G[r.gov]=G[r.gov]||{name:r.gov,c:0,n:0};g2.c++;g2.n+=r.n}});
+    var orgs=Object.keys(O).map(function(k){return O[k]}).sort(function(a,b){return b.c-a.c||b.n-a.n}),govs=Object.keys(G).map(function(k){return G[k]}).sort(function(a,b){return b.c-a.c||b.n-a.n});
+    var tot=rows.reduce(function(a,r){return a+r.n},0),ptot=snap?snap.rows.reduce(function(a,r){return a+r.n},0):null;
+    var end=new Date('2026-12-31T23:59:00'),left=Math.max(0,Math.ceil((end-new Date())/864e5));
+    return {rows:rows,top:top,rk:rk,rkTop:rkTop,orgs:orgs,govs:govs,tot:tot,dt:ptot==null?null:tot-ptot,cnt:rows.length,act:rows.filter(function(r){return r.n>0}).length,zero:rows.filter(function(r){return !r.n}).length,left:left,snap:snap,when:vWhen(vNow())}}
+  function vPost(c){var md=['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'],L=[];
+    L.push('🙋 حصاد مسابقة أفضل متطوع 2026');L.push('🕘 قراءة '+c.when);L.push('');
+    L.push('🗳️ '+c.tot+' صوت لحد دلوقتي'+(c.dt>0?'.. +'+c.dt+' من آخر قراءة! 🚀':''));
+    L.push('👥 '+c.cnt+' متطوع ومتطوعة • '+c.act+' عليهم أصوات • فاضل '+c.left+' يوم ⏳');L.push('');
+    if(c.rk.length){L.push('🚀 طالعين زي الصاروخ:');c.rk.forEach(function(r){L.push('• '+r.name+' ('+(r.org?r.org+' • ':'')+r.gov+'): +'+r.d)});L.push('')}
+    if(c.rkTop.length)L.push('🔥 في القمة: '+c.rkTop.map(function(r){return r.name+' (+'+r.d+')'}).join(' و')+' طالعين زي الصاروخ 🚀');
+    L.push('🏆 أعلى 10 متطوعين:');c.top.forEach(function(r,i){L.push(md[i]+' '+r.name+' | '+(r.org||'—')+' | '+r.gov+': '+r.n+(r.d>0?' (+'+r.d+')':''))});L.push('');
+    L.push('🏢 الجهات اللي سابقة في المسابقة:');c.orgs.slice(0,5).forEach(function(o,i){L.push(md[i]+' '+o.name+': '+o.c+' '+(o.c>=3&&o.c<=10?'متطوعين':'متطوع')+' • '+o.n+' صوت')});
+    L.push('👀 وفين باقي الجهات؟ المسابقة مفتوحة لكل متطوع من أي جمعية أو مؤسسة، والترتيب بيتغير كل يوم 🔥');L.push('');
+    L.push('📍 المحافظات: '+c.govs.slice(0,4).map(function(g2){return g2.name+' ('+g2.c+' متطوع)'}).join(' • '));L.push('');
+    if(c.zero)L.push('💡 ولسه '+c.zero+' متطوع ما جالهمش ولا صوت.. يعني أي متطوع ممكن يقلب الترتيب!');
+    L.push('⏰ التسجيل والتصويت لحد 31 ديسمبر الساعة 11:59 بالليل');L.push('');L.push('📌 إزاي تشارك أو تصوّت؟ الشرح واللينك في أول تعليق 👇');
+    return L.join('\n')}
+  async function vImg(c){
+    try{await Promise.all(['900 60px Cairo','700 30px Cairo'].map(function(f){return document.fonts.load(f,'أبج')}))}catch(e){}
+    var cv=document.createElement('canvas');cv.width=1080;cv.height=1350;var x=cv.getContext('2d');x.direction='rtl';x.textBaseline='middle';
+    var gr=x.createLinearGradient(0,0,700,1350);gr.addColorStop(0,'#1a3a6e');gr.addColorStop(1,'#0c2347');x.fillStyle=gr;x.fillRect(0,0,1080,1350);
+    var T=function(t,X,Y,font,col,al){x.font=font;x.fillStyle=col;x.textAlign=al||'right';x.fillText(t,X,Y)};
+    T('🙋 أفضل متطوع 2026 • نشرة التصويت',1020,72,'700 30px Cairo','#f6a609');T('مين في المقدمة النهارده؟',1020,138,'900 56px Cairo','#fff');T('🕘 آخر قراءة '+c.when,1020,198,'700 27px Cairo','rgba(255,255,255,.85)');
+    var tl=[[AR(c.tot),'إجمالي الأصوات'],[AR(c.cnt),'متطوع مشارك'],[AR(c.orgs.length),'جهة تطوع'],[AR(c.left),'يوم على القفل']];
+    tl.forEach(function(t,i){var X=1020-i*244-226;rr(x,X,236,226,108,22);x.fillStyle='rgba(255,255,255,.08)';x.fill();T(t[0],X+113,278,'900 46px Cairo','#f6c15a','center');T(t[1],X+113,322,'700 22px Cairo','rgba(255,255,255,.9)','center')});
+    if(c.dt>0)T('▲ '+AR(c.dt)+' عن آخر قراءة',1020-113,362,'900 20px Cairo','#7ee2a8','center');
+    T('🔥 أعلى 10 متطوعين',1020,402,'900 34px Cairo','#fff');
+    var mx=(c.top[0]&&c.top[0].n)||1,RH=84,rkIds=c.rkTop.map(function(r){return r.id});
+    c.top.forEach(function(r,i){var Y=432+i*RH,H=RH-8;rr(x,60,Y,960,H,18);x.fillStyle='#fff';x.fill();x.save();rr(x,60,Y,960,H,18);x.clip();var w=960*r.n/mx;x.fillStyle='#fff3d6';x.fillRect(1020-w,Y,w,H);x.restore();
+      x.beginPath();x.arc(972,Y+H/2,25,0,7);x.fillStyle='#f6a609';x.fill();T(AR(i+1),972,Y+H/2+3,'900 28px Cairo','#0c2347','center');
+      x.font='900 29px Cairo';T(ell(x,r.name+(rkIds.indexOf(r.id)>-1?' 🚀':''),660),928,Y+26,'900 29px Cairo','#14243d');
+      x.font='700 21px Cairo';T(ell(x,(r.org?'🏢 '+r.org+'   ':'')+'📍 '+r.gov+(r.d>0?'   ▲ '+AR(r.d):''),700),928,Y+59,'700 21px Cairo','#5b6675');
+      T(AR(r.n),140,Y+28,'900 40px Cairo','#1a3a6e','center');T('صوت',140,Y+60,'700 19px Cairo','#5b6675','center')});
+    T('متطوعك محتاج صوتك! ادخل وصوّت له ❤️',540,1290,'900 28px Cairo','#f6c15a','center');
+    T('قراءة لحظية • التصويت لحد 31 ديسمبر 11:59 م • تنمويين مصر',540,1328,'700 20px Cairo','rgba(255,255,255,.75)','center');
+    return cv}
+  function vBox(){if(VB.snaps===null){vLoadSnaps();}var c=vCalc(),B='padding:9px;border:0;border-radius:10px;font-family:Cairo,sans-serif;font-weight:800;font-size:12.5px;';
+    return '<details id="vb-d"'+(VB.open?' open':'')+' style="background:#fff7e6;border:1px solid #f3d9a4;border-radius:10px;padding:8px 10px;margin-bottom:8px"><summary style="font-weight:800;color:#7a4b00;font-size:13px;cursor:pointer">📊 نشرة المتطوعين اليومية (أعلى 10 + الجهات)</summary>'+
+      (VB.err?'<div style="color:#b42318;font-size:12px;margin:6px 0">❌ '+esc(VB.err)+'</div>':'')+
+      '<div style="font-size:12px;color:#5e7282;margin:6px 0">الأرقام لحظية من التطبيق. الزيادة بتتحسب من القراءة المحفوظة اللي تختارها. بعد ما تنشر، دوس «💾 احفظ قراءة دلوقتي» علشان تبقى أساس نشرة بكره.</div>'+
+      '<label style="font-size:12px;font-weight:800;color:#1a3a6e">قارن بقراءة:</label> <select id="vb-cmp" style="padding:6px;border:1px solid #cdd8e4;border-radius:8px;font-family:Cairo,sans-serif;font-size:12px">'+
+        ((VB.snaps||[]).length?VB.snaps.map(function(s){return '<option value="'+esc(s.stamp)+'"'+(s.stamp===VB.cmp?' selected':'')+'>'+esc(vWhen(s.stamp))+'</option>'}).join(''):'<option value="">لسه مفيش قراءات محفوظة</option>')+'</select>'+
+      '<div style="font-size:12.5px;margin:8px 0;line-height:1.8">🗳️ <b>'+c.tot+'</b> صوت'+(c.dt!=null?' (<b style="color:#00a35a">+'+c.dt+'</b>)':'')+' • 👥 '+c.cnt+' متطوع • 🏢 '+c.orgs.length+' جهة'+
+        (c.rk.length?'<br>🚀 '+c.rk.map(function(r){return esc(r.name)+' <b style="color:#00a35a">+'+r.d+'</b>'}).join(' • '):'')+'</div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap"><button id="vb-img" style="'+B+'flex:1 1 45%;background:#1a3a6e;color:#fff">🖼️ صورة أعلى 10</button><button id="vb-post" style="'+B+'flex:1 1 45%;background:#f6a609;color:#3b2600">📋 نسخ البوست</button>'+
+      '<button id="vb-save" style="'+B+'flex:1 1 100%;background:#00a35a;color:#fff">💾 احفظ قراءة دلوقتي</button></div><div id="vb-out" style="margin-top:8px"></div></details>'}
+  function vBind(){var d=g('vb-d');if(!d)return;d.ontoggle=function(){VB.open=d.open};
+    var cm=g('vb-cmp');if(cm)cm.onchange=function(){VB.cmp=cm.value;render()};
+    g('vb-post').onclick=function(){var t=vPost(vCalc());try{navigator.clipboard.writeText(t).then(function(){T('📋 اتنسخ البوست')},function(){prompt('انسخ البوست',t)})}catch(e){prompt('انسخ البوست',t)}
+      g('vb-out').innerHTML='<textarea style="width:100%;min-height:220px;font-family:Cairo,sans-serif;font-size:12px;border:1px solid #cdd8e4;border-radius:8px;padding:8px;box-sizing:border-box">'+esc(t)+'</textarea>'};
+    g('vb-img').onclick=async function(){var b=this;b.disabled=true;try{var cv=await vImg(vCalc()),u=cv.toDataURL('image/png');var a=document.createElement('a');a.href=u;a.download='نشرة المتطوعين - '+vNow().replace('T',' ').replace(':','-')+'.png';document.body.appendChild(a);a.click();a.remove();
+      g('vb-out').innerHTML='<img src="'+u+'" style="width:100%;border-radius:10px">'}catch(e){T('❌ '+e.message)}b.disabled=false};
+    g('vb-save').onclick=async function(){var b=this,st=vNow();if(!confirm('نحفظ أرقام دلوقتي ('+vWhen(st)+') كقراءة؟ هتبقى أساس الزيادة في نشرة بكره.'))return;b.disabled=true;
+      try{await PA({action:'volSnapSave',poll:VOL,stamp:st,rows:(S.vols||[]).map(function(c){return {id:c.id,n:c.n||0}})});T('💾 اتحفظت القراءة');VB.snaps=null;VB.cmp='';vLoadSnaps()}catch(e){T('❌ '+fnErr(e));b.disabled=false}}}
   async function rImg(c,which){
     try{await Promise.all(['900 60px Cairo','700 30px Cairo'].map(function(f){return document.fonts.load(f,'أبج')}))}catch(e){}
     var cv=document.createElement('canvas');cv.width=1080;cv.height=1350;var x=cv.getContext('2d');x.direction='rtl';x.textBaseline='middle';

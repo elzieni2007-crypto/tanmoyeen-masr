@@ -685,6 +685,44 @@ async function renderAdmin(){
     if(ENTRIES()){ try{ var cc=await db.collection('poll_candidates').where('poll','==',P).get(); CANDS=cc.docs.map(function(d){var x=d.data();x.id=d.id;return x;}); await Promise.all(CANDS.map(function(c){ return db.collection('poll_counts').doc(c.id).get().then(function(z){ COUNTS[c.id]=z.exists?z.data().n||0:0; }); })); }catch(e){} }
     var tot=0; CANDS.forEach(function(c){ tot+=COUNTS[c.id]||0; });
     ab.innerHTML='<p>إجمالي الأصوات: <b>'+tot+'</b></p><button class="btn" id="vexp">⬇️ تنزيل ملف الأصوات للنشر (CSV)</button><p class="muted small">الملف فيه: كود الإيصال، والشخصية، والتوقيت. من غير أي إيميل أو حساب. انشره بعد الإغلاق، وأي حد يقدر يعيد العد ويدوّر على الكود بتاعه.</p><div id="vxm"></div>';
+    // ===== فحص أصوات مشترك (للأدمن بس، البيانات مش بتتنشر) =====
+    var opts=CANDS.slice().sort(function(a,b){return (COUNTS[b.id]||0)-(COUNTS[a.id]||0);}).map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name)+' ('+(COUNTS[c.id]||0)+')</option>';}).join('');
+    ab.insertAdjacentHTML('beforeend','<div style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)"><b>🔍 فحص أصوات مشترك</b><p class="muted small" style="margin:4px 0">بيقارن الحسابات اللي صوّتتله بباقي المسابقة: حسابات اتعملت قبل التصويت بدقايق، أصوات متجمعة في وقت قصير، وإيميلات شكلها متولد. للأدمن بس.</p><select id="aud-c" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);font-family:inherit">'+opts+'</select><button class="btn alt" id="aud-go" style="margin-top:8px">افحص</button><div id="aud-out" style="font-size:13px;margin-top:8px"></div></div>');
+    $('aud-go').onclick=async function(){
+      var out=$('aud-out'), cid=$('aud-c').value, b=this; b.disabled=true; out.textContent='⏳ بنجمع الأصوات وبيانات الحسابات…';
+      try{
+        var s=await db.collection('poll_votes').where('poll','==',P).get();
+        var all=s.docs.map(function(d){var x=d.data();return {cid:x.cid,uid:x.uid||d.id.replace(P+'_',''),t:x.createdAt&&x.createdAt.toDate?x.createdAt.toDate():null,receipt:x.receipt||''};});
+        var uids=all.map(function(v){return v.uid;}), info={};
+        for(var i=0;i<uids.length;i+=2000){ var r=await firebase.app().functions('europe-west1').httpsCallable('pollAdmin')({action:'voterInfo',uids:uids.slice(i,i+2000)}); Object.assign(info,r.data.map||{}); }
+        function feat(v){ var u=info[v.uid]||{}, c=u.created?new Date(u.created):null, em=(u.email||'').toLowerCase(), loc=em.split('@')[0]||'', dom=em.split('@')[1]||'';
+          var gap=c&&v.t?(v.t-c)/60000:null;
+          return {u:u,em:em,dom:dom,newAcc:gap!=null&&gap>=0&&gap<=30,gap:gap,digits:(loc.match(/\d/g)||[]).length>=4,google:/google/.test(u.prov||''),
+            latin:!!u.name&&!/[\u0600-\u06FF]/.test(u.name),noName:!u.name}; }
+        function stats(L){ var n=L.length||1, f=L.map(feat);
+          var pct=function(k){return Math.round(100*f.filter(function(x){return x[k];}).length/n);};
+          var doms={}; f.forEach(function(x){doms[x.dom]=(doms[x.dom]||0)+1;});
+          var ts=L.map(function(v){return v.t?v.t.getTime():0;}).filter(Boolean).sort(), burst=0, bAt=0;
+          for(var a=0,z=0;z<ts.length;z++){ while(ts[z]-ts[a]>10*60000)a++; if(z-a+1>burst){burst=z-a+1;bAt=ts[a];} }
+          return {n:L.length,newAcc:pct('newAcc'),digits:pct('digits'),google:pct('google'),latin:pct('latin'),noName:pct('noName'),
+            nonGmail:Math.round(100*f.filter(function(x){return x.dom&&x.dom!=='gmail.com';}).length/n),burst:burst,bAt:bAt,doms:doms,f:f}; }
+        var mine=all.filter(function(v){return v.cid===cid;}), rest=all.filter(function(v){return v.cid!==cid;});
+        var A=stats(mine), B=stats(rest), name=(CANDS.find(function(c){return c.id===cid;})||{}).name||cid;
+        var row=function(lbl,a,b,warn){ var bad=warn&&a>b*2&&a>=15; return '<tr'+(bad?' style="background:#fff1f0"':'')+'><td>'+lbl+'</td><td><b>'+a+'%</b></td><td>'+b+'%</td></tr>'; };
+        var topD=Object.keys(A.doms).sort(function(x,y){return A.doms[y]-A.doms[x];}).slice(0,5).map(function(k){return esc(k||'—')+' ('+A.doms[k]+')';}).join('، ');
+        out.innerHTML='<p><b>'+esc(name)+'</b>: '+A.n+' صوت (باقي المسابقة: '+B.n+')</p>'+
+          '<table style="width:100%;border-collapse:collapse;font-size:12.5px" border="1" cellpadding="4"><tr><th></th><th>هو</th><th>باقي المسابقة</th></tr>'+
+          row('حساب اتعمل قبل التصويت بأقل من 30 دقيقة',A.newAcc,B.newAcc,1)+row('إيميل فيه 4 أرقام أو أكتر',A.digits,B.digits,1)+row('اسم الحساب بالإنجليزي',A.latin,B.latin,1)+
+          row('حساب من غير اسم',A.noName,B.noName,1)+row('إيميل مش Gmail',A.nonGmail,B.nonGmail,1)+row('دخول بجوجل',A.google,B.google,0)+'</table>'+
+          '<p style="margin:6px 0">⏱️ أكبر عدد أصوات في 10 دقايق: <b>'+A.burst+'</b>'+(A.bAt?' (بدأت '+new Date(A.bAt).toLocaleString('ar-EG')+')':'')+'</p><p class="muted small">أكتر نطاقات الإيميل: '+topD+'</p>'+
+          '<button class="btn alt" id="aud-csv">⬇️ نزّل تفاصيل أصواته (للمراجعة بس، فيه إيميلات)</button><p class="muted small">الصفوف الحمرا = نسبة عنده أكتر من ضعف باقي المسابقة. ده مؤشر يستاهل مراجعة، مش دليل تلاعب لوحده.</p>';
+        $('aud-csv').onclick=function(){
+          dl('audit-'+name.replace(/\s+/g,'_')+'.csv',[['وقت التصويت (مصر)','الإيميل','اسم الحساب','طريقة الدخول','الحساب اتعمل','دقايق بين إنشاء الحساب والتصويت','كود الإيصال']].concat(
+            mine.map(function(v,i){return i;}).sort(function(p,q){return (mine[p].t||0)-(mine[q].t||0);}).map(function(i){var v=mine[i],x=A.f[i];return [v.t?v.t.toLocaleString('en-GB',{timeZone:'Africa/Cairo'}):'',x.u.email||'',x.u.name||'',x.u.prov||'',x.u.created?new Date(x.u.created).toLocaleString('en-GB',{timeZone:'Africa/Cairo'}):'',x.gap==null?'':Math.round(x.gap),v.receipt];})));
+        };
+      }catch(e){ out.innerHTML='<span style="color:#b42318">❌ '+esc(e.message||e)+'</span>'; }
+      b.disabled=false;
+    };
     $('vexp').onclick=async function(){
       try{ var s=await db.collection('poll_votes').where('poll','==',P).get(), nm={}; CANDS.forEach(function(c){nm[c.id]=c.name;});
         var rows=s.docs.map(function(d){var x=d.data();return [x.receipt,nm[x.cid]||x.cid,x.createdAt&&x.createdAt.toDate?x.createdAt.toDate().toISOString():''];}).sort(function(a,b){return a[2]<b[2]?-1:1;});

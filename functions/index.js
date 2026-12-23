@@ -1085,6 +1085,22 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
     return {map};
   }
 
+  // فحص أصوات مشترك: الأدمن بس. بيرجّع بيانات الحسابات اللي صوّتت (إيميل، اسم، طريقة الدخول، تاريخ إنشاء الحساب)
+  if (act === "voterInfo") {
+    const uids = [...new Set((Array.isArray(d.uids) ? d.uids : []).map(String).filter(Boolean))].slice(0, 6000);
+    const map = {};
+    for (let i = 0; i < uids.length; i += 100) {
+      const r = await getAuth().getUsers(uids.slice(i, i + 100).map((uid) => ({uid})));
+      r.users.forEach((u) => {
+        map[u.uid] = {email: u.email || "", name: u.displayName || "", ver: !!u.emailVerified,
+          prov: (u.providerData || []).map((p) => p.providerId).join("+") || (u.email ? "emailLink" : ""),
+          created: u.metadata && u.metadata.creationTime ? new Date(u.metadata.creationTime).toISOString() : "",
+          last: u.metadata && u.metadata.lastSignInTime ? new Date(u.metadata.lastSignInTime).toISOString() : ""};
+      });
+    }
+    return {map};
+  }
+
   if (act === "editNom") {
     const id = String(d.id || "");
     const ref = db.collection("poll_nominations").doc(id);

@@ -107,6 +107,14 @@ function isAdmin(){return !!(USER&&String(USER.email||'').toLowerCase()===ADMIN)
 function verified(){return !!(USER&&USER.emailVerified);}
 function rcpt(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint8Array(10),s='';crypto.getRandomValues(b);for(var i=0;i<10;i++)s+=a[b[i]%a.length];return s;}
 function msg(el,t,k){el.innerHTML=t?'<div class="msg '+(k||'info')+'">'+t+'</div>':'';}
+// لما حد يدوس «صوّت» وهو مش داخل: جوه فيسبوك على أندرويد نحط زرار Chrome تحت الرسالة على طول، وإلا ننزّله لمربع الدخول
+function needLogin(el){
+  if(inApp()&&/Android/i.test(navigator.userAgent||'')){
+    el.innerHTML='<div class="msg info">سجّل دخول الأول عشان صوتك يتحسب 👇</div><a class="btn" style="display:block;text-align:center;text-decoration:none;font-size:17px;padding:16px;background:#00a35a" href="'+esc(chromeLink())+'">🌐 افتح في Chrome وصوّت بضغطة واحدة</a><p class="muted small" style="margin:8px 0 0">هيفتح Chrome، وتدخل بحساب جوجل اللي على موبايلك من غير باسورد. أو انزل تحت وادخل بالإيميل.</p>';
+    return;
+  }
+  msg(el,'سجّل دخول الأول من تحت 👇','info'); var g=$('gbtn')||$('lem'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'});
+}
 
 // ---------- تسجيل الدخول ----------
 // متصفحات جوه التطبيقات (فيسبوك/ماسنجر/إنستجرام/WebView) جوجل بتمنع فيها الدخول
@@ -315,7 +323,7 @@ function bindMain(){
 async function personCast(){
   if(CANCELLED[P]) return;
   var b=$('vbtn2'), m=$('vm');
-  if(!USER){ msg(m,'سجّل دخول الأول من تحت 👇','info'); var g=$('gbtn'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  if(!USER){ needLogin(m); return; }
   if(!verified()){ msg(m,'أكّد إيميلك الأول من تحت 👇','info'); return; }
   if(!SELS.length) return;
   var names=SELS.map(function(id){var c=CANDS.find(function(x){return x.id===id;});return c?c.name:'';});
@@ -327,7 +335,7 @@ async function personCast(){
 async function castVote(){
   if(!ENTRIES()) return personCast();
   var b=$('vbtn2')||$('vbtn3'), m=$('vm')||$('vm3');
-  if(!USER){ msg(m,'سجّل دخول الأول من تحت 👇','info'); var g=$('gbtn'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  if(!USER){ needLogin(m); return; }
   if(!verified()){ msg(m,'أكّد إيميلك الأول من تحت 👇','info'); return; }
   if(!SEL) return;
   var c=CANDS.find(function(x){return x.id===SEL;})||(EMAP&&EMAP[SEL]); if(!c) return;
@@ -575,7 +583,7 @@ function bindEntries(){
   var pick=function(e){ var el=e.target.closest('[data-c]'); if(!el) return; SEL=el.getAttribute('data-c'); document.querySelectorAll('#main .cand[data-c]').forEach(function(x){x.classList.toggle('sel',x.getAttribute('data-c')===SEL);}); if($('vbtn2')) $('vbtn2').disabled=false; };
   if($('list')) $('list').onclick=pick; if($('sres')) $('sres').onclick=pick; if($('latest')) $('latest').onclick=pick;
   if($('vbtn2')) $('vbtn2').onclick=function(){ if(!USER){ var g=$('gbtn'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'}); msg($('vm'),'سجّل دخول الأول 👇','info'); return; } castVote(); };
-  if($('vbtn3')) $('vbtn3').onclick=function(){ SEL=this.getAttribute('data-v'); if(!USER){ msg($('vm3'),'سجّل دخول بجوجل الأول من تحت 👇','info'); var g=$('gbtn'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'}); return; } castVote(); };
+  if($('vbtn3')) $('vbtn3').onclick=function(){ SEL=this.getAttribute('data-v'); if(!USER){ needLogin($('vm3')); return; } castVote(); };
   var t=null; if($('q')) $('q').oninput=function(){ var v=this.value; window.__q=v; clearTimeout(t); t=setTimeout(async function(){ await searchEntries(v); var sel=voteOpenNow()&&!(USER&&MYVOTE); $('sres').innerHTML=SRES?(SRES.length?SRES.map(function(c){return entryRow(c,null,sel);}).join(''):'<p class="muted">مفيش نتايج. جرب تكتب أول الاسم بالظبط.</p>'):''; },400); };
   document.querySelectorAll('[data-copy]').forEach(function(b){ b.onclick=async function(){ try{ await navigator.clipboard.writeText(b.getAttribute('data-copy')); var o=b.textContent; b.textContent='✅ اتنسخ'; setTimeout(function(){ b.textContent=o; },1500); }catch(e){ prompt('انسخ:',b.getAttribute('data-copy')); } }; });
   if(!USER&&!voteOpenNow()&&!regOpen()) {}

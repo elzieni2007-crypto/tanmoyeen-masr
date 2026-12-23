@@ -514,6 +514,7 @@ function renderEntries(){
     h+='<div class="card" style="text-align:center">'+avatar(DIRECT,96).replace('flex:none','flex:none;margin:0 auto')+'<h2 style="margin-top:8px">'+esc(DIRECT.name)+'</h2><p class="muted" style="margin:0">📍 '+esc(DIRECT.gov||'')+(DIRECT.org?' • '+esc(DIRECT.org):'')+'</p><p style="font-size:22px;font-weight:900;color:var(--navy);margin:6px 0">'+(COUNTS[DIRECT.id]||0).toLocaleString('ar-EG')+' صوت</p>';
     if(canV) h+='<button class="btn" id="vbtn3" data-v="'+esc(DIRECT.id)+'">🗳️ صوّت لـ '+esc(DIRECT.name)+'</button><div id="vm3"></div>';
     else if(USER&&MYVOTE&&MYVOTE.cid===DIRECT.id) h+='<div class="msg ok">✅ إنت صوّت لـ '+esc(DIRECT.name)+'</div>';
+    else if(USER&&MYVOTE){ var ov=EMAP[MYVOTE.cid]; h+='<div class="msg info">⚠️ الحساب ده صوّت قبل كده لـ <b>'+esc(ov?ov.name:'متطوع تاني')+'</b>، وكل حساب ليه صوت واحد بس في المسابقة كلها، فالصوت ده ما ينفعش يتحسب لـ '+esc(DIRECT.name)+'.<br>تقدر تدعم '+esc(DIRECT.name)+' بإنك تشير اللينك بتاعه لصحابك 👇</div>'; }
     else if(!vo&&!cl) h+='<div class="msg info">التصويت يبدأ '+fmt(CFG.voteOpen)+'</div>';
     if(!cl) h+='<p class="muted small" style="margin:12px 0 0">ساعد '+esc(DIRECT.name)+' وشير اللينك 👇</p>'+shareBtns(DIRECT.id,shareText(DIRECT));
     h+='</div>';

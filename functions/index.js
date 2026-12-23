@@ -385,6 +385,13 @@ async function sendToAudience(payload, matchedIds) {
   if (!ok && lastErr) throw lastErr;
 }
 
+// "2027-01-02" → "2 يناير"
+function arDate(d) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ""));
+  if (!m) return String(d || "");
+  const mo = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"][+m[2] - 1];
+  return (+m[3]) + " " + (mo || m[2]);
+}
 exports.onNewJob = onDocumentCreated(
   {document: "jobs/{jobId}", region: "europe-west1", secrets: [ONESIGNAL_REST_API_KEY]},
   async (event) => {
@@ -394,9 +401,10 @@ exports.onNewJob = onDocumentCreated(
     if (decision !== "send") return;
     const matchedJ = await matchedSubscriptions("job", job);
     await sendToAudience({
-      title: "💼 وظيفة جديدة: " + clip(job.title || "وظيفة جديدة", 60),
-      message: clip((job.org || "تنمويين مصر") + (job.gov ? " — " + job.gov : "") +
-        (job.dl ? " | آخر موعد " + job.dl : ""), 120),
+      // صيغة هادية وواضحة المصدر: Chrome على أندرويد بيعلّم إشعارات «الوظايف» اللي شكلها إعلاني كـ «Possible spam»
+      title: clip(job.org ? job.org + " | " + (job.title || "") : (job.title || "إعلان وظيفة"), 80),
+      message: clip("إعلان وظيفة منشور على تنمويين مصر" + (job.gov ? " • " + job.gov : "") +
+        (job.dl ? " • التقديم لحد " + arDate(job.dl) : ""), 120),
       url: PUBLIC_APP_URL + "?job=" + encodeURIComponent(event.params.jobId),
       topic: "tanmoyeen-job",
     }, matchedJ);
@@ -412,9 +420,9 @@ exports.onNewTender = onDocumentCreated(
     if (decision !== "send") return;
     const matchedT = await matchedSubscriptions("tender", tender);
     await sendToAudience({
-      title: "📋 فرصة جديدة: " + clip(tender.title || "فرصة جديدة", 60),
-      message: clip((tender.org || "تنمويين مصر") + (tender.loc ? " — " + tender.loc : "") +
-        (tender.dl ? " | آخر موعد " + tender.dl : ""), 120),
+      title: clip(tender.org ? tender.org + " | " + (tender.title || "") : (tender.title || "إعلان مناقصة"), 80),
+      message: clip("إعلان منشور على تنمويين مصر" + (tender.loc ? " • " + tender.loc : "") +
+        (tender.dl ? " • آخر موعد " + arDate(tender.dl) : ""), 120),
       url: PUBLIC_APP_URL + "?tender=" + encodeURIComponent(event.params.tenderId),
       topic: "tanmoyeen-tender",
     }, matchedT);
@@ -448,8 +456,8 @@ exports.flushPushDigest = onSchedule(
       if ((counts.jobs && p.jobs !== false) || (counts.tenders && p.tenders !== false)) digestIds.push(p.subId || d.id);
     });
     await sendToAudience({
-      title: "📢 إعلانات جديدة على تنمويين مصر",
-      message: parts.join(" و ") + " — ادخل شوفها قبل ما المواعيد تخلص",
+      title: "تنمويين مصر | إعلانات النهارده",
+      message: "اتنشر " + parts.join(" و ") + " من منظمات تنموية",
       url: PUBLIC_APP_URL + (counts.jobs ? "?form=jobs" : "?form=tenders"),
       topic: "tanmoyeen-digest",
     }, [...new Set(digestIds)]);

@@ -5648,7 +5648,7 @@ function filterAdmList(query, keepPage){
 
   var totalAll = fbData.filter(function(r){ return r._type === admTab; }).length;
   var shown = list.slice(0, ADM_PAGE);
-  container.innerHTML = (admTab==='expert'&&window.consCleanBox?consCleanBox():'') + '<div style="padding:4px 4px 8px;font-size:11px;color:var(--muted)">' +
+  container.innerHTML = ((admTab==='expert'||admTab==='sup')&&window.consCleanBox?consCleanBox(admTab==='sup'?'suppliers':'consultants'):'') + '<div style="padding:4px 4px 8px;font-size:11px;color:var(--muted)">' +
     (q ? (list.length+' نتيجة لـ "'+query+'" من '+totalAll) : ('الإجمالي '+totalAll+' سجل')) +
     (shown.length<list.length ? ' · معروض أول '+shown.length : '') + '</div>' +
   shown.map(function(r, idx){
@@ -5686,7 +5686,7 @@ function filterAdmList(query, keepPage){
   }).join('') + (shown.length<list.length ?
     '<button onclick="admShowMore()" style="width:100%;min-height:44px;margin:6px 0 14px;border:1.5px solid var(--p);background:#fff;color:var(--p);border-radius:12px;font-family:Cairo,sans-serif;font-size:13px;font-weight:800;cursor:pointer">اعرض 50 كمان ('+(list.length-shown.length)+' باقيين)</button>' : '');
   window._admListData = list;
-  if(admTab==='expert'&&window.consCleanBind) consCleanBind();
+  if((admTab==='expert'||admTab==='sup')&&window.consCleanBind) consCleanBind();
 }
 function admMail(email){ window.location.href = 'mailto:' + email; }
 
@@ -11086,7 +11086,7 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 <script src="outreach.js"></script>
 <script src="funding-accounts.js?v=20261217e"></script>
 <script src="tm-polls-admin.js?v=20261221b"></script>
-<script src="cons-clean.js?v=20261223a"></script>
+<script src="cons-clean.js?v=20261223b"></script>
 <script src="platform-finance.js?v=20261108c"></script>
 <script>
 /* ===== حسابي: حساب واحد لكل مستخدم (نفس حساب خطة الإنجليزي) =====

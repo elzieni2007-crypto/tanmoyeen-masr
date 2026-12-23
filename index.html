@@ -5639,6 +5639,7 @@ function filterAdmList(query, keepPage){
   if(list.length === 0){
     container.innerHTML = '<div style="text-align:center;padding:30px;color:var(--muted)">' +
       (q ? '🔍 مفيش نتايج لـ "'+query+'"' : '📭 لا يوجد سجلات') + '</div>';
+    if((admTab==='expert'||admTab==='sup')&&window.consCleanBox){ container.innerHTML=consCleanBox(admTab==='sup'?'suppliers':'consultants')+container.innerHTML; consCleanBind(); }
     return;
   }
 

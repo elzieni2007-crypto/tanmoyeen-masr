@@ -7658,12 +7658,23 @@ async function sendContactMsg(){
     // fallback - فتح الإيميل مباشرة
     var subject = encodeURIComponent('تواصل من تنمويين مصر - ' + type);
     var body = encodeURIComponent('الاسم: ' + name + '\nالتواصل: ' + info + '\n\n' + msg);
-    window.open('mailto:elzieni2007@gmail.com?subject='+subject+'&body='+body);
+    window.open('mailto:info@tanmoyeenmasr.com?subject='+subject+'&body='+body);
   }
 }
 // ============ EMAILJS ============
+// مكتبة EmailJS ما كانتش متحملة في الصفحة، فالتنبيهات كانت بتقف بصمت. دلوقتي بنحملها وقت الحاجة بس
+var _ejsP=null;
+function _loadEmailJS(){
+  if(window.emailjs) return Promise.resolve();
+  if(_ejsP) return _ejsP;
+  _ejsP=new Promise(function(ok,no){ var sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js';
+    sc.onload=function(){ try{ emailjs.init('rDGGadB5Kv6SSx3uZ'); }catch(e){} ok(); }; sc.onerror=function(){ _ejsP=null; no(new Error('emailjs load')); }; document.head.appendChild(sc); });
+  return _ejsP;
+}
 function sendEmailNotif(subject, body){
-  if(typeof emailjs === 'undefined') return;
+  _loadEmailJS().then(function(){ _sendEmailNotif(subject, body); }).catch(function(e){ console.log('❌ Email error:', e); });
+}
+function _sendEmailNotif(subject, body){
   emailjs.send('service_j1hs2ap', 'template_l15xags', {
     subject: subject,
     message: body,

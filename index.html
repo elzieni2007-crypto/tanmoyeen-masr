@@ -2178,6 +2178,7 @@ function tmNoSheets(){ return Promise.resolve({ok:true,json:function(){ return P
       <div class="adm-tab" onclick="setAdmTab(this,'athar')">🌿 أثر</div>
       <div class="adm-tab" style="background:#eaf1fb;color:#1a3a6b;border-color:#00aeef" onclick="setAdmTab(this,'english')">🗣️ خطة الإنجليزي</div>
       <div class="adm-tab" style="background:#e8f0fe;color:#1a3a6e;border-color:#1a3a6e" onclick="setAdmTab(this,'accounts')">👤 الحسابات</div>
+      <div class="adm-tab" style="background:#e6f6fd;color:#0a6fa6;border-color:#19a7e6" onclick="setAdmTab(this,'sitestats')">📊 زيارات الموقع</div>
       <div class="adm-tab" style="background:#f3e8ff;color:#7c3aed;border-color:#7c3aed" onclick="setAdmTab(this,'settings')">⚙️ إعدادات</div>
     </div>
     <div style="font-size:10px;color:var(--muted);padding:0 12px 8px;text-align:left">← اسحب للمزيد من التبويبات</div>
@@ -5468,7 +5469,7 @@ function setAdmTab(el, tab){
   const formJob  = document.getElementById('adm-form-job');
   const formTend = document.getElementById('adm-form-tender');
 
-  ['adm-form-registration-requests','adm-form-import-job','adm-form-email','adm-form-pending','adm-form-featured','adm-form-broadcast','adm-form-volunteers-adm','adm-form-consultations-adm','adm-form-jobs-list','adm-form-tenders-list','adm-form-settings','adm-form-contact','adm-form-athar','adm-form-funding','adm-form-candreq','adm-form-english','adm-form-accounts'].forEach(function(id){
+  ['adm-form-registration-requests','adm-form-import-job','adm-form-email','adm-form-pending','adm-form-featured','adm-form-broadcast','adm-form-volunteers-adm','adm-form-consultations-adm','adm-form-jobs-list','adm-form-tenders-list','adm-form-settings','adm-form-contact','adm-form-athar','adm-form-funding','adm-form-candreq','adm-form-english','adm-form-accounts','adm-form-sitestats'].forEach(function(id){
     var el=document.getElementById(id); if(el) el.style.display='none';
   });
 
@@ -5542,6 +5543,10 @@ function setAdmTab(el, tab){
     var lbF=document.getElementById('tm-list-export'); if(lbF) lbF.style.display='none';
     var fEl=document.getElementById('adm-form-funding');
     if(fEl){ fEl.style.display='block'; loadFundingWaitlist(); }
+  } else if(tab === 'sitestats'){
+    listEl.style.display='none'; formJob.style.display='none'; formTend.style.display='none';
+    var lbS=document.getElementById('tm-list-export'); if(lbS) lbS.style.display='none';
+    if(window.tmLoadSiteStats) window.tmLoadSiteStats();
   } else if(tab === 'accounts'){
     listEl.style.display='none'; formJob.style.display='none'; formTend.style.display='none';
     var lbA=document.getElementById('tm-list-export'); if(lbA) lbA.style.display='none';
@@ -11101,6 +11106,7 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 <script src="funding-accounts.js?v=20261217e"></script>
 <script src="tm-polls-admin.js?v=20261224a"></script>
 <script src="cons-clean.js?v=20261223b"></script>
+<script src="site-stats-admin.js?v=20261224a"></script>
 <script src="platform-finance.js?v=20261108c"></script>
 <script>
 /* ===== حسابي: حساب واحد لكل مستخدم (نفس حساب خطة الإنجليزي) =====

@@ -1907,3 +1907,81 @@ exports.mailQuoteResponse = onDocumentWritten(NOTIFY_OPTS("quote_responses/{tok}
   const head = after.decision === "accepted" ? "✅ موافقة على عرض سعر " : "💬 استفسار على عرض سعر ";
   await notifyAdmin(head + (after.quoteNo || "") + " - " + assoc, "الجمعية: " + assoc + "\n" + docToText(after));
 });
+
+// ================= تقارير زيارات الموقع tanmoyeenmasr.com (Google Analytics) =================
+// الأدمن بس. بيقرا أرقام مجمّعة من GA4 (من غير أي بيانات لزائر بعينه).
+// محتاج: Analytics Data API متفعّل + حساب الـ compute واخد Viewer على الـ property.
+const GA_PROPERTY = "537935401";
+const SITE_HOSTS = ["tanmoyeenmasr.com", "www.tanmoyeenmasr.com"];
+async function gaToken() {
+  const r = await fetch("http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token?scopes=https://www.googleapis.com/auth/analytics.readonly", {headers: {"Metadata-Flavor": "Google"}});
+  if (!r.ok) throw new Error("token " + r.status);
+  return (await r.json()).access_token;
+}
+async function gaCall(tok, method, body) {
+  const r = await fetch("https://analyticsdata.googleapis.com/v1beta/properties/" + GA_PROPERTY + ":" + method, {
+    method: "POST", headers: {"Authorization": "Bearer " + tok, "Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const msg = (j.error && j.error.message) || ("HTTP " + r.status);
+    const e = new Error(msg); e.status = r.status; throw e;
+  }
+  return j;
+}
+function gaRows(rep) {
+  return (rep && rep.rows || []).map((row) => ({
+    d: (row.dimensionValues || []).map((v) => v.value),
+    m: (row.metricValues || []).map((v) => +v.value || 0),
+  }));
+}
+exports.siteStats = onCall({region: "europe-west1"}, async (request) => {
+  assertAdmin(request);
+  const days = Math.min(90, Math.max(7, Math.floor(+((request.data || {}).days) || 30)));
+  const from = days + "daysAgo";
+  const host = {filter: {fieldName: "hostName", inListFilter: {values: SITE_HOSTS}}};
+  let tok;
+  try { tok = await gaToken(); } catch (e) { throw new HttpsError("internal", "تعذر الحصول على صلاحية Analytics"); }
+  let batch;
+  try {
+    batch = await gaCall(tok, "batchRunReports", {requests: [
+      {dateRanges: [{startDate: "today", endDate: "today", name: "today"}, {startDate: "6daysAgo", endDate: "today", name: "d7"}, {startDate: "29daysAgo", endDate: "today", name: "d30"}],
+        metrics: [{name: "activeUsers"}, {name: "sessions"}, {name: "screenPageViews"}, {name: "averageSessionDuration"}], dimensionFilter: host},
+      {dateRanges: [{startDate: from, endDate: "today"}], dimensions: [{name: "date"}], metrics: [{name: "activeUsers"}, {name: "sessions"}], dimensionFilter: host, orderBys: [{dimension: {dimensionName: "date"}}], limit: 100},
+      {dateRanges: [{startDate: from, endDate: "today"}], dimensions: [{name: "sessionSource"}], metrics: [{name: "sessions"}], dimensionFilter: host, limit: 12, orderBys: [{metric: {metricName: "sessions"}, desc: true}]},
+      {dateRanges: [{startDate: from, endDate: "today"}], dimensions: [{name: "deviceCategory"}], metrics: [{name: "activeUsers"}], dimensionFilter: host},
+      {dateRanges: [{startDate: from, endDate: "today"}], dimensions: [{name: "region"}], metrics: [{name: "activeUsers"}], dimensionFilter: host, limit: 12, orderBys: [{metric: {metricName: "activeUsers"}, desc: true}]},
+    ]});
+  } catch (e) {
+    if (e.status === 403) throw new HttpsError("permission-denied", "حساب الـ function لسه ماخدش صلاحية Viewer على Google Analytics، أو الـ API مش متفعّل");
+    throw new HttpsError("internal", "Analytics: " + String(e.message || e).slice(0, 200));
+  }
+  const R = (batch.reports || []).map(gaRows);
+  const totals = {};
+  R[0].forEach((r) => { totals[r.d[0]] = {users: r.m[0], sessions: r.m[1], views: r.m[2], avgSec: Math.round(r.m[3])}; });
+  // الضغط على المنصات: محتاج custom dimensions (target / section). لو لسه ما اتعملتش بنرجّع عدد الضغطات الإجمالي بس
+  const clickFilter = {andGroup: {expressions: [host, {filter: {fieldName: "eventName", stringFilter: {value: "cta_click"}}}]}};
+  let clicks = null, sections = null, clicksTotal = 0, clicksNote = "";
+  try {
+    const c = await gaCall(tok, "batchRunReports", {requests: [
+      {dateRanges: [{startDate: from, endDate: "today"}], dimensions: [{name: "customEvent:target"}], metrics: [{name: "eventCount"}, {name: "totalUsers"}], dimensionFilter: clickFilter, limit: 40, orderBys: [{metric: {metricName: "eventCount"}, desc: true}]},
+      {dateRanges: [{startDate: from, endDate: "today"}], dimensions: [{name: "customEvent:section"}], metrics: [{name: "eventCount"}], dimensionFilter: clickFilter, limit: 20, orderBys: [{metric: {metricName: "eventCount"}, desc: true}]},
+    ]});
+    clicks = gaRows(c.reports[0]).map((r) => ({k: r.d[0], n: r.m[0], u: r.m[1]}));
+    sections = gaRows(c.reports[1]).map((r) => ({k: r.d[0], n: r.m[0]}));
+  } catch (e) {
+    clicksNote = "خانات target و section لسه ما اتعملتش في Google Analytics (Custom definitions)";
+  }
+  try {
+    const t = await gaCall(tok, "runReport", {dateRanges: [{startDate: from, endDate: "today"}], metrics: [{name: "eventCount"}], dimensionFilter: clickFilter});
+    clicksTotal = (gaRows(t)[0] || {m: [0]}).m[0];
+  } catch (e) { /* مش مهم */ }
+  return {
+    days, totals,
+    daily: R[1].map((r) => ({date: r.d[0], users: r.m[0], sessions: r.m[1]})),
+    sources: R[2].map((r) => ({k: r.d[0], n: r.m[0]})),
+    devices: R[3].map((r) => ({k: r.d[0], n: r.m[0]})),
+    regions: R[4].map((r) => ({k: r.d[0], n: r.m[0]})),
+    clicks, sections, clicksTotal, clicksNote,
+    at: new Date().toISOString(),
+  };
+});

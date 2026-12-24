@@ -193,6 +193,7 @@
           '<button data-cp="'+esc(c.id)+'" style="flex:1;padding:8px;border:1px solid #1a3a6e;border-radius:9px;background:#fff;color:#1a3a6e;font-family:Cairo,sans-serif;font-weight:800;font-size:12px">📋 نسخ الرسالة</button>'+
           '<button data-ed="'+esc(c.id)+'" style="padding:8px 10px;border:1px solid #e3eaf2;border-radius:9px;background:#fff">✏️</button>'+
           '<a href="'+esc(cert(c.id))+'" target="_blank" style="padding:8px 10px;border:1px solid #e3eaf2;border-radius:9px;text-decoration:none">🎓</a>'+
+          '<a href="'+esc(FB+'vote.html?p='+VOL+'&audit='+encodeURIComponent(c.id))+'" target="_blank" title="فحص الأصوات" style="padding:8px 10px;border:1px solid #e3eaf2;border-radius:9px;text-decoration:none">🔍</a>'+
           '<button data-dv="'+esc(c.id)+'" style="padding:8px 10px;border:1px solid #f3c7c3;border-radius:9px;background:#fff">🗑️</button></div></div>'}).join('');
       return h;
   }

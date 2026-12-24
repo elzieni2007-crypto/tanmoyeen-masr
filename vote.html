@@ -624,7 +624,7 @@ function joinCard(volCta,title){
 }
 
 // ---------- لوحة الأدمن ----------
-var ATAB='cfg';
+var ATAB=new URLSearchParams(location.search).get('audit')?'res':'cfg';
 function toLocal(t){ if(!t||!t.toDate) return ''; var d=new Date(t.toMillis()+2*3600e3); return d.toISOString().slice(0,16); }
 function fromLocal(v){ return TS.fromMillis(new Date(v+':00Z').getTime()-2*3600e3); } // توقيت القاهرة UTC+2
 async function renderAdmin(){
@@ -723,6 +723,8 @@ async function renderAdmin(){
       }catch(e){ out.innerHTML='<span style="color:#b42318">❌ '+esc(e.message||e)+'</span>'; }
       b.disabled=false;
     };
+    var _aq=new URLSearchParams(location.search).get('audit');
+    if(_aq&&!window._audDone){ window._audDone=true; setTimeout(function(){ var sel=$('aud-c'); if(sel&&[].some.call(sel.options,function(o){return o.value===_aq;})){ sel.value=_aq; sel.scrollIntoView({behavior:'smooth',block:'center'}); $('aud-go').click(); } },300); }
     $('vexp').onclick=async function(){
       try{ var s=await db.collection('poll_votes').where('poll','==',P).get(), nm={}; CANDS.forEach(function(c){nm[c.id]=c.name;});
         var rows=s.docs.map(function(d){var x=d.data();return [x.receipt,nm[x.cid]||x.cid,x.createdAt&&x.createdAt.toDate?x.createdAt.toDate().toISOString():''];}).sort(function(a,b){return a[2]<b[2]?-1:1;});

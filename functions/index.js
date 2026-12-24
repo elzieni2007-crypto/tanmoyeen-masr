@@ -1,5 +1,5 @@
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
-const {onDocumentCreated} = require("firebase-functions/v2/firestore");
+const {onDocumentCreated, onDocumentWritten} = require("firebase-functions/v2/firestore");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {defineSecret} = require("firebase-functions/params");
 const {initializeApp} = require("firebase-admin/app");
@@ -1806,4 +1806,104 @@ exports.fpFollow = onCall({region: "europe-west1"}, async (request) => {
     out[o.id] = {pct: p.pct, miss: p.miss, has: !!raw, at, use: use[o.id] || null};
   }));
   return {ok: true, at: Date.now(), orgs: out};
+});
+
+
+// ===== تنبيهات الأدمن بالإيميل (بدل EmailJS) =====
+// بتتبعت من admin@tanmoyeenmasr.com عن طريق Zoho SMTP، لما حد يملا فورم في التطبيق.
+// السر ZOHO_SMTP_PASS = App Password من Zoho (مش باسورد الحساب).
+const ZOHO_SMTP_PASS = defineSecret("ZOHO_SMTP_PASS");
+const NOTIFY_FROM = "admin@tanmoyeenmasr.com";
+const NOTIFY_TO = "admin@tanmoyeenmasr.com";
+const NOTIFY_MAX_PER_HOUR = 40; // حماية من إن حد يغرق الصندوق برسايل
+const FIELD_AR = {
+  name: "الاسم", info: "التواصل", type: "النوع", msg: "الرسالة", title: "العنوان", org: "الجهة", gov: "المحافظة",
+  sec: "المجال", dl: "آخر موعد", contact: "التواصل", link: "اللينك", desc: "التفاصيل", reporter: "اللي بعت",
+  budget: "الميزانية", sal: "المرتب", orgName: "الجهة", regNumber: "رقم الإشهار", regNum: "رقم الإشهار",
+  unifiedNum: "الرقم الموحد", phone: "الموبايل", orgEmail: "إيميل الجهة", contactName: "المسؤول",
+  contactEmail: "إيميل المسؤول", email: "الإيميل", requests: "الطلبات", notes: "ملاحظات", consultType: "نوع الاستشارة",
+  delegate: "المفوض", jobTitle: "المسمى الوظيفي", spec: "التخصص", exp: "الخبرة", deadline: "آخر موعد",
+  decision: "القرار", note: "ملاحظات", quoteNo: "رقم العرض",
+};
+const FIELD_SKIP = new Set(["status", "timestamp", "submittedAt", "id", "logo", "color", "cat", "source", "duplicateKey",
+  "_ptype", "consent", "date", "at", "createdAt"]);
+function docToText(x) {
+  const lines = [];
+  for (const [k, v] of Object.entries(x || {})) {
+    if (FIELD_SKIP.has(k) || v == null || v === "") continue;
+    if (typeof v !== "string" && typeof v !== "number") continue;
+    lines.push((FIELD_AR[k] || k) + ": " + String(v).slice(0, 2000));
+  }
+  return lines.join("\n");
+}
+let _mailer = null;
+function mailer() {
+  if (!_mailer) {
+    const nodemailer = require("nodemailer");
+    _mailer = nodemailer.createTransport({host: "smtp.zoho.com", port: 465, secure: true,
+      auth: {user: NOTIFY_FROM, pass: ZOHO_SMTP_PASS.value()}});
+  }
+  return _mailer;
+}
+async function notifyAdmin(subject, body, replyTo) {
+  // حد بالساعة
+  const hourKey = new Date().toISOString().slice(0, 13);
+  const ref = db.collection("mail_state").doc("admin_notify");
+  const ok = await db.runTransaction(async (tx) => {
+    const sn = await tx.get(ref);
+    const st = sn.exists ? sn.data() : {};
+    const n = st.hour === hourKey ? (st.n || 0) : 0;
+    if (n >= NOTIFY_MAX_PER_HOUR) return false;
+    tx.set(ref, {hour: hourKey, n: n + 1, total: FieldValue.increment(1)}, {merge: true});
+    return true;
+  });
+  if (!ok) { console.warn("notify limit reached", subject); return; }
+  const msg = {from: "تنمويين مصر <" + NOTIFY_FROM + ">", to: NOTIFY_TO, subject: String(subject).slice(0, 180),
+    text: body + "\n\n— تنبيه أوتوماتيك من تطبيق تنمويين مصر"};
+  if (replyTo && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(replyTo)) msg.replyTo = replyTo;
+  await mailer().sendMail(msg);
+}
+function emailIn(x) {
+  for (const k of ["email", "contactEmail", "orgEmail", "info", "contact"]) {
+    const m = String(x[k] || "").match(/[^\s@]+@[^\s@]+\.[^\s@]{2,}/);
+    if (m) return m[0];
+  }
+  return "";
+}
+const NOTIFY_OPTS = (doc) => ({document: doc, region: "europe-west1", secrets: [ZOHO_SMTP_PASS]});
+
+exports.mailContactMessage = onDocumentCreated(NOTIFY_OPTS("contact_messages/{id}"), async (e) => {
+  const x = e.data && e.data.data(); if (!x) return;
+  await notifyAdmin("📧 رسالة جديدة - " + (x.type || "تواصل"), docToText(x), emailIn(x));
+});
+exports.mailPendingPost = onDocumentCreated(NOTIFY_OPTS("pending_jobs/{id}"), async (e) => {
+  const x = e.data && e.data.data(); if (!x) return;
+  const t = x._ptype === "tender" ? "📋 مناقصة جديدة للمراجعة - " : "💼 وظيفة جديدة للمراجعة - ";
+  await notifyAdmin(t + (x.title || ""), docToText(x), emailIn(x));
+});
+exports.mailConsultation = onDocumentCreated(NOTIFY_OPTS("consultations/{id}"), async (e) => {
+  const x = e.data && e.data.data(); if (!x) return;
+  await notifyAdmin("📋 طلب استشارة جديد - " + (x.consultType || x.orgName || ""), docToText(x), emailIn(x));
+});
+exports.mailAtharTrial = onDocumentCreated(NOTIFY_OPTS("athar_trials/{id}"), async (e) => {
+  const x = e.data && e.data.data(); if (!x) return;
+  await notifyAdmin("🌿 طلب تجربة أثر جديد - " + (x.orgName || ""), docToText(x), emailIn(x));
+});
+exports.mailFundingBooking = onDocumentCreated(NOTIFY_OPTS("funding_waitlist/{id}"), async (e) => {
+  const x = e.data && e.data.data(); if (!x) return;
+  await notifyAdmin("💰 حجز جديد لمنصة المنح - " + (x.orgName || ""), docToText(x), emailIn(x));
+});
+exports.mailCandidateRequest = onDocumentCreated(NOTIFY_OPTS("candidate_requests/{id}"), async (e) => {
+  const x = e.data && e.data.data(); if (!x) return;
+  await notifyAdmin("👥 طلب مرشحين جديد - " + (x.orgName || ""), docToText(x), emailIn(x));
+});
+exports.mailQuoteResponse = onDocumentWritten(NOTIFY_OPTS("quote_responses/{tok}"), async (e) => {
+  const after = e.data && e.data.after && e.data.after.exists ? e.data.after.data() : null;
+  if (!after) return;
+  const before = e.data.before && e.data.before.exists ? e.data.before.data() : null;
+  if (before && before.decision === after.decision && before.note === after.note) return;
+  let assoc = "";
+  try { const q = await db.collection("quote_public").doc(e.params.tok).get(); if (q.exists) assoc = q.data().assoc || ""; } catch (_e) { /* ignore */ }
+  const head = after.decision === "accepted" ? "✅ موافقة على عرض سعر " : "💬 استفسار على عرض سعر ";
+  await notifyAdmin(head + (after.quoteNo || "") + " - " + assoc, "الجمعية: " + assoc + "\n" + docToText(after));
 });

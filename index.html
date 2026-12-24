@@ -7672,6 +7672,8 @@ function _loadEmailJS(){
   return _ejsP;
 }
 function sendEmailNotif(subject, body){
+  // التنبيهات بقت بتتبعت من السيرفر (Cloud Functions mail*) من admin@tanmoyeenmasr.com، فمش بنبعت من المتصفح
+  return;
   _loadEmailJS().then(function(){ _sendEmailNotif(subject, body); }).catch(function(e){ console.log('❌ Email error:', e); });
 }
 function _sendEmailNotif(subject, body){

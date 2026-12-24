@@ -78,7 +78,7 @@ const k=new URLSearchParams(location.search).get('k')||'';
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f=n=>Number(n||0).toLocaleString('en-US');
 let Q=null;
-function notify(subject,body){try{emailjs.send('service_j1hs2ap','template_l15xags',{subject,message:body,to_email:'admin@tanmoyeenmasr.com'})}catch(e){}}
+function notify(subject,body){return;/* التنبيه بقى من السيرفر: mailQuoteResponse */try{emailjs.send('service_j1hs2ap','template_l15xags',{subject,message:body,to_email:'admin@tanmoyeenmasr.com'})}catch(e){}}
 function fail(t){app.innerHTML='<div class="card center"><h1>'+E(t)+'</h1><p class="sub">لو محتاجين مساعدة تواصلوا معانا على واتساب أو الإيميل اللي وصلكم منه العرض.</p></div>'}
 function payBox(){const r=[];if(Q.bankName)r.push(['البنك',Q.bankName]);if(Q.bankAcc)r.push(['رقم الحساب',Q.bankAcc]);if(Q.instapay)r.push(['إنستاباي',Q.instapay]);
   return r.length?'<div class="pay"><b style="direction:rtl">بيانات تحويل جدية التعاقد ('+f(Q.deposit)+' جنيه)</b>'+r.map(x=>'<div><span>'+E(x[0])+'</span><b>'+E(x[1])+'</b></div>').join('')+'</div>':''}

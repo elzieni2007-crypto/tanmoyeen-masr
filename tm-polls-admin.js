@@ -496,6 +496,16 @@
     if(c.jump.length)L.push('','🚀 أكبر قفزة من آخر نشرة: '+c.jump[0].name+' ('+c.jump[0].gov+') +'+c.jump[0].dv);
     if(c.zero.length)L.push('','👀 محافظات لسه على صفر: '+c.zero.join(' • '),'جمعيات المحافظات دي.. لقب «بطل المحافظة» لسه مفتوح لأي حد!');
     L.push('','🔎 دوّر على جمعيتك وادعمها بريأكت على كارتها:',GH+'assoc.html','','⚠️ الأرقام قراءة لحظية، والنتيجة الرسمية بعد قفل التصويت 31 ديسمبر الساعة 11:59 بالليل');return L.join('\n')}
+  // اسم الجمعية في كارت أبطال المحافظات: بنصغّر الخط شوية، ولو لسه طويل بنقسمه على سطرين بدل ما يتقطع بـ «…»
+  function fitName(x,t,w,fs,H){var f,i;
+    for(f=fs;f>=Math.max(20,fs-6);f-=2){x.font='700 '+f+'px Cairo';if(x.measureText(t).width<=w)return {fs:f,lines:[t]}}
+    var words=t.split(/\s+/);
+    for(f=Math.min(fs-2,Math.floor((H-6)/2.3));f>=16;f-=1){x.font='700 '+f+'px Cairo';
+      for(i=Math.ceil(words.length/2);i<words.length;i++){var a=words.slice(0,i).join(' '),b=words.slice(i).join(' ');if(x.measureText(a).width<=w&&x.measureText(b).width<=w)return {fs:f,lines:[a,b]}}
+      for(i=Math.ceil(words.length/2)-1;i>0;i--){var a2=words.slice(0,i).join(' '),b2=words.slice(i).join(' ');if(x.measureText(a2).width<=w&&x.measureText(b2).width<=w)return {fs:f,lines:[a2,b2]}}}
+    f=Math.max(16,Math.min(fs-2,Math.floor((H-6)/2.3)));x.font='700 '+f+'px Cairo';
+    var half=Math.ceil(words.length/2);return {fs:f,lines:[ell(x,words.slice(0,half).join(' '),w),ell(x,words.slice(half).join(' '),w)].filter(Boolean)};
+  }
   function ell(x,t,w){if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'}
   // ---------- 📊 نشرة المتطوعين اليومية (أعلى 10 + الجهات + المحافظات) ----------
   var VB={snaps:null,cmp:'',err:'',open:false};
@@ -594,10 +604,12 @@
       x.font='900 '+fs+'px Cairo';var gw=0;LD.forEach(function(l){gw=Math.max(gw,x.measureText(l.gov).width)});var nx=1000-gw-28;
       LD.forEach(function(l){var H=rh-10,cy=Y+H/2+2,rv=l.tie.some(function(r){return r.rev}),big=H>70;rr(x,60,Y,960,H,18);x.fillStyle='rgba(255,255,255,.08)';x.fill();
         T(l.gov,1000,cy,'900 '+fs+'px Cairo','#f6c15a');
-        x.font='700 '+fs+'px Cairo';var nm=l.tie.map(function(r){return r.name}).join(' / ');T(ell(x,nm,nx-(rv&&!big?320:(l.tie.length>1?270:200))),nx,cy,'700 '+fs+'px Cairo','#fff');
+        var nm=l.tie.map(function(r){return r.name}).join(' / '),nw=nx-(rv&&!big?320:(l.tie.length>1?300:200)),ft=fitName(x,nm,nw,fs,H);
+        if(ft.lines.length===1)T(ft.lines[0],nx,cy,'700 '+ft.fs+'px Cairo','#fff');
+        else{var lh=ft.fs*1.18;T(ft.lines[0],nx,cy-lh/2,'700 '+ft.fs+'px Cairo','#fff');T(ft.lines[1],nx,cy+lh/2,'700 '+ft.fs+'px Cairo','#fff')}
         if(rv){if(big){T(AR(l.v),134,cy-15,'900 '+fs+'px Cairo','#fff','center');rr(x,74,cy+6,120,28,14);x.fillStyle='#f6a609';x.fill();T('تحت المراجعة',134,cy+21,'900 17px Cairo','#14243d','center')}
           else{T(AR(l.v),120,cy,'900 '+fs+'px Cairo','#fff','center');rr(x,180,cy-14,124,28,14);x.fillStyle='#f6a609';x.fill();T('تحت المراجعة',242,cy+1,'900 17px Cairo','#14243d','center')}}
-        else{if(l.tie.length>1)T('(تعادل)',250,cy,'900 '+(fs-4)+'px Cairo','#f6c15a');T(AR(l.v),120,cy,'900 '+fs+'px Cairo','#fff','center')}
+        else{if(l.tie.length>1)T('(تعادل)',282,cy,'900 '+(fs-4)+'px Cairo','#f6c15a');T(AR(l.v),120,cy,'900 '+fs+'px Cairo','#fff','center')}
         Y+=rh});
       if(showZ&&c.zero.length){Y+=14;var chips=[],cx=1000-4,cy2=Y+96,lines=1;x.font='700 26px Cairo';
         c.zero.forEach(function(z){var w=x.measureText(z).width+36;if(cx-w<80){cx=1000-4;cy2+=52;lines++}chips.push([z,cx,cy2,w]);cx-=w+10});

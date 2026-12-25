@@ -1,8 +1,12 @@
 // تاب «📊 زيارات الموقع» في الأدمن: أرقام tanmoyeenmasr.com من Google Analytics عن طريق function siteStats
 (function(){
   var DAYS=30, busy=false;
-  var T_AR={grants:'منصة المنح',suppliers:'منصة التوريدات',google_play:'Google Play',facebook:'فيسبوك',whatsapp:'واتساب',email:'إيميل',menu:'قايمة الموقع',
-    app:'التطبيق (الرئيسية)',app_job:'وظيفة في التطبيق',app_tender:'مناقصة في التطبيق'};
+  var T_AR={grants:'💰 منصة المنح',suppliers:'🏭 منصة التوريدات',google_play:'📲 تحميل من Google Play',facebook:'👥 جروب فيسبوك',whatsapp:'💬 واتساب',email:'✉️ إيميل',
+    menu:'☰ تنقّل جوه الصفحة (مش خروج)',app:'📱 الصفحة الرئيسية للتطبيق',app_job:'💼 فتح وظيفة معيّنة',app_tender:'📋 فتح مناقصة معيّنة',
+    app__form_jobs:'💼 قايمة كل الوظائف',app__form_tenders:'📋 قايمة كل المناقصات',app__form_job:'📢 انشر وظيفة',app__form_tender:'📢 انشر مناقصة',
+    app__form_consult:'🤝 اطلب استشارة',app__form_funding:'💰 حجز منصة المنح (من التطبيق)',app__form_account:'🗂️ سجّل في الأدلة',app__form_volunteer:'🙋 دليل المتطوعين',
+    app_academy:'🎓 الأكاديمية',app_assoc:'🏆 مسابقة أفضل جمعية',app_volunteer:'🙋 مسابقة أفضل متطوع',app_donor_guide:'📘 دليل المانحين',
+    app_english_plan_index:'🗣️ خطة الإنجليزي',app_privacy_policy:'سياسة الخصوصية',app_child_safety:'معايير حماية الأطفال'};
   var S_AR={header:'الشريط اللي فوق',hero:'أول الصفحة',free:'خدماتنا مجانية',app:'قسم التطبيق',platforms:'المنصات',suppliers:'قسم التوريدات',grants:'قسم منصة المنح',
     opps:'أحدث الفرص',dirs:'الأدلة',work:'من شغلنا',contests:'المسابقات',orgs:'الجمعيات',join:'انضم للمجتمع'};
   var SRC_AR={'(direct)':'كتبوا العنوان / مباشر','m.facebook.com':'فيسبوك (موبايل)','l.facebook.com':'فيسبوك','facebook.com':'فيسبوك','lm.facebook.com':'فيسبوك (لايت)',
@@ -11,7 +15,7 @@
   var DEV_AR={mobile:'📱 موبايل',desktop:'💻 كمبيوتر',tablet:'📲 تابلت'};
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function fmt(n){return (+n||0).toLocaleString('en-US');}
-  function tLabel(k){ if(T_AR[k]) return T_AR[k]; if(/^app_/.test(k)) return 'التطبيق: '+k.slice(4).replace(/_/g,' '); return k; }
+  function tLabel(k){ if(T_AR[k]) return T_AR[k]; if(/^app_/.test(k)) return 'التطبيق: '+k.slice(4).replace(/_+/g,' ').trim(); return k; }
   function box(){ var el=document.getElementById('adm-form-sitestats'); if(!el){ el=document.createElement('div'); el.id='adm-form-sitestats'; el.style.cssText='display:none;padding:0 12px 100px';
       var list=document.getElementById('adm-list'); list.parentNode.insertBefore(el,list); } return el; }
   function card(title,body){return '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:10px"><div style="font-weight:800;font-size:13px;color:#1c355f;margin-bottom:8px">'+title+'</div>'+body+'</div>';}
@@ -37,8 +41,9 @@
       var head='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 10px"><div style="font-weight:900;color:#1c355f">📊 زيارات tanmoyeenmasr.com</div><div style="display:flex;gap:6px">'+sel+'<button id="ss-re" style="padding:6px 10px;border-radius:8px;border:0;background:#0a6fa6;color:#fff;font-family:Cairo">تحديث</button></div></div>';
       var tiles='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+tile('النهارده',T.today)+tile('آخر ٧ أيام',T.d7)+tile('آخر ٣٠ يوم',T.d30)+'</div>';
       var avg=T.d30&&T.d30.avgSec?'<div style="font-size:11px;color:#6b7a8d;margin:-4px 0 10px">متوسط مدة الزيارة (٣٠ يوم): '+Math.floor(T.d30.avgSec/60)+' دقيقة و'+(T.d30.avgSec%60)+' ثانية • '+fmt(T.d30.sessions)+' زيارة</div>':'';
-      var clk = d.clicks ? bars(d.clicks,tLabel) : '<div style="font-size:12px;color:#856404;background:#fff3cd;border-radius:8px;padding:8px">إجمالي الضغطات على المنصات: <b>'+fmt(d.clicksTotal)+'</b><br>'+esc(d.clicksNote||'')+'</div>';
-      var clkTitle='🎯 الزوار ضغطوا على إيه (آخر '+d.days+' يوم)'+(d.clicks?' • الإجمالي '+fmt(d.clicksTotal):'');
+      var out=d.clicks?d.clicks.filter(function(r){return r.k!=='menu';}):null, menuN=d.clicks?(d.clicks.filter(function(r){return r.k==='menu';})[0]||{n:0}).n:0, outN=out?out.reduce(function(a,r){return a+r.n;},0):0;
+      var clk = d.clicks ? bars(out,tLabel)+(menuN?'<div style="font-size:11px;color:#6b7a8d;margin-top:6px">☰ وكمان '+fmt(menuN)+' ضغطة على قايمة الموقع للتنقّل بين الأقسام (مش محسوبة فوق).</div>':'') : '<div style="font-size:12px;color:#856404;background:#fff3cd;border-radius:8px;padding:8px">إجمالي الضغطات على المنصات: <b>'+fmt(d.clicksTotal)+'</b><br>'+esc(d.clicksNote||'')+'</div>';
+      var clkTitle='🎯 الزوار خرجوا من الموقع على فين (آخر '+d.days+' يوم)'+(d.clicks?' • '+fmt(outN)+' ضغطة':'');
       el.innerHTML=head+tiles+avg+
         card(clkTitle,clk+'<div style="font-size:10px;color:#6b7a8d;margin-top:6px">الرقم = عدد الضغطات، وبين القوسين عدد الزوار المختلفين.</div>')+
         (d.sections?card('📍 الضغطات جت من أنهي قسم',bars(d.sections,function(k){return S_AR[k]||k;})):'')+

@@ -5,6 +5,10 @@ const {defineSecret} = require("firebase-functions/params");
 const {initializeApp} = require("firebase-admin/app");
 const {getFirestore, FieldValue} = require("firebase-admin/firestore");
 const {getAuth} = require("firebase-admin/auth");
+const {setGlobalOptions} = require("firebase-functions/v2");
+
+// حماية من إغراق الـ functions بطلبات (وفواتير مفاجئة): أقصى عدد نسخ شغالة في نفس الوقت لكل function
+setGlobalOptions({maxInstances: 10});
 
 initializeApp();
 const db = getFirestore();
@@ -140,7 +144,7 @@ async function assertAdmin(request) {
     request.auth.token.email || ""
   ).toLowerCase();
 
-  if (email !== "elzieni2007@gmail.com") {
+  if (email !== "elzieni2007@gmail.com" || request.auth.token.email_verified !== true) {
     throw new HttpsError(
       "permission-denied",
       "حساب الإدارة فقط يمكنه نشر الوظائف"
@@ -754,7 +758,8 @@ const PROFILE_COLS = ["jobseekers", "consultants", "suppliers", "volunteers", "o
 
 function assertAdmin(request) {
   const email = String((request.auth && request.auth.token.email) || "").toLowerCase();
-  if (!request.auth || email !== ADMIN_EMAIL) {
+  // لازم الإيميل يكون متأكد كمان (طبقة حماية زيادة)
+  if (!request.auth || email !== ADMIN_EMAIL || request.auth.token.email_verified !== true) {
     throw new HttpsError("permission-denied", "الأدمن بس");
   }
 }
@@ -1645,7 +1650,7 @@ exports.assocPortal = onCall({region: "europe-west1"}, async (request) => {
   const d = request.data || {};
   const act = String(d.action || "list");
   const cfgRef = db.collection("assoc2026_cfg").doc("main");
-  const isAdmin = !!(request.auth && String(request.auth.token.email || "").toLowerCase() === ADMIN_EMAIL);
+  const isAdmin = !!(request.auth && String(request.auth.token.email || "").toLowerCase() === ADMIN_EMAIL && request.auth.token.email_verified === true);
 
   if (act === "list") {
     if (!isAdmin && assocCache && Date.now() - assocCache.t < 60000) return assocCache.v;

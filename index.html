@@ -5471,7 +5471,7 @@ function setAdmTab(el, tab){
   const formJob  = document.getElementById('adm-form-job');
   const formTend = document.getElementById('adm-form-tender');
 
-  ['adm-form-registration-requests','adm-form-import-job','adm-form-email','adm-form-pending','adm-form-featured','adm-form-broadcast','adm-form-volunteers-adm','adm-form-consultations-adm','adm-form-jobs-list','adm-form-tenders-list','adm-form-settings','adm-form-contact','adm-form-athar','adm-form-funding','adm-form-candreq','adm-form-english','adm-form-accounts','adm-form-sitestats'].forEach(function(id){
+  ['adm-form-registration-requests','adm-form-import-job','adm-form-email','adm-form-pending','adm-form-featured','adm-form-broadcast','adm-form-volunteers-adm','adm-form-consultations-adm','adm-form-jobs-list','adm-form-tenders-list','adm-form-settings','adm-form-contact','adm-form-athar','adm-form-funding','adm-form-candreq','adm-form-english','adm-form-accounts','adm-form-sitestats','adm-reset-box'].forEach(function(id){
     var el=document.getElementById(id); if(el) el.style.display='none';
   });
 
@@ -5553,6 +5553,7 @@ function setAdmTab(el, tab){
     listEl.style.display='none'; formJob.style.display='none'; formTend.style.display='none';
     var lbA=document.getElementById('tm-list-export'); if(lbA) lbA.style.display='none';
     if(window.tmLoadAccountsAdmin) window.tmLoadAccountsAdmin();
+    if(window.tmResetBox) window.tmResetBox();
     var acEl=document.getElementById('adm-form-accounts'); if(acEl) acEl.style.display='block';
   } else if(tab === 'english'){
     listEl.style.display='none'; formJob.style.display='none'; formTend.style.display='none';
@@ -11109,6 +11110,7 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 <script src="tm-polls-admin.js?v=20261225a"></script>
 <script src="cons-clean.js?v=20261223b"></script>
 <script src="site-stats-admin.js?v=20261226a"></script>
+<script src="reset-link-admin.js?v=20261226a"></script>
 <script src="platform-finance.js?v=20261108c"></script>
 <script>
 /* ===== حسابي: حساب واحد لكل مستخدم (نفس حساب خطة الإنجليزي) =====

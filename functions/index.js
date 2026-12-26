@@ -1054,6 +1054,65 @@ exports.personVote = onCall({region: "europe-west1"}, async (request) => {
   });
 });
 
+
+// ===== أصوات الإيميلات المؤقتة (مسابقة المتطوعين) =====
+// الحساب اللي بيدخل بجوجل مقبول دايما. الحساب اللي بباسورد أو لينك إيميل لازم يكون من شركة إيميل معروفة
+// أو دومين جهة رسمية/تعليمية. غير كده صوته بيتحجز (مايتحسبش) لحد ما الأدمن يراجعه.
+const REAL_MAIL = new Set(["gmail.com", "googlemail.com", "icloud.com", "me.com", "mac.com", "aol.com", "ymail.com", "rocketmail.com",
+  "msn.com", "proton.me", "protonmail.com", "pm.me", "zoho.com", "zohomail.com", "mail.ru", "tutanota.com", "tanmoyeenmasr.com"]);
+function realMailDomain(dom) {
+  dom = String(dom || "").toLowerCase();
+  if (!dom) return false;
+  if (REAL_MAIL.has(dom)) return true;
+  if (/^(yahoo|hotmail|outlook|live|windowslive|gmx|yandex|web)\.[a-z.]{2,10}$/.test(dom)) return true;
+  if (/(^|\.)(edu|gov|mil|int)(\.[a-z]{2})?$/.test(dom)) return true; // جامعات وجهات حكومية ودولية
+  if (/\.(eg)$/.test(dom)) return true; // دومينات مصرية (.eg) بتتسجل بأوراق
+  if (/(^|\.)un\.org$|(^|\.)(undp|unicef|unhcr|wfp|who|ilo|iom|unfpa|unwomen|fao|unesco)\.org$/.test(dom)) return true;
+  return false;
+}
+function voteSuspectUser(u) {
+  const prov = (u.providerData || []).map((p) => p.providerId);
+  if (prov.indexOf("google.com") >= 0) return null;
+  const dom = String(u.email || "").toLowerCase().split("@")[1] || "";
+  if (!dom) return {why: "no-email", dom: ""};
+  return realMailDomain(dom) ? null : {why: "temp-domain", dom};
+}
+async function usersByUid(uids) {
+  const out = {};
+  const list = Array.from(new Set(uids.filter(Boolean)));
+  for (let i = 0; i < list.length; i += 100) {
+    const r = await getAuth().getUsers(list.slice(i, i + 100).map((uid) => ({uid})));
+    r.users.forEach((u) => { out[u.uid] = u; });
+  }
+  return out;
+}
+async function commitInChunks(ops) {
+  while (ops.length) {
+    const b = db.batch();
+    ops.splice(0, 400).forEach((op) => op(b));
+    await b.commit();
+  }
+}
+
+// كل صوت جديد في مسابقة المتطوعين: لو من إيميل مش حقيقي، بيتحجز وبيتشال من العدد فورا
+exports.onPollVote = onDocumentCreated({document: "poll_votes/{id}", region: "europe-west1"}, async (event) => {
+  const snap = event.data;
+  const x = snap && snap.data();
+  if (!x || !/^volunteer\d{4}$/.test(String(x.poll || "")) || !x.cid) return;
+  let u;
+  try { u = await getAuth().getUser(String(x.uid || "")); } catch (e) { return; }
+  const sus = voteSuspectUser(u);
+  if (!sus) return;
+  await db.runTransaction(async (t) => {
+    const cur = await t.get(snap.ref);
+    if (!cur.exists) return;
+    const d = cur.data();
+    if (d.held || d.void) return;
+    t.update(snap.ref, {held: true, heldAt: FieldValue.serverTimestamp(), heldWhy: sus.why, heldDomain: sus.dom});
+    t.update(db.collection("poll_counts").doc(String(d.cid)), {n: FieldValue.increment(-1)});
+  });
+});
+
 exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
   assertAdmin(request);
   const d = request.data || {};
@@ -1160,6 +1219,98 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
     if (!cs.exists || cs.data().poll !== poll) throw new HttpsError("not-found", "المرشح مش موجود");
     await ref.update({active: d.active === true});
     return {ok: true};
+  }
+
+
+  // ===== الإيميلات المؤقتة: فحص المسابقة كلها / استبعاد مع نسخة احتياطية / استرجاع / مراجعة المحجوز =====
+  if (act === "tempScan" || act === "tempVoid") {
+    const poll = String(d.poll || "");
+    if (!/^volunteer\d{4}$/.test(poll)) throw new HttpsError("invalid-argument", "الاستفتاء مش صحيح");
+    const vs = await db.collection("poll_votes").where("poll", "==", poll).get();
+    const users = await usersByUid(vs.docs.map((v) => String(v.get("uid") || v.id.replace(poll + "_", ""))));
+    const per = {}; const domains = {}; const sus = [];
+    vs.docs.forEach((v) => {
+      const x = v.data(); const cid = String(x.cid || "");
+      const c = per[cid] = per[cid] || {total: 0, ok: 0, sus: 0, held: 0, void: 0};
+      c.total++;
+      if (x.void) { c.void++; return; }
+      const u = users[String(x.uid || v.id.replace(poll + "_", ""))];
+      const s2 = u ? voteSuspectUser(u) : {why: "no-account", dom: ""};
+      if (x.held) c.held++;
+      if (s2) { c.sus++; domains[s2.dom || "(بدون)"] = (domains[s2.dom || "(بدون)"] || 0) + 1; sus.push({id: v.id, cid, dom: s2.dom || "(بدون)", held: !!x.held}); } else if (!x.held) c.ok++;
+    });
+    if (act === "tempScan") return {per, domains, susTotal: sus.length, votes: vs.size};
+
+    // استبعاد: بس الدومينات اللي الأدمن اختارها
+    const pick = new Set((Array.isArray(d.domains) ? d.domains : []).map((x) => String(x)));
+    const chosen = sus.filter((x) => pick.has(x.dom));
+    if (!chosen.length) return {voided: 0};
+    // نسخة احتياطية قبل أي تعديل: العدادات + كل الأصوات اللي هتتستبعد (من غير إيميلات)
+    const cnt = await db.collection("poll_counts").where("poll", "==", poll).get();
+    const counts = {}; cnt.forEach((c) => { counts[c.id] = c.get("n") || 0; });
+    const bid = poll + "_" + new Date().toISOString().replace(/[:.]/g, "-");
+    const bref = db.collection("poll_backups").doc(bid);
+    await bref.set({poll, at: FieldValue.serverTimestamp(), kind: "tempVoid", domains: Array.from(pick), counts, n: chosen.length, restored: false});
+    for (let i = 0; i < chosen.length; i += 1500) {
+      await bref.collection("votes").doc(String(i / 1500)).set({rows: chosen.slice(i, i + 1500).map((x) => [x.id, x.cid, x.dom, x.held ? 1 : 0])});
+    }
+    const dec = {};
+    const ops = chosen.map((x) => (b) => b.update(db.collection("poll_votes").doc(x.id), {void: true, held: false, voidAt: FieldValue.serverTimestamp(), voidWhy: "temp-domain", voidBackup: bid}));
+    chosen.forEach((x) => { if (!x.held) dec[x.cid] = (dec[x.cid] || 0) + 1; });
+    Object.keys(dec).forEach((cid) => ops.push((b) => b.update(db.collection("poll_counts").doc(cid), {n: FieldValue.increment(-dec[cid])})));
+    await commitInChunks(ops);
+    return {voided: chosen.length, backup: bid, perCand: dec};
+  }
+
+  if (act === "tempBackups") {
+    const poll = String(d.poll || "");
+    const s = await db.collection("poll_backups").where("poll", "==", poll).get();
+    return {items: s.docs.map((x) => ({id: x.id, n: x.get("n") || 0, restored: !!x.get("restored"), domains: (x.get("domains") || []).length,
+      at: x.get("at") && x.get("at").toDate ? x.get("at").toDate().toISOString() : ""})).sort((a, b) => (a.at < b.at ? 1 : -1))};
+  }
+
+  if (act === "tempRestore") {
+    const bid = String(d.backup || "");
+    const bref = db.collection("poll_backups").doc(bid);
+    const bs = await bref.get();
+    if (!bs.exists) throw new HttpsError("not-found", "النسخة مش موجودة");
+    if (bs.get("restored")) throw new HttpsError("failed-precondition", "النسخة دي اترجعت قبل كده");
+    const parts = await bref.collection("votes").get();
+    const rows = []; parts.forEach((p) => (p.get("rows") || []).forEach((r) => rows.push(r)));
+    const inc = {}; const ops = [];
+    for (const [id, cid, , wasHeld] of rows) {
+      // اللي كان محجوز قبل الاستبعاد بيرجع محجوز (من غير ما يتحسب)، والباقي بيرجع يتحسب
+      ops.push((b) => b.update(db.collection("poll_votes").doc(id), {void: false, held: !!wasHeld, voidAt: FieldValue.delete(), voidWhy: FieldValue.delete(), voidBackup: FieldValue.delete(), restoredFrom: bid}));
+      if (!wasHeld) inc[cid] = (inc[cid] || 0) + 1;
+    }
+    Object.keys(inc).forEach((cid) => ops.push((b) => b.update(db.collection("poll_counts").doc(cid), {n: FieldValue.increment(inc[cid])})));
+    await commitInChunks(ops);
+    await bref.update({restored: true, restoredAt: FieldValue.serverTimestamp()});
+    return {restored: rows.length};
+  }
+
+  // الأصوات المحجوزة تلقائيا (للمراجعة): لو فيها إيميل شركة حقيقي، الأدمن يقبله
+  if (act === "heldList") {
+    const poll = String(d.poll || "");
+    const s = await db.collection("poll_votes").where("poll", "==", poll).where("held", "==", true).get();
+    const users = await usersByUid(s.docs.map((v) => String(v.get("uid") || "")));
+    return {items: s.docs.map((v) => { const u = users[String(v.get("uid") || "")] || {};
+      return {id: v.id, cid: v.get("cid"), email: u.email || "", dom: v.get("heldDomain") || "", name: u.displayName || "",
+        at: v.get("createdAt") && v.get("createdAt").toDate ? v.get("createdAt").toDate().toISOString() : ""}; })};
+  }
+  if (act === "heldApprove") {
+    const ids = (Array.isArray(d.ids) ? d.ids : []).slice(0, 400).map(String);
+    let n = 0;
+    for (const id of ids) {
+      await db.runTransaction(async (t) => {
+        const ref = db.collection("poll_votes").doc(id); const s2 = await t.get(ref);
+        if (!s2.exists || !s2.get("held") || s2.get("void")) return;
+        t.update(ref, {held: false, approved: true, approvedAt: FieldValue.serverTimestamp()});
+        t.update(db.collection("poll_counts").doc(String(s2.get("cid"))), {n: FieldValue.increment(1)});
+        n++;
+      });
+    }
+    return {approved: n};
   }
 
   if (act === "delCand") {

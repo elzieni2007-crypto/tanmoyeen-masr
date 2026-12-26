@@ -105,6 +105,13 @@ function phase(){
 }
 function isAdmin(){return !!(USER&&String(USER.email||'').toLowerCase()===ADMIN);}
 function verified(){return !!(USER&&USER.emailVerified);}
+// نفس قاعدة السيرفر (onPollVote): جوجل مقبول دايما، والباسورد/لينك الإيميل لازم من شركة إيميل معروفة أو دومين رسمي
+var REAL_MAIL=['gmail.com','googlemail.com','icloud.com','me.com','mac.com','aol.com','ymail.com','rocketmail.com','msn.com','proton.me','protonmail.com','pm.me','zoho.com','zohomail.com','mail.ru','tutanota.com','tanmoyeenmasr.com'];
+function realMailDomain(d){ d=String(d||'').toLowerCase(); if(!d) return false; if(REAL_MAIL.indexOf(d)>=0) return true;
+  if(/^(yahoo|hotmail|outlook|live|windowslive|gmx|yandex|web)\.[a-z.]{2,10}$/.test(d)) return true;
+  if(/(^|\.)(edu|gov|mil|int)(\.[a-z]{2})?$/.test(d)) return true; if(/\.eg$/.test(d)) return true;
+  if(/(^|\.)un\.org$|(^|\.)(undp|unicef|unhcr|wfp|who|ilo|iom|unfpa|unwomen|fao|unesco)\.org$/.test(d)) return true; return false; }
+function voteMailOk(){ if(!USER) return false; var pv=(USER.providerData||[]).map(function(p){return p.providerId;}); if(pv.indexOf('google.com')>=0) return true; return realMailDomain(String(USER.email||'').split('@')[1]); }
 function rcpt(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint8Array(10),s='';crypto.getRandomValues(b);for(var i=0;i<10;i++)s+=a[b[i]%a.length];return s;}
 function msg(el,t,k){el.innerHTML=t?'<div class="msg '+(k||'info')+'">'+t+'</div>':'';}
 // لما حد يدوس «صوّت» وهو مش داخل: جوه فيسبوك على أندرويد نحط زرار Chrome تحت الرسالة على طول، وإلا ننزّله لمربع الدخول
@@ -337,6 +344,7 @@ async function castVote(){
   var b=$('vbtn2')||$('vbtn3'), m=$('vm')||$('vm3');
   if(!USER){ needLogin(m); return; }
   if(!verified()){ msg(m,'أكّد إيميلك الأول من تحت 👇','info'); return; }
+  if(ENTRIES()&&!voteMailOk()){ msg(m,'⚠️ التصويت بالإيميل ده مش متاح. علشان نزاهة المسابقة، التصويت بإيميل Gmail أو Yahoo أو Hotmail/Outlook أو إيميل جهة رسمية، أو بزرار «الدخول بجوجل». اعمل خروج وادخل بإيميلك الحقيقي.','bad'); return; }
   if(!SEL) return;
   var c=CANDS.find(function(x){return x.id===SEL;})||(EMAP&&EMAP[SEL]); if(!c) return;
   if(!confirm('هتصوّت لـ «'+c.name+'». الصوت ما ينفعش يتغير بعد كده. متأكد؟')) return;
@@ -692,7 +700,7 @@ async function renderAdmin(){
       var out=$('aud-out'), cid=$('aud-c').value, b=this; b.disabled=true; out.textContent='⏳ بنجمع الأصوات وبيانات الحسابات…';
       try{
         var s=await db.collection('poll_votes').where('poll','==',P).get();
-        var all=s.docs.map(function(d){var x=d.data();return {cid:x.cid,uid:x.uid||d.id.replace(P+'_',''),t:x.createdAt&&x.createdAt.toDate?x.createdAt.toDate():null,receipt:x.receipt||''};});
+        var all=s.docs.filter(function(d){var x=d.data();return !x.void&&!x.held;}).map(function(d){var x=d.data();return {cid:x.cid,uid:x.uid||d.id.replace(P+'_',''),t:x.createdAt&&x.createdAt.toDate?x.createdAt.toDate():null,receipt:x.receipt||''};});
         var uids=all.map(function(v){return v.uid;}), info={};
         for(var i=0;i<uids.length;i+=2000){ var r=await firebase.app().functions('europe-west1').httpsCallable('pollAdmin')({action:'voterInfo',uids:uids.slice(i,i+2000)}); Object.assign(info,r.data.map||{}); }
         function feat(v){ var u=info[v.uid]||{}, c=u.created?new Date(u.created):null, em=(u.email||'').toLowerCase(), loc=em.split('@')[0]||'', dom=em.split('@')[1]||'';
@@ -723,11 +731,12 @@ async function renderAdmin(){
       }catch(e){ out.innerHTML='<span style="color:#b42318">❌ '+esc(e.message||e)+'</span>'; }
       b.disabled=false;
     };
+    if(window.tmTempAdmin) window.tmTempAdmin(ab);
     var _aq=new URLSearchParams(location.search).get('audit');
     if(_aq&&!window._audDone){ window._audDone=true; setTimeout(function(){ var sel=$('aud-c'); if(sel&&[].some.call(sel.options,function(o){return o.value===_aq;})){ sel.value=_aq; sel.scrollIntoView({behavior:'smooth',block:'center'}); $('aud-go').click(); } },300); }
     $('vexp').onclick=async function(){
       try{ var s=await db.collection('poll_votes').where('poll','==',P).get(), nm={}; CANDS.forEach(function(c){nm[c.id]=c.name;});
-        var rows=s.docs.map(function(d){var x=d.data();return [x.receipt,nm[x.cid]||x.cid,x.createdAt&&x.createdAt.toDate?x.createdAt.toDate().toISOString():''];}).sort(function(a,b){return a[2]<b[2]?-1:1;});
+        var rows=s.docs.filter(function(d){var x=d.data();return !x.void&&!x.held;}).map(function(d){var x=d.data();return [x.receipt,nm[x.cid]||x.cid,x.createdAt&&x.createdAt.toDate?x.createdAt.toDate().toISOString():''];}).sort(function(a,b){return a[2]<b[2]?-1:1;});
         dl('votes-'+P+'.csv',[['كود الإيصال','الشخصية','التوقيت (UTC)']].concat(rows));
         var per={}; rows.forEach(function(r){per[r[1]]=(per[r[1]]||0)+1;});
         var bad=CANDS.filter(function(c){return (per[c.name]||0)!==(COUNTS[c.id]||0);});
@@ -777,5 +786,6 @@ auth.onAuthStateChanged(async function(u){
 setInterval(async function(){ if(phase()==='vote'&&countsVisible()&&!document.hidden){ await loadCounts(); var l=$('list'); if(l){ var max=0;CANDS.forEach(function(c){if((COUNTS[c.id]||0)>max)max=COUNTS[c.id];}); l.innerHTML=candList(true,max,ENTRIES()?!(USER&&MYVOTE):(!(USER&&verified())||PMAX-MYVOTES.length>0)); } } },60000);
 })();
 </script>
+<script src="vote-temp-admin.js?v=20261227a"></script>
 </body>
 </html>

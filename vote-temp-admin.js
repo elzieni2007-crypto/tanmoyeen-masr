@@ -1,0 +1,88 @@
+// أدمن مسابقة المتطوعين: «🧹 الإيميلات المؤقتة» — فحص المسابقة كلها، نسخة احتياطية، استبعاد، استرجاع، ومراجعة الأصوات المحجوزة
+(function(){
+  function PA(d){ d.poll=P; return firebase.app().functions('europe-west1').httpsCallable('pollAdmin')(d).then(function(r){return r.data;}); }
+  function nm(cid){ var c=(CANDS||[]).find(function(x){return x.id===cid;}); return c?c.name:cid; }
+  function fmt(n){ return (+n||0).toLocaleString('en-US'); }
+  var S={scan:null, backedUp:false};
+  window.tmTempAdmin=function(ab){
+    if(!/^volunteer\d{4}$/.test(P)) return;
+    ab.insertAdjacentHTML('beforeend','<div id="tmp-box" style="margin-top:16px;padding:12px;border:2px solid #f59e0b;border-radius:12px;background:#fffbeb">'+
+      '<b>🧹 الإيميلات المؤقتة (المسابقة كلها)</b>'+
+      '<p class="muted small" style="margin:4px 0;line-height:1.8">أي صوت من حساب بباسورد بإيميل مش من شركة إيميل معروفة (Gmail، Yahoo، Hotmail/Outlook، iCloud…) أو دومين رسمي، بيتحسب مشبوه. الأصوات الجديدة من النوع ده بتتحجز لوحدها ومابتتحسبش. الدخول بجوجل مقبول دايما.</p>'+
+      '<button class="btn alt" id="tmp-scan">🔎 افحص المسابقة كلها</button><div id="tmp-out" style="font-size:13px;margin-top:8px"></div>'+
+      '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">⏸️ الأصوات المحجوزة تلقائيا (للمراجعة)</summary><button class="btn alt" id="tmp-held" style="margin-top:8px">اعرض المحجوز</button><div id="tmp-hout" style="font-size:12.5px;margin-top:8px"></div></details>'+
+      '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">♻️ النسخ الاحتياطية والاسترجاع</summary><button class="btn alt" id="tmp-bk" style="margin-top:8px">اعرض النسخ</button><div id="tmp-bout" style="font-size:12.5px;margin-top:8px"></div></details>'+
+      '</div>');
+    document.getElementById('tmp-scan').onclick=scan;
+    document.getElementById('tmp-held').onclick=held;
+    document.getElementById('tmp-bk').onclick=backups;
+  };
+  async function scan(){
+    var out=document.getElementById('tmp-out'), b=this; b.disabled=true; out.textContent='⏳ بفحص كل أصوات المسابقة…';
+    try{
+      var r=await PA({action:'tempScan'}); S.scan=r; S.backedUp=false;
+      var rows=Object.keys(r.per).map(function(cid){ var c=r.per[cid]; return {cid:cid,c:c}; }).filter(function(x){return x.c.sus>0;}).sort(function(a,b){return b.c.sus-a.c.sus;});
+      var doms=Object.keys(r.domains).map(function(k){return [k,r.domains[k]];}).sort(function(a,b){return b[1]-a[1];});
+      var h='<p><b>'+fmt(r.susTotal)+'</b> صوت مشبوه من أصل '+fmt(r.votes)+'، عند <b>'+rows.length+'</b> متسابق.</p>';
+      if(rows.length) h+='<table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr><th style="text-align:right">المتسابق</th><th>العداد دلوقتي</th><th>مشبوه</th><th>بعد الاستبعاد</th></tr>'+
+        rows.map(function(x){ var now=COUNTS[x.cid]||0, susCounted=x.c.sus-x.c.held; return '<tr><td>'+esc(nm(x.cid))+'</td><td style="text-align:center">'+fmt(now)+'</td><td style="text-align:center;color:#b42318"><b>'+fmt(x.c.sus)+'</b>'+(x.c.held?' <span class="muted small">('+x.c.held+' محجوز)</span>':'')+'</td><td style="text-align:center"><b>'+fmt(now-susCounted)+'</b></td></tr>'; }).join('')+'</table>';
+      if(doms.length) h+='<p style="margin:10px 0 4px"><b>الدومينات</b> (شيل العلامة من أي دومين حقيقي تعرفه، زي إيميل شركة):</p><div style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px;background:#fff">'+
+        doms.map(function(d){ return '<label style="display:flex;justify-content:space-between;gap:8px;padding:2px 4px;direction:ltr"><span><input type="checkbox" class="tmp-d" value="'+esc(d[0])+'" checked> '+esc(d[0])+'</span><b>'+d[1]+'</b></label>'; }).join('')+'</div>'+
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn alt" id="tmp-dl">⬇️ ١. نزّل نسخة احتياطية كاملة (CSV)</button><button class="btn" id="tmp-void" disabled style="background:#b42318">٢. استبعد أصوات الدومينات المختارة</button></div>'+
+        '<p class="muted small">لازم تنزّل النسخة الاحتياطية الأول. والسيرفر كمان بيحفظ نسخة قبل الاستبعاد، وتقدر ترجّعها من «النسخ الاحتياطية».</p><div id="tmp-vm"></div>';
+      out.innerHTML=h;
+      if(document.getElementById('tmp-dl')) document.getElementById('tmp-dl').onclick=backupCsv;
+      if(document.getElementById('tmp-void')) document.getElementById('tmp-void').onclick=voidIt;
+    }catch(e){ out.innerHTML='<span style="color:#b42318">❌ '+esc(e.message)+'</span><br><span class="muted small">لو الرسالة فيها «أمر غير معروف»، يبقى لازم deploy لـ pollAdmin.</span>'; }
+    finally{ b.disabled=false; }
+  }
+  async function backupCsv(){
+    var b=this, vm=document.getElementById('tmp-vm'); b.disabled=true; msg(vm,'⏳ بجهّز النسخة الاحتياطية…','info');
+    try{
+      var s=await db.collection('poll_votes').where('poll','==',P).get();
+      var all=s.docs.map(function(d){var x=d.data();return {id:d.id,cid:x.cid,uid:x.uid||d.id.replace(P+'_',''),t:x.createdAt&&x.createdAt.toDate?x.createdAt.toDate().toISOString():'',receipt:x.receipt||'',st:x.void?'مستبعد':(x.held?'محجوز':'محسوب')};});
+      var info={}, uids=all.map(function(v){return v.uid;});
+      for(var i=0;i<uids.length;i+=2000){ var r=await firebase.app().functions('europe-west1').httpsCallable('pollAdmin')({action:'voterInfo',uids:uids.slice(i,i+2000)}); Object.assign(info,r.data.map||{}); }
+      var rows=all.map(function(v){ var u=info[v.uid]||{}; return [v.id,nm(v.cid),v.cid,v.t,v.receipt,u.email||'',(u.email||'').split('@')[1]||'',u.prov||'',u.name||'',v.st]; });
+      var d=new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
+      dl('backup-'+P+'-'+d+'.csv',[['vote_id','المتسابق','cid','وقت التصويت (UTC)','كود الإيصال','الإيميل','الدومين','طريقة الدخول','اسم الحساب','الحالة']].concat(rows));
+      S.backedUp=true; document.getElementById('tmp-void').disabled=false;
+      msg(vm,'✅ اتنزلت نسخة فيها '+fmt(rows.length)+' صوت. احتفظ بالملف ده.','ok');
+    }catch(e){ msg(vm,'❌ '+esc(e.message),'bad'); b.disabled=false; }
+  }
+  async function voidIt(){
+    var vm=document.getElementById('tmp-vm');
+    if(!S.backedUp){ msg(vm,'نزّل النسخة الاحتياطية الأول.','bad'); return; }
+    var doms=[].map.call(document.querySelectorAll('.tmp-d:checked'),function(x){return x.value;});
+    if(!doms.length){ msg(vm,'مافيش دومينات مختارة.','bad'); return; }
+    var n=doms.reduce(function(a,d){return a+(S.scan.domains[d]||0);},0);
+    if(!confirm('هيتستبعد '+n+' صوت من '+doms.length+' دومين، والعدادات هتتعدل. السيرفر هيحفظ نسخة قبل التعديل وتقدر ترجّعها. نكمل؟')) return;
+    var b=this; b.disabled=true; msg(vm,'⏳ بستبعد…','info');
+    try{
+      var r=await PA({action:'tempVoid',domains:doms});
+      msg(vm,'✅ اتستبعد '+fmt(r.voided)+' صوت. النسخة الاحتياطية على السيرفر: <code dir="ltr">'+esc(r.backup||'')+'</code><br>اعمل تحديث للصفحة علشان تشوف الأرقام الجديدة.','ok');
+    }catch(e){ msg(vm,'❌ '+esc(e.message),'bad'); b.disabled=false; }
+  }
+  async function held(){
+    var out=document.getElementById('tmp-hout'); out.textContent='⏳';
+    try{
+      var r=await PA({action:'heldList'}); var it=r.items||[];
+      if(!it.length){ out.innerHTML='<span class="muted">مافيش أصوات محجوزة.</span>'; return; }
+      out.innerHTML='<p>'+it.length+' صوت محجوز. علّم بس على اللي متأكد إنه إيميل حقيقي (زي إيميل شركة) ودوس قبول.</p><div style="max-height:260px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px">'+
+        it.map(function(x){ return '<label style="display:flex;gap:6px;padding:4px 6px;border-bottom:1px solid #eee"><input type="checkbox" class="tmp-h" value="'+esc(x.id)+'"><span><b dir="ltr">'+esc(x.email)+'</b> → '+esc(nm(x.cid))+(x.name?' • '+esc(x.name):'')+'<br><span class="muted small">'+esc((x.at||'').slice(0,16).replace('T',' '))+'</span></span></label>'; }).join('')+'</div><button class="btn" id="tmp-hok" style="margin-top:8px">✅ قبول المختار</button><div id="tmp-hm"></div>';
+      document.getElementById('tmp-hok').onclick=async function(){ var ids=[].map.call(document.querySelectorAll('.tmp-h:checked'),function(x){return x.value;}); if(!ids.length) return;
+        if(!confirm('هتتقبل '+ids.length+' صوت وتتحسب. متأكد؟')) return;
+        try{ var a=await PA({action:'heldApprove',ids:ids}); msg(document.getElementById('tmp-hm'),'✅ اتقبل '+a.approved+' صوت.','ok'); }catch(e){ msg(document.getElementById('tmp-hm'),'❌ '+esc(e.message),'bad'); } };
+    }catch(e){ out.innerHTML='<span style="color:#b42318">❌ '+esc(e.message)+'</span>'; }
+  }
+  async function backups(){
+    var out=document.getElementById('tmp-bout'); out.textContent='⏳';
+    try{
+      var r=await PA({action:'tempBackups'}); var it=r.items||[];
+      if(!it.length){ out.innerHTML='<span class="muted">مافيش نسخ لسه.</span>'; return; }
+      out.innerHTML=it.map(function(x){ return '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;padding:6px;border-bottom:1px solid #eee"><span>'+esc((x.at||'').slice(0,16).replace('T',' '))+' • '+fmt(x.n)+' صوت'+(x.restored?' • <b>اترجعت</b>':'')+'</span>'+(x.restored?'':'<button class="btn alt" data-rs="'+esc(x.id)+'" style="padding:4px 10px">↩️ رجّعها</button>')+'</div>'; }).join('');
+      out.querySelectorAll('[data-rs]').forEach(function(b){ b.onclick=async function(){ if(!confirm('هترجع كل الأصوات اللي اتستبعدت في النسخة دي وتتحسب تاني. متأكد؟')) return; b.disabled=true;
+        try{ var a=await PA({action:'tempRestore',backup:b.getAttribute('data-rs')}); b.outerHTML='<b>✅ اترجع '+a.restored+'</b>'; }catch(e){ alert(e.message); b.disabled=false; } }; });
+    }catch(e){ out.innerHTML='<span style="color:#b42318">❌ '+esc(e.message)+'</span>'; }
+  }
+})();

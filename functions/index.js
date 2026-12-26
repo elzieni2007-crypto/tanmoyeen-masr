@@ -1985,27 +1985,3 @@ exports.siteStats = onCall({region: "europe-west1"}, async (request) => {
     at: new Date().toISOString(),
   };
 });
-
-// ================= لينك تغيير كلمة السر (للأدمن) =================
-// الأدمن يكتب إيميل المستخدم → يرجعله لينك تغيير كلمة سر حقيقي يبعته بنفسه من support@
-// (رسائل Firebase العادية بتقع كتير في السبام). بيرجّع كمان طريقة دخول الحساب عشان الأدمن يعرف لو هو حساب جوجل.
-exports.adminResetLink = onCall({region: "europe-west1"}, async (request) => {
-  assertAdmin(request);
-  const email = String((request.data || {}).email || "").trim().toLowerCase();
-  if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 200) throw new HttpsError("invalid-argument", "إيميل غير صحيح");
-  let u;
-  try { u = await getAuth().getUserByEmail(email); } catch (e) {
-    if (e.code === "auth/user-not-found") return {found: false, email};
-    throw new HttpsError("internal", "تعذر البحث عن الحساب");
-  }
-  const prov = (u.providerData || []).map((p) => p.providerId);
-  const out = {found: true, email: u.email, name: u.displayName || "", providers: prov, verified: !!u.emailVerified,
-    disabled: !!u.disabled, created: u.metadata.creationTime || "", last: u.metadata.lastSignInTime || ""};
-  if (u.disabled) return out;
-  try {
-    out.link = await getAuth().generatePasswordResetLink(email, {url: "https://tanmoyeen-masr26.firebaseapp.com/"});
-  } catch (e) {
-    out.linkError = String(e.message || e).slice(0, 200);
-  }
-  return out;
-});

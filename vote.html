@@ -732,7 +732,8 @@ async function renderAdmin(){
       b.disabled=false;
     };
     // ملف vote-temp-admin.js ممكن يتحمّل بعد ما التاب يترسم، فبنستناه
-    (function waitTmp(n){ if(window.tmTempAdmin) window.tmTempAdmin(ab); else if(n<40) setTimeout(function(){waitTmp(n+1);},250); })(0);
+    var tmpCtx={P:P,db:db,esc:esc,msg:msg,dl:dl,cands:function(){return CANDS;},counts:function(){return COUNTS;}};
+    (function waitTmp(n){ if(window.tmTempAdmin) window.tmTempAdmin(ab,tmpCtx); else if(n<40) setTimeout(function(){waitTmp(n+1);},250); })(0);
     var _aq=new URLSearchParams(location.search).get('audit');
     if(_aq&&!window._audDone){ window._audDone=true; setTimeout(function(){ var sel=$('aud-c'); if(sel&&[].some.call(sel.options,function(o){return o.value===_aq;})){ sel.value=_aq; sel.scrollIntoView({behavior:'smooth',block:'center'}); $('aud-go').click(); } },300); }
     $('vexp').onclick=async function(){
@@ -787,6 +788,6 @@ auth.onAuthStateChanged(async function(u){
 setInterval(async function(){ if(phase()==='vote'&&countsVisible()&&!document.hidden){ await loadCounts(); var l=$('list'); if(l){ var max=0;CANDS.forEach(function(c){if((COUNTS[c.id]||0)>max)max=COUNTS[c.id];}); l.innerHTML=candList(true,max,ENTRIES()?!(USER&&MYVOTE):(!(USER&&verified())||PMAX-MYVOTES.length>0)); } } },60000);
 })();
 </script>
-<script src="vote-temp-admin.js?v=20261227c"></script>
+<script src="vote-temp-admin.js?v=20261227d"></script>
 </body>
 </html>

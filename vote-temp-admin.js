@@ -1,10 +1,14 @@
 // أدمن مسابقة المتطوعين: «🧹 الإيميلات المؤقتة» — فحص المسابقة كلها، نسخة احتياطية، استبعاد، استرجاع، ومراجعة الأصوات المحجوزة
 (function(){
+  // المتغيرات دي بتيجي من vote.html (السكريبت هناك جوه closure)
+  var P,db,esc,msg,dl,CANDS,COUNTS,CTX;
+  function sync(){ CANDS=CTX.cands()||[]; COUNTS=CTX.counts()||{}; }
   function PA(d){ d.poll=P; return firebase.app().functions('europe-west1').httpsCallable('pollAdmin')(d).then(function(r){return r.data;}); }
   function nm(cid){ var c=(CANDS||[]).find(function(x){return x.id===cid;}); return c?c.name:cid; }
   function fmt(n){ return (+n||0).toLocaleString('en-US'); }
   var S={scan:null, backedUp:false};
-  window.tmTempAdmin=function(ab){
+  window.tmTempAdmin=function(ab,ctx){
+    if(!ctx) return; CTX=ctx; P=ctx.P; db=ctx.db; esc=ctx.esc; msg=ctx.msg; dl=ctx.dl; sync();
     if(!/^volunteer\d{4}$/.test(P)) return;
     if(document.getElementById('tmp-box')||!ab||!document.body.contains(ab)) return;
     ab.insertAdjacentHTML('afterbegin','<div id="tmp-box" style="margin:0 0 16px;padding:12px;border:2px solid #f59e0b;border-radius:12px;background:#fffbeb">'+
@@ -21,7 +25,7 @@
   async function scan(){
     var out=document.getElementById('tmp-out'), b=this; b.disabled=true; out.textContent='⏳ بفحص كل أصوات المسابقة…';
     try{
-      var r=await PA({action:'tempScan'}); S.scan=r; S.backedUp=false;
+      sync(); var r=await PA({action:'tempScan'}); S.scan=r; S.backedUp=false;
       var rows=Object.keys(r.per).map(function(cid){ var c=r.per[cid]; return {cid:cid,c:c}; }).filter(function(x){return x.c.sus>0;}).sort(function(a,b){return b.c.sus-a.c.sus;});
       var doms=Object.keys(r.domains).map(function(k){return [k,r.domains[k]];}).sort(function(a,b){return b[1]-a[1];});
       var mm=r.mismatch||[];

@@ -1078,9 +1078,25 @@ function realMailDomain(dom) {
 function voteSuspectUser(u) {
   const prov = (u.providerData || []).map((p) => p.providerId);
   if (prov.indexOf("google.com") >= 0) return null;
-  const dom = String(u.email || "").toLowerCase().split("@")[1] || "";
+  const em = String(u.email || "").toLowerCase();
+  const dom = em.split("@")[1] || "";
   if (!dom) return {why: "no-email", dom: ""};
+  // name+123@gmail.com بيوصل لنفس صندوق name@gmail.com، فده حساب مكرر لنفس الشخص
+  if (em.split("@")[0].indexOf("+") >= 0) return {why: "plus-alias", dom: "إيميل فيه + (نفس صندوق إيميل تاني)"};
   return realMailDomain(dom) ? null : {why: "temp-domain", dom};
+}
+// الشكل الأساسي للإيميل: بيشيل +... ونقط جيميل، عشان نعرف لو نفس الصندوق صوّت مرتين
+function normVoterEmail(e) {
+  e = String(e || "").toLowerCase().trim();
+  let [u, d] = e.split("@");
+  if (!u || !d) return "";
+  u = u.split("+")[0];
+  if (d === "googlemail.com") d = "gmail.com";
+  if (d === "gmail.com") u = u.replace(/\./g, "");
+  return u + "@" + d;
+}
+function voterKeyId(poll, email) {
+  return poll + "_" + require("crypto").createHash("sha256").update(normVoterEmail(email), "utf8").digest("hex").slice(0, 32);
 }
 async function usersByUid(uids) {
   const out = {};
@@ -1106,13 +1122,20 @@ exports.onPollVote = onDocumentCreated({document: "poll_votes/{id}", region: "eu
   if (!x || !/^volunteer\d{4}$/.test(String(x.poll || "")) || !x.cid) return;
   let u;
   try { u = await getAuth().getUser(String(x.uid || "")); } catch (e) { return; }
-  const sus = voteSuspectUser(u);
-  if (!sus) return;
+  let sus = voteSuspectUser(u);
+  const keyRef = u.email ? db.collection("poll_voterkeys").doc(voterKeyId(String(x.poll), u.email)) : null;
   await db.runTransaction(async (t) => {
     const cur = await t.get(snap.ref);
     if (!cur.exists) return;
     const d = cur.data();
     if (d.held || d.void) return;
+    // نفس صندوق الإيميل صوّت قبل كده بحساب تاني (نقط جيميل أو +)
+    if (!sus && keyRef) {
+      const k = await t.get(keyRef);
+      if (k.exists && k.get("vote") !== snap.id) sus = {why: "same-inbox", dom: "نفس صندوق إيميل صوّت قبل كده"};
+      else if (!k.exists) t.set(keyRef, {poll: String(x.poll), vote: snap.id, at: FieldValue.serverTimestamp()});
+    }
+    if (!sus) return;
     t.update(snap.ref, {held: true, heldAt: FieldValue.serverTimestamp(), heldWhy: sus.why, heldDomain: sus.dom});
     t.update(db.collection("poll_counts").doc(String(d.cid)), {n: FieldValue.increment(-1)});
   });
@@ -1234,17 +1257,31 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
     const vs = await db.collection("poll_votes").where("poll", "==", poll).get();
     const users = await usersByUid(vs.docs.map((v) => String(v.get("uid") || v.id.replace(poll + "_", ""))));
     const per = {}; const domains = {}; const sus = [];
+    // نفس الصندوق: أول صوت بيتحسب، والباقي مشبوه
+    const firstByInbox = {};
+    vs.docs.slice().sort((a, b) => ((a.get("createdAt") && a.get("createdAt").toMillis()) || 0) - ((b.get("createdAt") && b.get("createdAt").toMillis()) || 0)).forEach((v) => {
+      const x = v.data(); if (x.void) return;
+      const u = users[String(x.uid || v.id.replace(poll + "_", ""))];
+      const n = u && u.email ? normVoterEmail(u.email) : "";
+      if (n && !firstByInbox[n]) firstByInbox[n] = v.id;
+    });
     vs.docs.forEach((v) => {
       const x = v.data(); const cid = String(x.cid || "");
       const c = per[cid] = per[cid] || {total: 0, ok: 0, sus: 0, held: 0, void: 0};
       c.total++;
       if (x.void) { c.void++; return; }
       const u = users[String(x.uid || v.id.replace(poll + "_", ""))];
-      const s2 = u ? voteSuspectUser(u) : {why: "no-account", dom: ""};
+      let s2 = u ? voteSuspectUser(u) : {why: "no-account", dom: ""};
+      if (!s2 && u && u.email && firstByInbox[normVoterEmail(u.email)] !== v.id) s2 = {why: "same-inbox", dom: "نفس صندوق إيميل صوّت قبل كده"};
       if (x.held) c.held++;
       if (s2) { c.sus++; domains[s2.dom || "(بدون)"] = (domains[s2.dom || "(بدون)"] || 0) + 1; sus.push({id: v.id, cid, dom: s2.dom || "(بدون)", held: !!x.held}); } else if (!x.held) c.ok++;
     });
-    if (act === "tempScan") return {per, domains, susTotal: sus.length, votes: vs.size};
+    if (act === "tempScan") {
+      // نسجل مفتاح لكل صندوق إيميل صوّت، عشان أي حساب جديد لنفس الصندوق يتحجز لوحده
+      const kops = Object.keys(firstByInbox).map((n) => (b) => b.set(db.collection("poll_voterkeys").doc(poll + "_" + require("crypto").createHash("sha256").update(n, "utf8").digest("hex").slice(0, 32)), {poll, vote: firstByInbox[n]}, {merge: true}));
+      await commitInChunks(kops);
+      return {per, domains, susTotal: sus.length, votes: vs.size};
+    }
 
     // استبعاد: بس الدومينات اللي الأدمن اختارها
     const pick = new Set((Array.isArray(d.domains) ? d.domains : []).map((x) => String(x)));

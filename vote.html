@@ -111,7 +111,7 @@ function realMailDomain(d){ d=String(d||'').toLowerCase(); if(!d) return false; 
   if(/^(yahoo|hotmail|outlook|live|windowslive|gmx|yandex|web)\.[a-z.]{2,10}$/.test(d)) return true;
   if(/(^|\.)(edu|gov|mil|int)(\.[a-z]{2})?$/.test(d)) return true; if(/\.eg$/.test(d)) return true;
   if(/(^|\.)un\.org$|(^|\.)(undp|unicef|unhcr|wfp|who|ilo|iom|unfpa|unwomen|fao|unesco)\.org$/.test(d)) return true; return false; }
-function voteMailOk(){ if(!USER) return false; var pv=(USER.providerData||[]).map(function(p){return p.providerId;}); if(pv.indexOf('google.com')>=0) return true; return realMailDomain(String(USER.email||'').split('@')[1]); }
+function voteMailOk(){ if(!USER) return false; var pv=(USER.providerData||[]).map(function(p){return p.providerId;}); if(pv.indexOf('google.com')>=0) return true; var em=String(USER.email||''); if(em.split('@')[0].indexOf('+')>=0) return false; return realMailDomain(em.split('@')[1]); }
 function rcpt(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint8Array(10),s='';crypto.getRandomValues(b);for(var i=0;i<10;i++)s+=a[b[i]%a.length];return s;}
 function msg(el,t,k){el.innerHTML=t?'<div class="msg '+(k||'info')+'">'+t+'</div>':'';}
 // لما حد يدوس «صوّت» وهو مش داخل: جوه فيسبوك على أندرويد نحط زرار Chrome تحت الرسالة على طول، وإلا ننزّله لمربع الدخول

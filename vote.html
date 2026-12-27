@@ -106,7 +106,7 @@ function phase(){
 function isAdmin(){return !!(USER&&String(USER.email||'').toLowerCase()===ADMIN);}
 function verified(){return !!(USER&&USER.emailVerified);}
 // نفس قاعدة السيرفر (onPollVote): جوجل مقبول دايما، والباسورد/لينك الإيميل لازم من شركة إيميل معروفة أو دومين رسمي
-var REAL_MAIL=['gmail.com','googlemail.com','icloud.com','me.com','mac.com','aol.com','ymail.com','rocketmail.com','msn.com','proton.me','protonmail.com','pm.me','zoho.com','zohomail.com','mail.ru','tutanota.com','tanmoyeenmasr.com'];
+var REAL_MAIL=['gmail.com','googlemail.com','aol.com','ymail.com','rocketmail.com','msn.com','proton.me','protonmail.com','pm.me','zoho.com','zohomail.com','mail.ru','tutanota.com','tanmoyeenmasr.com'];
 function realMailDomain(d){ d=String(d||'').toLowerCase(); if(!d) return false; if(REAL_MAIL.indexOf(d)>=0) return true;
   if(/^(yahoo|hotmail|outlook|live|windowslive|gmx|yandex|web)\.[a-z.]{2,10}$/.test(d)) return true;
   if(/(^|\.)(edu|gov|mil|int)(\.[a-z]{2})?$/.test(d)) return true; if(/\.eg$/.test(d)) return true;
@@ -786,6 +786,6 @@ auth.onAuthStateChanged(async function(u){
 setInterval(async function(){ if(phase()==='vote'&&countsVisible()&&!document.hidden){ await loadCounts(); var l=$('list'); if(l){ var max=0;CANDS.forEach(function(c){if((COUNTS[c.id]||0)>max)max=COUNTS[c.id];}); l.innerHTML=candList(true,max,ENTRIES()?!(USER&&MYVOTE):(!(USER&&verified())||PMAX-MYVOTES.length>0)); } } },60000);
 })();
 </script>
-<script src="vote-temp-admin.js?v=20261227a"></script>
+<script src="vote-temp-admin.js?v=20261227b"></script>
 </body>
 </html>

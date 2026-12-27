@@ -1063,7 +1063,8 @@ exports.personVote = onCall({region: "europe-west1"}, async (request) => {
 // ===== أصوات الإيميلات المؤقتة (مسابقة المتطوعين) =====
 // الحساب اللي بيدخل بجوجل مقبول دايما. الحساب اللي بباسورد أو لينك إيميل لازم يكون من شركة إيميل معروفة
 // أو دومين جهة رسمية/تعليمية. غير كده صوته بيتحجز (مايتحسبش) لحد ما الأدمن يراجعه.
-const REAL_MAIL = new Set(["gmail.com", "googlemail.com", "icloud.com", "me.com", "mac.com", "aol.com", "ymail.com", "rocketmail.com",
+// iCloud مش في القايمة عن قصد: ميزة Hide My Email بتعمل عناوين @icloud.com مالهاش عدد لنفس الشخص (اللي بيدخل بجوجل مقبول عادي)
+const REAL_MAIL = new Set(["gmail.com", "googlemail.com", "aol.com", "ymail.com", "rocketmail.com",
   "msn.com", "proton.me", "protonmail.com", "pm.me", "zoho.com", "zohomail.com", "mail.ru", "tutanota.com", "tanmoyeenmasr.com"]);
 function realMailDomain(dom) {
   dom = String(dom || "").toLowerCase();
@@ -1277,10 +1278,16 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
       if (s2) { c.sus++; domains[s2.dom || "(بدون)"] = (domains[s2.dom || "(بدون)"] || 0) + 1; sus.push({id: v.id, cid, dom: s2.dom || "(بدون)", held: !!x.held}); } else if (!x.held) c.ok++;
     });
     if (act === "tempScan") {
+      // مقارنة العداد بعدد الأصوات المحسوبة فعلا (أي فرق = حد بيعدّل العداد مباشرة أو خطأ)
+      const cs = await db.collection("poll_counts").where("poll", "==", poll).get();
+      const mismatch = [];
+      const seen = new Set();
+      cs.forEach((c) => { seen.add(c.id); const p2 = per[c.id] || {total: 0, held: 0, void: 0}; const counted = p2.total - p2.held - p2.void; const n = c.get("n") || 0; if (n !== counted) mismatch.push({cid: c.id, counter: n, votes: counted}); });
+      Object.keys(per).forEach((cid) => { if (!seen.has(cid)) { const p2 = per[cid]; const counted = p2.total - p2.held - p2.void; if (counted) mismatch.push({cid, counter: 0, votes: counted}); } });
       // نسجل مفتاح لكل صندوق إيميل صوّت، عشان أي حساب جديد لنفس الصندوق يتحجز لوحده
       const kops = Object.keys(firstByInbox).map((n) => (b) => b.set(db.collection("poll_voterkeys").doc(poll + "_" + require("crypto").createHash("sha256").update(n, "utf8").digest("hex").slice(0, 32)), {poll, vote: firstByInbox[n]}, {merge: true}));
       await commitInChunks(kops);
-      return {per, domains, susTotal: sus.length, votes: vs.size};
+      return {per, domains, susTotal: sus.length, votes: vs.size, mismatch};
     }
 
     // استبعاد: بس الدومينات اللي الأدمن اختارها
@@ -1304,10 +1311,28 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
     return {voided: chosen.length, backup: bid, perCand: dec};
   }
 
+  // تصحيح العداد ليساوي عدد الأصوات المحسوبة فعلا (مع نسخة احتياطية للعدادات القديمة)
+  if (act === "fixCounts") {
+    const poll = String(d.poll || "");
+    if (!/^volunteer\d{4}$/.test(poll)) throw new HttpsError("invalid-argument", "الاستفتاء مش صحيح");
+    const ids = new Set((Array.isArray(d.cids) ? d.cids : []).map(String));
+    const vs = await db.collection("poll_votes").where("poll", "==", poll).get();
+    const counted = {};
+    vs.forEach((v) => { const x = v.data(); if (!x.void && !x.held) counted[String(x.cid)] = (counted[String(x.cid)] || 0) + 1; });
+    const cs = await db.collection("poll_counts").where("poll", "==", poll).get();
+    const old = {}; const ops = [];
+    cs.forEach((c) => { if (!ids.has(c.id)) return; const want = counted[c.id] || 0; const n = c.get("n") || 0; if (n !== want) { old[c.id] = n; ops.push((b) => b.update(c.ref, {n: want})); } });
+    if (!ops.length) return {fixed: 0};
+    const bid = poll + "_counts_" + new Date().toISOString().replace(/[:.]/g, "-");
+    await db.collection("poll_backups").doc(bid).set({poll, at: FieldValue.serverTimestamp(), kind: "fixCounts", counts: old, n: ops.length, restored: false});
+    await commitInChunks(ops);
+    return {fixed: ops.length, backup: bid, old};
+  }
+
   if (act === "tempBackups") {
     const poll = String(d.poll || "");
     const s = await db.collection("poll_backups").where("poll", "==", poll).get();
-    return {items: s.docs.map((x) => ({id: x.id, n: x.get("n") || 0, restored: !!x.get("restored"), domains: (x.get("domains") || []).length,
+    return {items: s.docs.map((x) => ({id: x.id, kind: x.get("kind") || "", n: x.get("n") || 0, restored: !!x.get("restored"), domains: (x.get("domains") || []).length,
       at: x.get("at") && x.get("at").toDate ? x.get("at").toDate().toISOString() : ""})).sort((a, b) => (a.at < b.at ? 1 : -1))};
   }
 
@@ -1317,6 +1342,12 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
     const bs = await bref.get();
     if (!bs.exists) throw new HttpsError("not-found", "النسخة مش موجودة");
     if (bs.get("restored")) throw new HttpsError("failed-precondition", "النسخة دي اترجعت قبل كده");
+    if (bs.get("kind") === "fixCounts") {
+      const old = bs.get("counts") || {};
+      await commitInChunks(Object.keys(old).map((cid) => (b) => b.update(db.collection("poll_counts").doc(cid), {n: old[cid]})));
+      await bref.update({restored: true, restoredAt: FieldValue.serverTimestamp()});
+      return {restored: Object.keys(old).length};
+    }
     const parts = await bref.collection("votes").get();
     const rows = []; parts.forEach((p) => (p.get("rows") || []).forEach((r) => rows.push(r)));
     const inc = {}; const ops = [];

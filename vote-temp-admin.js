@@ -23,7 +23,12 @@
       var r=await PA({action:'tempScan'}); S.scan=r; S.backedUp=false;
       var rows=Object.keys(r.per).map(function(cid){ var c=r.per[cid]; return {cid:cid,c:c}; }).filter(function(x){return x.c.sus>0;}).sort(function(a,b){return b.c.sus-a.c.sus;});
       var doms=Object.keys(r.domains).map(function(k){return [k,r.domains[k]];}).sort(function(a,b){return b[1]-a[1];});
-      var h='<p><b>'+fmt(r.susTotal)+'</b> صوت مشبوه من أصل '+fmt(r.votes)+'، عند <b>'+rows.length+'</b> متسابق.</p>';
+      var mm=r.mismatch||[];
+      var h=(mm.length?'<div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:10px;padding:10px;margin-bottom:10px"><b>⚠️ العداد مش مطابق لعدد الأصوات عند '+mm.length+' متسابق</b><div class="muted small" style="margin:4px 0">ده معناه إن العداد اتعدّل من غير أصوات حقيقية (أو خطأ). الأرقام: العداد ← الأصوات المحسوبة فعلا.</div>'+
+        mm.map(function(x){ return '<label style="display:block;padding:2px 0"><input type="checkbox" class="tmp-mm" value="'+esc(x.cid)+'" checked> '+esc(nm(x.cid))+': <b>'+fmt(x.counter)+'</b> ← <b>'+fmt(x.votes)+'</b> ('+(x.counter>x.votes?'+':'')+(x.counter-x.votes)+')</label>'; }).join('')+
+        '<button class="btn" id="tmp-fix" style="margin-top:6px;background:#b42318">صحّح العداد ليساوي الأصوات</button><div id="tmp-fm"></div></div>'
+        :'<p style="color:#067647">✅ العدادات مطابقة لعدد الأصوات عند كل المتسابقين.</p>')+
+        '<p><b>'+fmt(r.susTotal)+'</b> صوت مشبوه من أصل '+fmt(r.votes)+'، عند <b>'+rows.length+'</b> متسابق.</p>';
       if(rows.length) h+='<table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr><th style="text-align:right">المتسابق</th><th>العداد دلوقتي</th><th>مشبوه</th><th>بعد الاستبعاد</th></tr>'+
         rows.map(function(x){ var now=COUNTS[x.cid]||0, susCounted=x.c.sus-x.c.held; return '<tr><td>'+esc(nm(x.cid))+'</td><td style="text-align:center">'+fmt(now)+'</td><td style="text-align:center;color:#b42318"><b>'+fmt(x.c.sus)+'</b>'+(x.c.held?' <span class="muted small">('+x.c.held+' محجوز)</span>':'')+'</td><td style="text-align:center"><b>'+fmt(now-susCounted)+'</b></td></tr>'; }).join('')+'</table>';
       if(doms.length) h+='<p style="margin:10px 0 4px"><b>الدومينات</b> (شيل العلامة من أي دومين حقيقي تعرفه، زي إيميل شركة):</p><div style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px;background:#fff">'+
@@ -32,6 +37,9 @@
         '<p class="muted small">لازم تنزّل النسخة الاحتياطية الأول. والسيرفر كمان بيحفظ نسخة قبل الاستبعاد، وتقدر ترجّعها من «النسخ الاحتياطية».</p><div id="tmp-vm"></div>';
       out.innerHTML=h;
       if(document.getElementById('tmp-dl')) document.getElementById('tmp-dl').onclick=backupCsv;
+      if(document.getElementById('tmp-fix')) document.getElementById('tmp-fix').onclick=async function(){ var ids=[].map.call(document.querySelectorAll('.tmp-mm:checked'),function(x){return x.value;}); if(!ids.length) return;
+        if(!confirm('العداد هيتظبط ليساوي عدد الأصوات المحسوبة عند '+ids.length+' متسابق. السيرفر هيحفظ العدادات القديمة وتقدر ترجعها. نكمل؟')) return; this.disabled=true;
+        try{ var a=await PA({action:'fixCounts',cids:ids}); msg(document.getElementById('tmp-fm'),'✅ اتصحح '+a.fixed+' عداد. اعمل تحديث للصفحة.','ok'); }catch(e){ msg(document.getElementById('tmp-fm'),'❌ '+esc(e.message),'bad'); this.disabled=false; } };
       if(document.getElementById('tmp-void')) document.getElementById('tmp-void').onclick=voidIt;
     }catch(e){ out.innerHTML='<span style="color:#b42318">❌ '+esc(e.message)+'</span><br><span class="muted small">لو الرسالة فيها «أمر غير معروف»، يبقى لازم deploy لـ pollAdmin.</span>'; }
     finally{ b.disabled=false; }
@@ -80,7 +88,7 @@
     try{
       var r=await PA({action:'tempBackups'}); var it=r.items||[];
       if(!it.length){ out.innerHTML='<span class="muted">مافيش نسخ لسه.</span>'; return; }
-      out.innerHTML=it.map(function(x){ return '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;padding:6px;border-bottom:1px solid #eee"><span>'+esc((x.at||'').slice(0,16).replace('T',' '))+' • '+fmt(x.n)+' صوت'+(x.restored?' • <b>اترجعت</b>':'')+'</span>'+(x.restored?'':'<button class="btn alt" data-rs="'+esc(x.id)+'" style="padding:4px 10px">↩️ رجّعها</button>')+'</div>'; }).join('');
+      out.innerHTML=it.map(function(x){ return '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;padding:6px;border-bottom:1px solid #eee"><span>'+esc((x.at||'').slice(0,16).replace('T',' '))+' • '+(x.kind==='fixCounts'?'تصحيح '+fmt(x.n)+' عداد':fmt(x.n)+' صوت')+(x.restored?' • <b>اترجعت</b>':'')+'</span>'+(x.restored?'':'<button class="btn alt" data-rs="'+esc(x.id)+'" style="padding:4px 10px">↩️ رجّعها</button>')+'</div>'; }).join('');
       out.querySelectorAll('[data-rs]').forEach(function(b){ b.onclick=async function(){ if(!confirm('هترجع كل الأصوات اللي اتستبعدت في النسخة دي وتتحسب تاني. متأكد؟')) return; b.disabled=true;
         try{ var a=await PA({action:'tempRestore',backup:b.getAttribute('data-rs')}); b.outerHTML='<b>✅ اترجع '+a.restored+'</b>'; }catch(e){ alert(e.message); b.disabled=false; } }; });
     }catch(e){ out.innerHTML='<span style="color:#b42318">❌ '+esc(e.message)+'</span>'; }

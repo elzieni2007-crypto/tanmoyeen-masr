@@ -6,7 +6,8 @@
   var S={scan:null, backedUp:false};
   window.tmTempAdmin=function(ab){
     if(!/^volunteer\d{4}$/.test(P)) return;
-    ab.insertAdjacentHTML('beforeend','<div id="tmp-box" style="margin-top:16px;padding:12px;border:2px solid #f59e0b;border-radius:12px;background:#fffbeb">'+
+    if(document.getElementById('tmp-box')||!ab||!document.body.contains(ab)) return;
+    ab.insertAdjacentHTML('afterbegin','<div id="tmp-box" style="margin:0 0 16px;padding:12px;border:2px solid #f59e0b;border-radius:12px;background:#fffbeb">'+
       '<b>🧹 الإيميلات المؤقتة (المسابقة كلها)</b>'+
       '<p class="muted small" style="margin:4px 0;line-height:1.8">أي صوت من حساب بباسورد بإيميل مش من شركة إيميل معروفة (Gmail، Yahoo، Hotmail/Outlook، iCloud…) أو دومين رسمي، بيتحسب مشبوه. الأصوات الجديدة من النوع ده بتتحجز لوحدها ومابتتحسبش. الدخول بجوجل مقبول دايما.</p>'+
       '<button class="btn alt" id="tmp-scan">🔎 افحص المسابقة كلها</button><div id="tmp-out" style="font-size:13px;margin-top:8px"></div>'+

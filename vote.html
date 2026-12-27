@@ -740,8 +740,8 @@ async function renderAdmin(){
       try{ var s=await db.collection('poll_votes').where('poll','==',P).get(), nm={}; CANDS.forEach(function(c){nm[c.id]=c.name;});
         var rows=s.docs.filter(function(d){var x=d.data();return !x.void&&!x.held;}).map(function(d){var x=d.data();return [x.receipt,nm[x.cid]||x.cid,x.createdAt&&x.createdAt.toDate?x.createdAt.toDate().toISOString():''];}).sort(function(a,b){return a[2]<b[2]?-1:1;});
         dl('votes-'+P+'.csv',[['كود الإيصال','الشخصية','التوقيت (UTC)']].concat(rows));
-        var per={}; rows.forEach(function(r){per[r[1]]=(per[r[1]]||0)+1;});
-        var bad=CANDS.filter(function(c){return (per[c.name]||0)!==(COUNTS[c.id]||0);});
+        var per={}; s.docs.forEach(function(d){var x=d.data(); if(!x.void&&!x.held) per[x.cid]=(per[x.cid]||0)+1;});
+        var bad=CANDS.filter(function(c){return (per[c.id]||0)!==(COUNTS[c.id]||0);});
         msg($('vxm'),bad.length?'⚠️ فيه فرق بين العداد والملف عند: '+bad.map(function(c){return esc(c.name);}).join('، '):'✅ الملف مطابق للعدادات ('+rows.length+' صوت).',bad.length?'bad':'ok');
       }catch(e){ msg($('vxm'),'❌ '+esc(e.message),'bad'); }
     };

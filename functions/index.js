@@ -1087,7 +1087,7 @@ function voteSuspectUser(u, voteMs) {
   if (!realMailDomain(dom)) return {why: "temp-domain", dom};
   // حساب باسورد اتعمل وصوّت في أقل من 30 ثانية: مستحيل لبني آدم لازم يأكد إيميله الأول (ده سكريبت)
   const cr = u.metadata && u.metadata.creationTime ? Date.parse(u.metadata.creationTime) : 0;
-  if (cr && voteMs && voteMs - cr < 30000) return {why: "fast-new", dom: "حساب باسورد صوّت بعد إنشائه بأقل من 30 ثانية (سكريبت)"};
+  if (cr && voteMs && voteMs - cr < 30000) return {why: "fast-new", dom: "حسابات جديدة صوّتت في مجموعات بعد إنشائها بثواني (سكريبت)"};
   // صفحة التصويت مش بتسمح بالتصويت قبل تأكيد الإيميل، فأي صوت من حساب باسورد مش متأكد
   // معناه إن حد كتب في قاعدة البيانات مباشرة من برا الصفحة (سكريبت)، حتى لو الإيميل Hotmail أو Outlook
   if (!u.emailVerified) return {why: "unverified", dom: "حساب إيميله مش متأكد (اتعمل بسكريبت)"};
@@ -1138,6 +1138,16 @@ exports.onPollVote = onDocumentCreated({document: "poll_votes/{id}", region: "eu
     if (!cur.exists) return;
     const d = cur.data();
     if (d.held || d.void) return;
+    // حساب جديد صوّت بسرعة: بيتحجز بس لو فيه 3 أصوات أو أكتر بالشكل ده لنفس المتسابق في دقيقتين (نمط سكريبت)
+    // تسجيل الدخول بلينك الإيميل بيخلّي ناس حقيقية تصوّت بعد ثواني، فالصوت الفردي مايتحجزش
+    if (sus && sus.why === "fast-new") {
+      const rref = db.collection("poll_rate").doc(String(x.poll) + "_" + String(d.cid));
+      const rs = await t.get(rref);
+      const ts = ((rs.exists && rs.get("ts")) || []).filter((m) => vms - m < 120000 && m <= vms + 5000);
+      ts.push(vms);
+      t.set(rref, {poll: String(x.poll), ts: ts.slice(-50)});
+      if (ts.length < 3) sus = null;
+    }
     // نفس صندوق الإيميل صوّت قبل كده بحساب تاني (نقط جيميل أو +)
     if (!sus && keyRef) {
       const k = await t.get(keyRef);
@@ -1274,13 +1284,28 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
       const n = u && u.email ? normVoterEmail(u.email) : "";
       if (n && !firstByInbox[n]) firstByInbox[n] = v.id;
     });
+    // الأصوات «السريعة» بتتحسب مشبوهة بس لو جت في مجموعة (3+ لنفس المتسابق في دقيقتين)
+    const vtime = (v) => { const x = v.data(); return (x.createdAt && x.createdAt.toMillis && x.createdAt.toMillis()) || (v.createTime && v.createTime.toMillis()) || 0; };
+    const fastBy = {};
+    vs.docs.forEach((v) => {
+      const x = v.data(); if (x.void) return;
+      const u = users[String(x.uid || v.id.replace(poll + "_", ""))];
+      const s0 = u ? voteSuspectUser(u, vtime(v)) : null;
+      if (s0 && s0.why === "fast-new") (fastBy[String(x.cid || "")] = fastBy[String(x.cid || "")] || []).push({id: v.id, t: vtime(v)});
+    });
+    const burst = new Set();
+    Object.keys(fastBy).forEach((cid) => {
+      const L = fastBy[cid].sort((a, b) => a.t - b.t);
+      L.forEach((e) => { const n = L.filter((o) => Math.abs(o.t - e.t) <= 120000).length; if (n >= 3) burst.add(e.id); });
+    });
     vs.docs.forEach((v) => {
       const x = v.data(); const cid = String(x.cid || "");
       const c = per[cid] = per[cid] || {total: 0, ok: 0, sus: 0, held: 0, void: 0};
       c.total++;
       if (x.void) { c.void++; return; }
       const u = users[String(x.uid || v.id.replace(poll + "_", ""))];
-      let s2 = u ? voteSuspectUser(u, (x.createdAt && x.createdAt.toMillis && x.createdAt.toMillis()) || (v.createTime && v.createTime.toMillis()) || 0) : {why: "no-account", dom: ""};
+      let s2 = u ? voteSuspectUser(u, vtime(v)) : {why: "no-account", dom: ""};
+      if (s2 && s2.why === "fast-new" && !burst.has(v.id)) s2 = null;
       if (!s2 && u && u.email && firstByInbox[normVoterEmail(u.email)] !== v.id) s2 = {why: "same-inbox", dom: "نفس صندوق إيميل صوّت قبل كده"};
       if (x.held) c.held++;
       if (s2) { c.sus++; domains[s2.dom || "(بدون)"] = (domains[s2.dom || "(بدون)"] || 0) + 1; sus.push({id: v.id, cid, dom: s2.dom || "(بدون)", held: !!x.held}); } else if (!x.held) c.ok++;

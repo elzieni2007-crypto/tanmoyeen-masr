@@ -1076,7 +1076,7 @@ function realMailDomain(dom) {
   if (/(^|\.)un\.org$|(^|\.)(undp|unicef|unhcr|wfp|who|ilo|iom|unfpa|unwomen|fao|unesco)\.org$/.test(dom)) return true;
   return false;
 }
-function voteSuspectUser(u) {
+function voteSuspectUser(u, voteMs) {
   const prov = (u.providerData || []).map((p) => p.providerId);
   if (prov.indexOf("google.com") >= 0) return null;
   const em = String(u.email || "").toLowerCase();
@@ -1085,6 +1085,9 @@ function voteSuspectUser(u) {
   // name+123@gmail.com بيوصل لنفس صندوق name@gmail.com، فده حساب مكرر لنفس الشخص
   if (em.split("@")[0].indexOf("+") >= 0) return {why: "plus-alias", dom: "إيميل فيه + (نفس صندوق إيميل تاني)"};
   if (!realMailDomain(dom)) return {why: "temp-domain", dom};
+  // حساب باسورد اتعمل وصوّت في أقل من دقيقتين: مستحيل لبني آدم لازم يأكد إيميله الأول (ده سكريبت)
+  const cr = u.metadata && u.metadata.creationTime ? Date.parse(u.metadata.creationTime) : 0;
+  if (cr && voteMs && voteMs - cr < 120000) return {why: "fast-new", dom: "حساب باسورد صوّت بعد إنشائه بأقل من دقيقتين (سكريبت)"};
   // صفحة التصويت مش بتسمح بالتصويت قبل تأكيد الإيميل، فأي صوت من حساب باسورد مش متأكد
   // معناه إن حد كتب في قاعدة البيانات مباشرة من برا الصفحة (سكريبت)، حتى لو الإيميل Hotmail أو Outlook
   if (!u.emailVerified) return {why: "unverified", dom: "حساب إيميله مش متأكد (اتعمل بسكريبت)"};
@@ -1127,7 +1130,8 @@ exports.onPollVote = onDocumentCreated({document: "poll_votes/{id}", region: "eu
   if (!x || !/^volunteer\d{4}$/.test(String(x.poll || "")) || !x.cid) return;
   let u;
   try { u = await getAuth().getUser(String(x.uid || "")); } catch (e) { return; }
-  let sus = voteSuspectUser(u);
+  const vms = (x.createdAt && x.createdAt.toMillis && x.createdAt.toMillis()) || (snap.createTime && snap.createTime.toMillis && snap.createTime.toMillis()) || Date.now();
+  let sus = voteSuspectUser(u, vms);
   const keyRef = u.email ? db.collection("poll_voterkeys").doc(voterKeyId(String(x.poll), u.email)) : null;
   await db.runTransaction(async (t) => {
     const cur = await t.get(snap.ref);
@@ -1276,7 +1280,7 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
       c.total++;
       if (x.void) { c.void++; return; }
       const u = users[String(x.uid || v.id.replace(poll + "_", ""))];
-      let s2 = u ? voteSuspectUser(u) : {why: "no-account", dom: ""};
+      let s2 = u ? voteSuspectUser(u, (x.createdAt && x.createdAt.toMillis && x.createdAt.toMillis()) || (v.createTime && v.createTime.toMillis()) || 0) : {why: "no-account", dom: ""};
       if (!s2 && u && u.email && firstByInbox[normVoterEmail(u.email)] !== v.id) s2 = {why: "same-inbox", dom: "نفس صندوق إيميل صوّت قبل كده"};
       if (x.held) c.held++;
       if (s2) { c.sus++; domains[s2.dom || "(بدون)"] = (domains[s2.dom || "(بدون)"] || 0) + 1; sus.push({id: v.id, cid, dom: s2.dom || "(بدون)", held: !!x.held}); } else if (!x.held) c.ok++;

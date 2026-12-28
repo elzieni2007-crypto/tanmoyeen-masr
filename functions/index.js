@@ -1132,28 +1132,37 @@ exports.onPollVote = onDocumentCreated({document: "poll_votes/{id}", region: "eu
   try { u = await getAuth().getUser(String(x.uid || "")); } catch (e) { return; }
   const vms = (x.createdAt && x.createdAt.toMillis && x.createdAt.toMillis()) || (snap.createTime && snap.createTime.toMillis && snap.createTime.toMillis()) || Date.now();
   let sus = voteSuspectUser(u, vms);
+  // من مساء 28 ديسمبر: أي حساب إيميل (مش جوجل) اتعمل بعد الميعاد ده صوته بيتحجز للمراجعة اليدوية
+  // (كل الهجمات كانت بحسابات إيميل، وحسابات جوجل صعب تتعمل بالجملة). الأدمن بيقبل الحقيقي من «الأصوات المحجوزة»
+  const nprov = (u.providerData || []).map((p) => p.providerId);
+  const ncr = u.metadata && u.metadata.creationTime ? Date.parse(u.metadata.creationTime) : 0;
+  const newEmail = nprov.indexOf("google.com") < 0 && ncr >= Date.parse("2026-12-28T19:10:00Z");
   const keyRef = u.email ? db.collection("poll_voterkeys").doc(voterKeyId(String(x.poll), u.email)) : null;
   await db.runTransaction(async (t) => {
+    // كل القراءات الأول (شرط في Firestore transactions) وبعدين الكتابة
     const cur = await t.get(snap.ref);
     if (!cur.exists) return;
     const d = cur.data();
     if (d.held || d.void) return;
+    const rref = db.collection("poll_rate").doc(String(x.poll) + "_" + String(d.cid));
+    const rs = sus && sus.why === "fast-new" ? await t.get(rref) : null;
+    const k = keyRef ? await t.get(keyRef) : null;
+    const writes = [];
     // حساب جديد صوّت بسرعة: بيتحجز بس لو فيه 3 أصوات أو أكتر بالشكل ده لنفس المتسابق في دقيقتين (نمط سكريبت)
     // تسجيل الدخول بلينك الإيميل بيخلّي ناس حقيقية تصوّت بعد ثواني، فالصوت الفردي مايتحجزش
-    if (sus && sus.why === "fast-new") {
-      const rref = db.collection("poll_rate").doc(String(x.poll) + "_" + String(d.cid));
-      const rs = await t.get(rref);
+    if (rs) {
       const ts = ((rs.exists && rs.get("ts")) || []).filter((m) => vms - m < 120000 && m <= vms + 5000);
       ts.push(vms);
-      t.set(rref, {poll: String(x.poll), ts: ts.slice(-50)});
+      writes.push(() => t.set(rref, {poll: String(x.poll), ts: ts.slice(-50)}));
       if (ts.length < 3) sus = null;
     }
+    if (!sus && newEmail) sus = {why: "new-email-review", dom: "حساب إيميل جديد (للمراجعة)"};
     // نفس صندوق الإيميل صوّت قبل كده بحساب تاني (نقط جيميل أو +)
-    if (!sus && keyRef) {
-      const k = await t.get(keyRef);
+    if (!sus && k) {
       if (k.exists && k.get("vote") !== snap.id) sus = {why: "same-inbox", dom: "نفس صندوق إيميل صوّت قبل كده"};
-      else if (!k.exists) t.set(keyRef, {poll: String(x.poll), vote: snap.id, at: FieldValue.serverTimestamp()});
+      else if (!k.exists) writes.push(() => t.set(keyRef, {poll: String(x.poll), vote: snap.id, at: FieldValue.serverTimestamp()}));
     }
+    writes.forEach((w) => w());
     if (!sus) return;
     t.update(snap.ref, {held: true, heldAt: FieldValue.serverTimestamp(), heldWhy: sus.why, heldDomain: sus.dom});
     t.update(db.collection("poll_counts").doc(String(d.cid)), {n: FieldValue.increment(-1)});

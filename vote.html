@@ -149,7 +149,7 @@ function loginBox(why){
   h+='<div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)"><b style="font-size:14px">📩 '+(ia&&andr?'أو ادخل بالإيميل من غير باسورد':(ia?'ادخل بالإيميل من غير باسورد':'أو ادخل بالإيميل من غير باسورد'))+'</b>'+
      '<label>اكتب إيميلك</label><input id="lem" type="email" autocomplete="email" dir="ltr" placeholder="name@gmail.com">'+
      '<button class="btn alt" id="lnk">ابعتلي لينك الدخول</button>'+
-     '<p class="muted small" style="margin:6px 0 0">هيوصلك إيميل فيه لينك، دوس عليه وهترجع هنا وتصوّت على طول.</p></div>'+
+     '<p class="muted small" style="margin:6px 0 0">هيوصلك إيميل فيه لينك، دوس عليه وهترجع هنا وتصوّت على طول.</p>'+(/^volunteer/.test(P)?'<p class="small" style="margin:6px 0 0;color:#b54708">⏳ علشان نزاهة المسابقة: الصوت من حساب إيميل جديد بيتراجع الأول قبل ما يتحسب. الدخول بجوجل صوته بيتحسب على طول.</p>':'')+'</div>'+
      '<details style="margin-top:10px"><summary class="muted small" style="cursor:pointer">عندي حساب بباسورد قبل كده</summary>'+
      '<label>الإيميل</label><input id="em" type="email" autocomplete="email" dir="ltr"><label>كلمة السر</label><input id="pw" type="password" autocomplete="current-password" dir="ltr">'+
      '<button class="btn alt" id="ebtn">دخول</button></details><div id="lmsg"></div></div>';

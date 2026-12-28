@@ -1085,9 +1085,9 @@ function voteSuspectUser(u, voteMs) {
   // name+123@gmail.com بيوصل لنفس صندوق name@gmail.com، فده حساب مكرر لنفس الشخص
   if (em.split("@")[0].indexOf("+") >= 0) return {why: "plus-alias", dom: "إيميل فيه + (نفس صندوق إيميل تاني)"};
   if (!realMailDomain(dom)) return {why: "temp-domain", dom};
-  // حساب باسورد اتعمل وصوّت في أقل من دقيقتين: مستحيل لبني آدم لازم يأكد إيميله الأول (ده سكريبت)
+  // حساب باسورد اتعمل وصوّت في أقل من 30 ثانية: مستحيل لبني آدم لازم يأكد إيميله الأول (ده سكريبت)
   const cr = u.metadata && u.metadata.creationTime ? Date.parse(u.metadata.creationTime) : 0;
-  if (cr && voteMs && voteMs - cr < 120000) return {why: "fast-new", dom: "حساب باسورد صوّت بعد إنشائه بأقل من دقيقتين (سكريبت)"};
+  if (cr && voteMs && voteMs - cr < 30000) return {why: "fast-new", dom: "حساب باسورد صوّت بعد إنشائه بأقل من 30 ثانية (سكريبت)"};
   // صفحة التصويت مش بتسمح بالتصويت قبل تأكيد الإيميل، فأي صوت من حساب باسورد مش متأكد
   // معناه إن حد كتب في قاعدة البيانات مباشرة من برا الصفحة (سكريبت)، حتى لو الإيميل Hotmail أو Outlook
   if (!u.emailVerified) return {why: "unverified", dom: "حساب إيميله مش متأكد (اتعمل بسكريبت)"};

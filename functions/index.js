@@ -1084,7 +1084,11 @@ function voteSuspectUser(u) {
   if (!dom) return {why: "no-email", dom: ""};
   // name+123@gmail.com بيوصل لنفس صندوق name@gmail.com، فده حساب مكرر لنفس الشخص
   if (em.split("@")[0].indexOf("+") >= 0) return {why: "plus-alias", dom: "إيميل فيه + (نفس صندوق إيميل تاني)"};
-  return realMailDomain(dom) ? null : {why: "temp-domain", dom};
+  if (!realMailDomain(dom)) return {why: "temp-domain", dom};
+  // صفحة التصويت مش بتسمح بالتصويت قبل تأكيد الإيميل، فأي صوت من حساب باسورد مش متأكد
+  // معناه إن حد كتب في قاعدة البيانات مباشرة من برا الصفحة (سكريبت)، حتى لو الإيميل Hotmail أو Outlook
+  if (!u.emailVerified) return {why: "unverified", dom: "حساب إيميله مش متأكد (اتعمل بسكريبت)"};
+  return null;
 }
 // الشكل الأساسي للإيميل: بيشيل +... ونقط جيميل، عشان نعرف لو نفس الصندوق صوّت مرتين
 function normVoterEmail(e) {

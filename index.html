@@ -435,7 +435,7 @@ textarea.fi{resize:none}
 .success-overlay.on{display:flex !important}
 .success-box{
   background:white;border-radius:24px;padding:32px 24px;
-  text-align:center;max-width:320px;width:100%;
+  text-align:center;max-width:320px;width:100%;max-height:92vh;overflow-y:auto;
   animation:popIn .4s cubic-bezier(.34,1.56,.64,1);
 }
 @keyframes popIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
@@ -4127,6 +4127,18 @@ function showSuccess(type, data){
     '<div class="success-info-row"><span class="success-info-lbl">الموبايل</span><span class="success-info-val" style="direction:ltr">'+(data.phone||'—')+'</span></div>' +
     '<div class="success-info-row"><span class="success-info-lbl">رقم التسجيل</span><span class="success-info-val" style="color:var(--a)">#'+Date.now().toString().slice(-6)+'</span></div>';
 
+  // دعوة للتسجيل في منصة التوريدات والاستشارات (بعد تسجيل مورد أو استشاري أو مؤسسة، مش بعد نشر وظيفة أو مناقصة)
+  try{
+    var spT={
+      sup:'مناقصات الجمعيات والمنظمات الدولية بتوصلك على إيميلك حسب نشاطك، وتقدر تقدّم عروضك مباشرة.',
+      expert:'الاستشارات الجديدة بتوصلك على إيميلك حسب تخصصك، وتقدر تقدّم عروضك مباشرة.',
+      org:'انشر مناقصاتك واستشاراتك واستقبل عروض مباشرة من الموردين والاستشاريين.'
+    };
+    var spBox=document.getElementById('success-sp'), spTx=document.getElementById('success-sp-t');
+    // للمورد والاستشاري والمؤسسة بس (مش لباحث العمل أو المتطوع)
+    if(spBox&&spTx){ if(spT[type]){ spTx.textContent=spT[type]; spBox.style.display='block'; } else spBox.style.display='none'; }
+  }catch(e){}
+
   // احفظ data للمشاركة
   window._lastRegData = data;
   window._lastRegType = type;
@@ -4141,6 +4153,7 @@ function showSuccess(type, data){
 }
 
 function closeSuccess(){
+  try{ var _sp=document.getElementById('success-sp'); if(_sp) _sp.style.display='none'; }catch(e){}
   var so = document.getElementById('success-overlay');
   if(so){
     so.classList.remove('on');
@@ -4175,7 +4188,7 @@ function shareSuccessWA(){
     'سجّل أنت كمان:\n' + regLink + '\n\n' +
     APP_FOOTER.trim();
   window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
-  document.getElementById('success-overlay').classList.remove('on');
+  var _spy=document.getElementById('success-sp'); if(_spy) _spy.style.display='none'; document.getElementById('success-overlay').classList.remove('on');
 }
 
 // ============ JOBSEEKERS - باحثين عن عمل ============
@@ -4314,7 +4327,7 @@ function submitJobReport(){
     <div class="success-info-row"><span class="success-info-lbl">المحافظة</span><span class="success-info-val">${gov}</span></div>
     <div class="success-info-row"><span class="success-info-lbl">الحالة</span><span class="success-info-val" style="color:var(--orange)">⏳ في الانتظار</span></div>
   `;
-  document.getElementById('success-overlay').classList.add('on');
+  var _spx=document.getElementById('success-sp'); if(_spx) _spx.style.display='none'; document.getElementById('success-overlay').classList.add('on');
   updatePendingBadge();
 }
 
@@ -4753,7 +4766,7 @@ function submitTenderReport(){
     <div class="success-info-row"><span class="success-info-lbl">النوع</span><span class="success-info-val">${type}</span></div>
     <div class="success-info-row"><span class="success-info-lbl">الحالة</span><span class="success-info-val" style="color:var(--orange)">⏳ في الانتظار</span></div>
   `;
-  document.getElementById('success-overlay').classList.add('on');
+  var _spx=document.getElementById('success-sp'); if(_spx) _spx.style.display='none'; document.getElementById('success-overlay').classList.add('on');
   updatePendingBadge();
 }
 
@@ -5083,7 +5096,7 @@ async function submitVolunteer(){
     '<div class="success-info-row"><span class="success-info-lbl">المحافظة</span><span class="success-info-val">' + vol.gov + '</span></div>' +
     '<div class="success-info-row"><span class="success-info-lbl">الاهتمامات</span><span class="success-info-val">' + interests.join(' / ') + '</span></div>' +
     '<div class="success-info-row"><span class="success-info-lbl">الموبايل</span><span class="success-info-val" style="direction:ltr">' + vol.phone + '</span></div>';
-  document.getElementById('success-overlay').classList.add('on');
+  var _spx=document.getElementById('success-sp'); if(_spx) _spx.style.display='none'; document.getElementById('success-overlay').classList.add('on');
 
   // تحديث القائمة
   VOLUNTEERS_DATA = stored;
@@ -5292,6 +5305,7 @@ async function submitConsultation(){
   if(btn){ btn.disabled=false; btn.textContent='📋 إرسال طلب الاستشارة'; }
 
   // Show success screen
+  var _spz=document.getElementById('success-sp'); if(_spz) _spz.style.display='none';
   var so = document.getElementById('success-overlay');
   var si = document.getElementById('success-icon');
   var st = document.getElementById('success-title');
@@ -8325,6 +8339,17 @@ window.addEventListener('load',function(){ setTimeout(tmAutoEnter,1000); });
     <div class="success-title" id="success-title">تم التسجيل بنجاح!</div>
     <div class="success-sub" id="success-sub">تم حفظ بياناتك في قاعدة بيانات تنمويين مصر</div>
     <div class="success-info" id="success-info"></div>
+    <a id="success-sp" href="https://suppliers.tanmoyeenmasr.com/" target="_blank" rel="noopener" style="display:none;text-decoration:none;text-align:right;background:linear-gradient(135deg,#0b3d3a,#0f6b63 60%,#14897d);border:1.5px solid #2bb3a3;border-radius:14px;padding:11px 12px;margin-bottom:14px">
+      <span style="display:flex;align-items:center;gap:10px">
+        <span style="width:34px;height:34px;background:#e6fbf7;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0">🤝</span>
+        <span style="flex:1;min-width:0">
+          <span style="display:block;color:#ffe08a;font-size:10.5px;font-weight:800">خطوة كمان مجانا</span>
+          <span style="display:block;color:#fff;font-size:12.5px;font-weight:900;line-height:1.45">منصة تنمويين مصر للتوريدات والاستشارات</span>
+          <span id="success-sp-t" style="display:block;color:#d4f3ee;font-size:10.5px;font-weight:600;line-height:1.55;margin-top:2px"></span>
+        </span>
+      </span>
+      <span style="display:block;margin-top:9px;background:#ffd166;color:#0b3d3a;border-radius:10px;padding:8px;font-size:12.5px;font-weight:900;text-align:center">سجّل مجانا في المنصة ←</span>
+    </a>
     <button class="success-btn" onclick="closeSuccess()">🏠 العودة للرئيسية</button>
     <button class="success-btn-wa" onclick="shareSuccessWA()">💬 شارك تسجيلك على واتساب</button>
     <button class="success-btn-wa" onclick="window.open(WA_GROUP_URL,'_blank')" style="background:#128c7e;margin-top:6px">👥 انضم لجروب واتساب تنمويين مصر</button>

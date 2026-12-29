@@ -788,6 +788,6 @@ auth.onAuthStateChanged(async function(u){
 setInterval(async function(){ if(phase()==='vote'&&countsVisible()&&!document.hidden){ await loadCounts(); var l=$('list'); if(l){ var max=0;CANDS.forEach(function(c){if((COUNTS[c.id]||0)>max)max=COUNTS[c.id];}); l.innerHTML=candList(true,max,ENTRIES()?!(USER&&MYVOTE):(!(USER&&verified())||PMAX-MYVOTES.length>0)); } } },60000);
 })();
 </script>
-<script src="vote-temp-admin.js?v=20261227d"></script>
+<script src="vote-temp-admin.js?v=20261229a"></script>
 </body>
 </html>

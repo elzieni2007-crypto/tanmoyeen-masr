@@ -1309,7 +1309,7 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
     });
     vs.docs.forEach((v) => {
       const x = v.data(); const cid = String(x.cid || "");
-      const c = per[cid] = per[cid] || {total: 0, ok: 0, sus: 0, held: 0, void: 0};
+      const c = per[cid] = per[cid] || {total: 0, ok: 0, sus: 0, held: 0, susHeld: 0, void: 0};
       c.total++;
       if (x.void) { c.void++; return; }
       const u = users[String(x.uid || v.id.replace(poll + "_", ""))];
@@ -1317,6 +1317,7 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
       if (s2 && s2.why === "fast-new" && !burst.has(v.id)) s2 = null;
       if (!s2 && u && u.email && firstByInbox[normVoterEmail(u.email)] !== v.id) s2 = {why: "same-inbox", dom: "نفس صندوق إيميل صوّت قبل كده"};
       if (x.held) c.held++;
+      if (s2 && x.held) c.susHeld++;
       if (s2) { c.sus++; domains[s2.dom || "(بدون)"] = (domains[s2.dom || "(بدون)"] || 0) + 1; sus.push({id: v.id, cid, dom: s2.dom || "(بدون)", held: !!x.held}); } else if (!x.held) c.ok++;
     });
     if (act === "tempScan") {

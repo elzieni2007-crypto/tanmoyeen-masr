@@ -78,7 +78,7 @@
     var showE=('showEmail' in payload)?payload.showEmail:base.showEmail;
     var DEL=FS.FieldValue.delete();
     // الموبايل والإيميل بيظهروا للعامة بس لو صاحبهم اختار يظهروا صراحة (showPhone / showEmail = true)
-    var okP=col!=='volunteers'&&showP===true&&priv.phone, okE=showE===true&&priv.email;
+    var okP=col!=='volunteers'&&col!=='organizations'&&showP===true&&priv.phone, okE=showE===true&&priv.email;
     if(okP) pub.phone=priv.phone; else if(!fresh&&'phone' in base) pub.phone=DEL;
     if(okE) pub.email=priv.email; else if(!fresh&&'email' in base) pub.email=DEL;
     if(!fresh){ if('phoneNorm' in base) pub.phoneNorm=DEL; if('emailNorm' in base) pub.emailNorm=DEL; }
@@ -159,7 +159,8 @@
         if(full.email&&!full.emailNorm){ var e=nE(full.email); if(e) full.emailNorm=e; }
         var upd={};
         // الملفات القديمة اللي مفيهاش اختيار إظهار بتتخفى (الإظهار لازم يكون اختيار صريح من صاحب الملف)
-        if(x.phone&&(col==='volunteers'||x.showPhone!==true)){ upd.phone=DEL; if(col!=='volunteers'&&x.showPhone==null) upd.showPhone=false; }
+        // موبايلات المتطوعين والجمعيات للأدمن بس، مش بتظهر للعامة خالص
+        if(x.phone&&(col==='volunteers'||col==='organizations'||x.showPhone!==true)){ upd.phone=DEL; if(col!=='volunteers'&&x.showPhone!==false) upd.showPhone=false; }
         if(x.email&&x.showEmail!==true){ upd.email=DEL; if(x.showEmail==null) upd.showEmail=false; }
         if('phoneNorm' in x) upd.phoneNorm=DEL;
         if('emailNorm' in x) upd.emailNorm=DEL;

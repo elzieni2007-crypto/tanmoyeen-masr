@@ -1338,7 +1338,8 @@ function tmNoSheets(){ return Promise.resolve({ok:true,json:function(){ return P
     <div id="fd-success" style="display:none;text-align:center;padding:30px 0 100px">
       <div style="font-size:56px;margin-bottom:14px">✅</div>
       <div style="font-size:18px;font-weight:900;color:#1a3a6e;margin-bottom:8px">تم حجز مكان جمعيتك!</div>
-      <div style="font-size:12.5px;color:#6b7a8d;line-height:1.9">شكرًا لاهتمامك بمنصة تنمويين مصر لفرص التمويل والمنح<br>هنتواصل معاك أول ما نفتح الدفعة الأولى 🎯</div>
+      <div style="font-size:12.5px;color:#6b7a8d;line-height:1.9">شكرًا لاهتمامك بمنصة تنمويين مصر لفرص التمويل والمنح</div>
+      <div id="fd-quote" style="margin-top:16px;font-size:13px;color:#1a3a6e;line-height:1.9">⏳ بنجهزلك عرض السعر…</div>
     </div>
   </div>
 </div>
@@ -7458,12 +7459,33 @@ async function submitFunding(){
     });
     document.getElementById('fd-form-wrap').style.display='none';
     document.getElementById('fd-success').style.display='block';
+    fdSendQuote({orgName:name,reg:reg,gov:gov,contactName:contactName,phone:phone,email:contactEmail});
     try{ sendEmailNotif('💰 حجز جديد لمنصة المنح - '+name, 'الجمعية: '+name+'\nرقم الإشهار: '+reg+'\nالمحافظة: '+gov+'\nالتليفون: '+phone+'\nمسؤول التواصل: '+contactName+'\nإيميل: '+contactEmail); }catch(e){}
   }catch(e){
     console.warn('funding',e);
     bad(e&&e.code==='permission-denied'?'تعذر الإرسال، اتأكد من البيانات وحاول تاني':'حدث خطأ، حاول مرة أخرى');
     btn.textContent='📌 احجز مكان جمعيتك'; btn.disabled=false;
   }
+}
+// بعد الحجز: عرض السعر بيوصل للجمعية على طول (نفس صفحة «اطلب عرض سعر» في منصة الفرص)، ويتبعت على الإيميل كمان
+async function fdSendQuote(d){
+  var box=document.getElementById('fd-quote'); if(!box) return;
+  var mail=String(d.email||'').replace(/[<>&"']/g,'');
+  function later(){ box.innerHTML='📄 هنبعتلك عرض السعر على <b dir="ltr">'+mail+'</b> في أقرب وقت، وهنتواصل معاك على الموبايل.'; }
+  try{
+    var r=await fetch('https://us-central1-tanmoyeen-masr26.cloudfunctions.net/fptrial',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'quote',orgName:d.orgName,reg:d.reg,gov:d.gov,contactName:d.contactName,phone:String(d.phone||'').replace(/\D/g,''),email:d.email,consent:true})});
+    var j={}; try{ j=await r.json(); }catch(_e){}
+    if(!r.ok||!j) return later();
+    if(j.state==='subscribed'){ box.innerHTML='✅ جمعيتكم مشتركة بالفعل في المنصة. ادخلوا بالإيميل وكلمة المرور من <a href="https://elzieni2007-crypto.github.io/tanmoyeen-platform/" target="_blank" rel="noopener" style="color:#1463a5;font-weight:800">هنا</a>.'; return; }
+    if(j.url&&/^https:\/\/elzieni2007-crypto\.github\.io\//.test(j.url)){
+      box.innerHTML='<div style="font-size:15px;font-weight:900;margin-bottom:6px">📄 عرض السعر جاهز'+(j.no?' ('+String(j.no).replace(/[<>&"']/g,'')+')':'')+'</div>'+
+        (j.mailed===false?'':'بعتنا نسخة على <b dir="ltr">'+mail+'</b> كمان، ولو ما لقيتهاش بص في Spam.<br>')+
+        '<a href="'+j.url+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;background:#1a3a6e;color:#fff;border-radius:10px;padding:11px 22px;font-weight:900;text-decoration:none">افتح عرض السعر ←</a>';
+      return;
+    }
+    later();
+  }catch(e){ later(); }
 }
 var _fundingRows=[];
 var FUND_ST={pending:{t:'⏳ جديد',c:'#d49a00'},contacted:{t:'📞 تم التواصل',c:'#1463a5'},active:{t:'✅ مفعّل',c:'#00a37a'},rejected:{t:'❌ مستبعد',c:'#e05050'}};

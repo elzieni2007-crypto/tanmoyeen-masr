@@ -8,7 +8,13 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn()
-        && request.auth.token.email == 'elzieni2007@gmail.com';
+        && request.auth.token.email == 'elzieni2007@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // رقم المستند في الفورمات المفتوحة: حروف وأرقام بس، علشان محدش يحط علامات تكسر صفحات الأدمن
+    function safeId(id) {
+      return id.matches('^[A-Za-z0-9_+-]{1,120}$');
     }
 
     function isOwner(resource) {
@@ -217,14 +223,14 @@ service cloud.firestore {
     // Registered organization accounts must bind ownerUid to their own account.
     // All submissions remain in moderation until the admin approves them.
     match /pending_jobs/{doc} {
-      allow create: if (!isSignedIn() || isNewOwner()) && jobForm();
+      allow create: if safeId(doc) && (!isSignedIn() || isNewOwner()) && jobForm();
       allow read: if isAdmin() || isOwner(resource);
       allow update: if isAdmin() || isOwnerPendingUpdate(resource);
       allow delete: if isAdmin() || isOwner(resource);
     }
 
     match /pending_tenders/{doc} {
-      allow create: if (!isSignedIn() || isNewOwner()) && jobForm();
+      allow create: if safeId(doc) && (!isSignedIn() || isNewOwner()) && jobForm();
       allow read: if isAdmin() || isOwner(resource);
       allow update: if isAdmin() || isOwnerPendingUpdate(resource);
       allow delete: if isAdmin() || isOwner(resource);
@@ -233,13 +239,13 @@ service cloud.firestore {
     // Public registration/request forms.
     // These records are not publicly readable.
     match /org_requests/{doc} {
-      allow create: if orgReqForm();
+      allow create: if safeId(doc) && orgReqForm();
       allow read, update, delete: if isAdmin();
     }
 
     // طلبات التسجيل: أي حد يسجل. لو مسجل دخول، الطلب بيتربط بحسابه هو بس.
     match /registration_requests/{doc} {
-      allow create: if regForm() && (!('ownerUid' in request.resource.data)
+      allow create: if safeId(doc) && regForm() && (!('ownerUid' in request.resource.data)
         || (isSignedIn() && request.resource.data.ownerUid == request.auth.uid));
       allow read: if isAdmin() || ownsDoc();
       allow update: if isAdmin() || (ownerEdit() && resource.data.status == 'pending');
@@ -248,7 +254,7 @@ service cloud.firestore {
 
     // طلبات ربط تسجيل قديم برقم موبايل: المستخدم يطلب، والأدمن يتأكد ويربط
     match /profile_claims/{doc} {
-      allow create: if isSignedIn()
+      allow create: if safeId(doc) && isSignedIn()
         && request.resource.data.keys().hasOnly(['uid','email','phone','note','status','at'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.phone is string && request.resource.data.phone.size() >= 8 && request.resource.data.phone.size() <= 20
@@ -260,19 +266,19 @@ service cloud.firestore {
     }
 
     match /consultations/{doc} {
-      allow create: if consultForm();
+      allow create: if safeId(doc) && consultForm();
       allow read, update, delete: if isAdmin();
     }
 
     // طلبات تجربة أثر: أي حد يبعت الطلب، والأدمن بس يشوف ويعدّل
     match /athar_trials/{doc} {
-      allow create: if atharForm();
+      allow create: if safeId(doc) && atharForm();
       allow read, update, delete: if isAdmin();
     }
 
     // حجز منصة تنمويين مصر لفرص التمويل والمنح: أي جمعية تحجز، والأدمن بس يشوف ويعدّل
     match /funding_waitlist/{doc} {
-      allow create: if request.resource.data.keys().hasOnly(['orgName','regNumber','gov','phone','orgEmail','contactName','contactEmail','requests','notes','consent','status','source','timestamp'])
+      allow create: if safeId(doc) && request.resource.data.keys().hasOnly(['orgName','regNumber','gov','phone','orgEmail','contactName','contactEmail','requests','notes','consent','status','source','timestamp'])
         && request.resource.data.orgName is string && request.resource.data.orgName.size() >= 3 && request.resource.data.orgName.size() <= 150
         && request.resource.data.regNumber is string && request.resource.data.regNumber.size() >= 1 && request.resource.data.regNumber.size() <= 60
         && request.resource.data.gov is string && request.resource.data.gov.size() <= 40
@@ -339,7 +345,7 @@ service cloud.firestore {
 
     // رسائل "تواصل مع الإدارة": أي حد يبعت، والأدمن بس يقرا
     match /contact_messages/{doc} {
-      allow create: if msgForm();
+      allow create: if safeId(doc) && msgForm();
       allow read, update, delete: if isAdmin();
     }
 
@@ -405,7 +411,7 @@ service cloud.firestore {
     // تسجيلات التدريب: أي حد يسجل (لو التدريب مفتوح)، والأدمن بس يقرا ويعدل.
     // رقم المستند = رقم التدريب + "_" + الموبايل، فنفس الرقم مايقدرش يسجل مرتين.
     match /course_registrations/{regId} {
-      allow create: if request.resource.data.keys().hasOnly(['courseId','courseTitle','name','phone','email','gov','org','jobTitle','prevTraining','heardFrom','notes','consent','pushId','status','createdAt','source'])
+      allow create: if safeId(regId) && request.resource.data.keys().hasOnly(['courseId','courseTitle','name','phone','email','gov','org','jobTitle','prevTraining','heardFrom','notes','consent','pushId','status','createdAt','source'])
         && request.resource.data.courseId is string
         && regId == request.resource.data.courseId + '_' + request.resource.data.phone
         && request.resource.data.name is string

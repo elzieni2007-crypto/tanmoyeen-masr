@@ -607,8 +607,9 @@ function tmNoSheets(){ return Promise.resolve({ok:true,json:function(){ return P
   var BAD=/^\s*(javascript|vbscript|data)\s*:/i, IMG=/^data:image\/(png|jpe?g|gif|webp);base64,/i;
   function cleanStr(k,v){
     if(BAD.test(v)){ return (/photo|image|img|logo|avatar|pic|signature/i.test(k)&&IMG.test(v))?v:''; }
-    if(!/[<>"'`]/.test(v)) return v;
-    return v.replace(/</g,'\u2039').replace(/>/g,'\u203A').replace(/"/g,'\u05F4').replace(/'/g,'\u2019').replace(/`/g,'\u02BB');
+    if(!/[<>"'`\\]/.test(v)) return v;
+    // الشرطة المايلة \ كمان، علشان ماتكسرش النصوص جوه أزرار الاتصال والواتساب
+    return v.replace(/</g,'\u2039').replace(/>/g,'\u203A').replace(/"/g,'\u05F4').replace(/'/g,'\u2019').replace(/`/g,'\u02BB').replace(/\\/g,'\u2216');
   }
   function clean(o,k,depth){
     depth=depth||0; if(depth>8) return o;

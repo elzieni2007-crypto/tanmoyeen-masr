@@ -54,8 +54,8 @@ service cloud.firestore {
     function contactsOk(col, d, ch) {
       return !('phoneNorm' in d && ch.hasAny(['phoneNorm']))
         && !('emailNorm' in d && ch.hasAny(['emailNorm']))
-        && !('phone' in d && ch.hasAny(['phone','showPhone']) && (col == 'volunteers' || d.get('showPhone', true) == false))
-        && !('email' in d && ch.hasAny(['email','showEmail']) && d.get('showEmail', true) == false);
+        && !('phone' in d && ch.hasAny(['phone','showPhone']) && (col == 'volunteers' || d.get('showPhone', false) != true))
+        && !('email' in d && ch.hasAny(['email','showEmail']) && d.get('showEmail', false) != true);
     }
     function contactsCreateOk(col) {
       return contactsOk(col, request.resource.data, request.resource.data.keys());

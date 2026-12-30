@@ -642,7 +642,7 @@ function tmNoSheets(){ return Promise.resolve({ok:true,json:function(){ return P
 
 </script>
   <script src="vendor/firebase-auth-compat.js"></script>
-<script src="tm-contacts.js?v=20261115a"></script>
+<script src="tm-contacts.js?v=20261230a"></script>
 <script src="vendor/firebase-functions-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
 </head>
@@ -2993,7 +2993,7 @@ function loadFromFirebase(){
 
     db.collection('consultants').orderBy('timestamp','desc').limit(500).get().then(function(snap){
       var fresh=[];
-      snap.docs.forEach(function(d){var r=d.data();if(r.name)fresh.push({id:d.id,name:r.name||'',spec:r.spec||'',specs:r.specs||[r.spec||''],gov:r.gov||'',phone:r.phone||'',email:r.email||'',bio:r.bio||r.notes||'',exp:r.exp||'',orgs:r.orgs||'',linkedin:r.linkedin||'',av:'👨‍💼',bg:'#e8f0fe',spec2:r.spec2||'',showPhone:r.showPhone!==false,showEmail:r.showEmail!==false});});
+      snap.docs.forEach(function(d){var r=d.data();if(r.name)fresh.push({id:d.id,name:r.name||'',spec:r.spec||'',specs:r.specs||[r.spec||''],gov:r.gov||'',phone:r.phone||'',email:r.email||'',bio:r.bio||r.notes||'',exp:r.exp||'',orgs:r.orgs||'',linkedin:r.linkedin||'',av:'👨‍💼',bg:'#e8f0fe',spec2:r.spec2||'',showPhone:r.showPhone===true,showEmail:r.showEmail===true});});
       if(fresh.length){
         window.CONS=fresh;
         try{localStorage.setItem('cache_cons',JSON.stringify(fresh.slice(0,100)));}catch(e){}
@@ -3007,7 +3007,7 @@ function loadFromFirebase(){
 
     db.collection('suppliers').orderBy('timestamp','desc').limit(500).get().then(function(snap){
       var fresh=[];
-      snap.docs.forEach(function(d){var r=d.data();if(r.name)fresh.push({id:d.id,name:r.name||'',cat:r.cat||r.spec||'عام',gov:r.gov||'',phone:r.phone||'',email:r.email||'',cert:r.cert||'مسجّل',logo:r.logo||'🏭',items:r.items||[r.cat||r.spec||''],desc:r.desc||r.notes||'',address:r.address||'',delivery:r.delivery||'',showPhone:r.showPhone!==false,showEmail:r.showEmail!==false});});
+      snap.docs.forEach(function(d){var r=d.data();if(r.name)fresh.push({id:d.id,name:r.name||'',cat:r.cat||r.spec||'عام',gov:r.gov||'',phone:r.phone||'',email:r.email||'',cert:r.cert||'مسجّل',logo:r.logo||'🏭',items:r.items||[r.cat||r.spec||''],desc:r.desc||r.notes||'',address:r.address||'',delivery:r.delivery||'',showPhone:r.showPhone===true,showEmail:r.showEmail===true});});
       if(fresh.length){
         window.SUPS=fresh;
         try{localStorage.setItem('cache_sups',JSON.stringify(fresh.slice(0,100)));}catch(e){}

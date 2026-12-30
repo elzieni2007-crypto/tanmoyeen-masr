@@ -77,7 +77,8 @@
     var showP=('showPhone' in payload)?payload.showPhone:base.showPhone;
     var showE=('showEmail' in payload)?payload.showEmail:base.showEmail;
     var DEL=FS.FieldValue.delete();
-    var okP=col!=='volunteers'&&showP!==false&&priv.phone, okE=showE!==false&&priv.email;
+    // الموبايل والإيميل بيظهروا للعامة بس لو صاحبهم اختار يظهروا صراحة (showPhone / showEmail = true)
+    var okP=col!=='volunteers'&&showP===true&&priv.phone, okE=showE===true&&priv.email;
     if(okP) pub.phone=priv.phone; else if(!fresh&&'phone' in base) pub.phone=DEL;
     if(okE) pub.email=priv.email; else if(!fresh&&'email' in base) pub.email=DEL;
     if(!fresh){ if('phoneNorm' in base) pub.phoneNorm=DEL; if('emailNorm' in base) pub.emailNorm=DEL; }
@@ -157,8 +158,9 @@
         if(full.phone&&!full.phoneNorm){ var p=nP(full.phone); if(p) full.phoneNorm=p; }
         if(full.email&&!full.emailNorm){ var e=nE(full.email); if(e) full.emailNorm=e; }
         var upd={};
-        if(x.phone&&(col==='volunteers'||x.showPhone===false)) upd.phone=DEL;
-        if(x.email&&x.showEmail===false) upd.email=DEL;
+        // الملفات القديمة اللي مفيهاش اختيار إظهار بتتخفى (الإظهار لازم يكون اختيار صريح من صاحب الملف)
+        if(x.phone&&(col==='volunteers'||x.showPhone!==true)){ upd.phone=DEL; if(col!=='volunteers'&&x.showPhone==null) upd.showPhone=false; }
+        if(x.email&&x.showEmail!==true){ upd.email=DEL; if(x.showEmail==null) upd.showEmail=false; }
         if('phoneNorm' in x) upd.phoneNorm=DEL;
         if('emailNorm' in x) upd.emailNorm=DEL;
         var needPriv=(full.phone||full.email)&&KEYS.some(function(k){ return (full[k]||'')!==(have[k]||''); });

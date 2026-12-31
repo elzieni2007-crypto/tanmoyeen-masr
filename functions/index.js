@@ -1127,7 +1127,11 @@ function gNewAcct(u, voteMs) {
 function gibberishName(name) {
   name = String(name || "");
   if (!name || /[\u0600-\u06FF]/.test(name)) return false;
-  return (name.toLowerCase().match(/[a-z]+/g) || []).some((w) => /[bcdfghjklmnpqrstvwxz]{5,}/.test(w.replace(/y$/, "")) || /[bcdfghjklmnpqrstvwxyz]{6,}/.test(w.replace(/y$/, "")));
+  const low = name.toLowerCase();
+  // أسماء مولدة بحروف q و x و z كتير (qzayn vexxar، wezarr qamzet، xavqerzentho)، نادرة جدا في الأسماء المصرية
+  const qxz = (low.match(/[qxz]/g) || []).length;
+  if (qxz >= 3 && /[qx]/.test(low)) return true;
+  return (low.match(/[a-z]+/g) || []).some((w) => /[bcdfghjklmnpqrstvwxz]{5,}/.test(w.replace(/y$/, "")) || /[bcdfghjklmnpqrstvwxyz]{6,}/.test(w.replace(/y$/, "")));
 }
 // جذر الإيميل من غير أرقام: asem00r1 و asem00r2 → asemr ، qzaynvexxar189 → qzaynvexxar
 function emailStem(e) {
@@ -1185,6 +1189,10 @@ exports.onPollVote = onDocumentCreated({document: "poll_votes/{id}", region: "eu
   if (!sus && gNew && gibberishName(u.displayName)) sus = {why: "g-gibberish", dom: "حساب جوجل جديد باسم حروف عشوائية"};
   const stem = gNew ? emailStem(u.email) : "";
   const stemRef = stem ? db.collection("poll_rate").doc(String(x.poll) + "_s_" + String(x.cid) + "_" + require("crypto").createHash("sha256").update(stem, "utf8").digest("hex").slice(0, 24)) : null;
+  // سرعة غير طبيعية: حسابات جوجل جديدة بأسماء لاتيني لنفس المتسابق أكتر من 14 في نص ساعة
+  // (أعلى رقم حقيقي عند أي متسابق كان 11، وهجوم الأسماء الأجنبية المولدة كان 22+)
+  const latNew = gNew && !/[\u0600-\u06FF]/.test(String(u.displayName || "")) ;
+  const latRef = latNew ? db.collection("poll_rate").doc(String(x.poll) + "_lat_" + String(x.cid)) : null;
   await db.runTransaction(async (t) => {
     // كل القراءات الأول (شرط في Firestore transactions) وبعدين الكتابة
     const cur = await t.get(snap.ref);
@@ -1195,7 +1203,14 @@ exports.onPollVote = onDocumentCreated({document: "poll_votes/{id}", region: "eu
     const rs = sus && sus.why === "fast-new" ? await t.get(rref) : null;
     const k = keyRef ? await t.get(keyRef) : null;
     const ss = stemRef ? await t.get(stemRef) : null;
+    const ls = latRef ? await t.get(latRef) : null;
     const writes = [];
+    if (ls) {
+      const lt = ((ls.exists && ls.get("ts")) || []).filter((m) => vms - m < 1800000 && m <= vms + 5000);
+      lt.push(vms);
+      writes.push(() => t.set(latRef, {poll: String(x.poll), ts: lt.slice(-120)}));
+      if (!sus && lt.length > 14) sus = {why: "g-velocity", dom: "حسابات جوجل جديدة كتير لنفس المتسابق في نص ساعة (للمراجعة)"};
+    }
     if (ss) {
       const st = ((ss.exists && ss.get("ts")) || []).filter((m) => vms - m < 3 * 3600000 && m <= vms + 5000);
       st.push(vms);

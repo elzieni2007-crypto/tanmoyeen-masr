@@ -16,6 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-firestore-compat.js"></script>
+<script src="vendor/firebase-functions-compat.js"></script>
 <style>
 *{margin:0;box-sizing:border-box}
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -59,8 +60,14 @@ var TPL={"main": "<div dir=\"rtl\" style=\"width: 1080px; height: 1080px; box-si
   var AW=null;
   fetch('awards2026.json?r='+Date.now()).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
     AW=j;
-    if(aid) return showAssoc();
     firebase.initializeApp({apiKey:"AIzaSyCk98_i0ozMuQumsO4PUDpXGRga5aWI4C8",authDomain:"tanmoyeen-masr26.firebaseapp.com",projectId:"tanmoyeen-masr26",storageBucket:"tanmoyeen-masr26.firebasestorage.app",messagingSenderId:"335780209700",appId:"1:335780209700:web:c2839bb31364b5b18664b1"});
+    if(aid){
+      // الاسم من بيانات الجمعيات الحالية، فأي تعديل في اسم الجمعية بيظهر في الشهادة على طول
+      return firebase.app().functions('europe-west1').httpsCallable('assocPortal')({action:'list'}).then(function(r){
+        var it=((r.data&&r.data.items)||[]).filter(function(x){return x.id===aid;})[0];
+        if(it&&it.name) (AW.assoc||[]).forEach(function(x){ if(x.id===aid) x.name=it.name; });
+      }).catch(function(){}).then(showAssoc);
+    }
     return firebase.firestore().collection('poll_candidates').doc(vid).get().then(showVol);
   }).catch(function(){ fail('تعذر التحميل، جرّب تاني'); });
 

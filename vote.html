@@ -234,7 +234,9 @@ async function loadMine(){
   MYVOTE=MYVOTES[0]||null;
   for(var k=1;k<=3;k++){ try{ var n=await db.collection('poll_nominations').doc(P+'_'+USER.uid+'_'+k).get(); if(n.exists){ var x=n.data(); x.k=k; MYNOMS.push(x);} }catch(e){} }
 }
-function countsVisible(){ return !!CFG&&(ENTRIES()||CFG.showCounts===true||phase()==='closed'||isAdmin()); }
+// لو الأدمن قفل «إظهار عدد الأصوات»، الأعداد والترتيب بيستخبوا عن الناس (حتى بعد القفل) لحد ما النتيجة تتعلن
+function HIDEC(){ return !!CFG&&CFG.showCounts===false&&!isAdmin(); }
+function countsVisible(){ return !!CFG&&!HIDEC()&&(ENTRIES()||CFG.showCounts===true||phase()==='closed'||isAdmin()); }
 function ENTRIES(){ return CFG?(CFG.kind==='entries'||(!CFG.kind&&/^volunteer/.test(P))):/^volunteer/.test(P); }
 var ISVOL=/^volunteer/.test(P);
 var DEF_TITLE=ISVOL?'أفضل متطوع 2026':'أفضل شخصية تنموية 2026';
@@ -472,7 +474,7 @@ function entryRow(c,i,selectable){
   return '<div class="cand'+(SEL===c.id||mine?' sel':'')+'" '+(selectable?'data-c="'+esc(c.id)+'"':'style="cursor:default"')+'>'+
     (i!=null?'<span style="font-weight:900;color:var(--gold);width:22px;text-align:center">'+(i+1)+'</span>':'')+avatar(c)+
     '<div style="flex:1;min-width:0"><div class="nm">'+esc(c.name)+'</div><div class="fd">📍 '+esc(c.gov||c.field||'')+(c.org?' • '+esc(c.org):'')+'</div></div>'+
-    '<span class="ct">'+n.toLocaleString('ar-EG')+'</span><button type="button" class="shb" data-sh="'+esc(c.id)+'">📤 شير</button></div>';
+    (HIDEC()?'':'<span class="ct">'+n.toLocaleString('ar-EG')+'</span>')+'<button type="button" class="shb" data-sh="'+esc(c.id)+'">📤 شير</button></div>';
 }
 function shareBtns(id,txt){
   var u=myLink(id);
@@ -565,7 +567,7 @@ function renderEntries(){
   // اللينك المباشر لمتطوع
   if(DIRECT&&!(MYENTRY&&MYENTRY.id===DIRECT.id)){
     var canV=vo&&!(USER&&MYVOTE);
-    h+='<div class="card" style="text-align:center">'+avatar(DIRECT,96).replace('flex:none','flex:none;margin:0 auto')+'<h2 style="margin-top:8px">'+esc(DIRECT.name)+'</h2><p class="muted" style="margin:0">📍 '+esc(DIRECT.gov||'')+(DIRECT.org?' • '+esc(DIRECT.org):'')+'</p><p style="font-size:22px;font-weight:900;color:var(--navy);margin:6px 0">'+(COUNTS[DIRECT.id]||0).toLocaleString('ar-EG')+' صوت</p>';
+    h+='<div class="card" style="text-align:center">'+avatar(DIRECT,96).replace('flex:none','flex:none;margin:0 auto')+'<h2 style="margin-top:8px">'+esc(DIRECT.name)+'</h2><p class="muted" style="margin:0">📍 '+esc(DIRECT.gov||'')+(DIRECT.org?' • '+esc(DIRECT.org):'')+'</p><p style="font-size:22px;font-weight:900;color:var(--navy);margin:6px 0">'+(HIDEC()?'🔒 عدد الأصوات هيتعلن مع النتيجة':(COUNTS[DIRECT.id]||0).toLocaleString('ar-EG')+' صوت')+'</p>';
     if(canV) h+='<button class="btn" id="vbtn3" data-v="'+esc(DIRECT.id)+'">🗳️ صوّت لـ '+esc(DIRECT.name)+'</button><div id="vm3"></div>';
     else if(USER&&MYVOTE&&MYVOTE.cid===DIRECT.id) h+='<div class="msg ok">✅ إنت صوّت لـ '+esc(DIRECT.name)+'</div>';
     else if(USER&&MYVOTE){ var ov=EMAP[MYVOTE.cid]; h+='<div class="msg info">⚠️ الحساب ده صوّت قبل كده لـ <b>'+esc(ov?ov.name:'متطوع تاني')+'</b>، وكل حساب ليه صوت واحد بس في المسابقة كلها، فالصوت ده ما ينفعش يتحسب لـ '+esc(DIRECT.name)+'.<br>تقدر تدعم '+esc(DIRECT.name)+' بإنك تشير اللينك بتاعه لصحابك 👇</div>'; }
@@ -581,7 +583,7 @@ function renderEntries(){
   }
   // اشتراكي
   if(USER&&MYENTRY){
-    h+='<div class="card" style="text-align:center;border:2px solid var(--cyan)">'+avatar(MYENTRY,80).replace('flex:none','flex:none;margin:0 auto')+'<h2 style="margin-top:8px">إنت مشترك في المسابقة 🎉</h2><p style="font-size:20px;font-weight:900;color:var(--navy);margin:4px 0">'+(COUNTS[MYENTRY.id]||0).toLocaleString('ar-EG')+' صوت</p>'+
+    h+='<div class="card" style="text-align:center;border:2px solid var(--cyan)">'+avatar(MYENTRY,80).replace('flex:none','flex:none;margin:0 auto')+'<h2 style="margin-top:8px">إنت مشترك في المسابقة 🎉</h2><p style="font-size:20px;font-weight:900;color:var(--navy);margin:4px 0">'+(HIDEC()?'🔒 عدد الأصوات هيتعلن مع النتيجة':(COUNTS[MYENTRY.id]||0).toLocaleString('ar-EG')+' صوت')+'</p>'+
       '<p class="muted small">ابعت لينكك لكل اللي يعرفك. كل حساب يقدر يصوتلك مرة واحدة.</p>'+shareBtns(MYENTRY.id,'🏆 أنا مشترك في مسابقة '+(CFG.title||'أفضل متطوع')+' على تنمويين مصر، صوتلي من هنا 👇')+
       '<a class="btn" style="display:block;text-decoration:none;background:var(--gold);color:#3b2600" href="'+certLink(MYENTRY.id)+'">🎓 '+(AW&&AW.final===true?'كارتك وشهادتك':'شهادة المشاركة بتاعتك')+'</a><button class="btn alt" id="chph" style="margin-top:8px">📷 غيّر صورتك</button><div id="chpm"></div></div>';
     if(!MYVOTE) h+=joinCard('','💙 أهلا بيك في مجتمع تنمويين مصر!');
@@ -597,7 +599,8 @@ function renderEntries(){
   var sel=vo&&!(USER&&MYVOTE);
   h+='<div class="card"><h2>🔎 دوّر على متطوع'+(sel?' وصوّتله':'')+'</h2><input id="q" placeholder="اكتب أول اسمه" value="'+esc((window.__q)||'')+'"><div id="sres">'+(SRES?(SRES.length?SRES.map(function(c){return entryRow(c,null,sel);}).join(''):'<p class="muted">مفيش نتايج. جرب تكتب أول الاسم بالظبط.</p>'):'')+'</div>'+
     (sel?'<button class="btn" id="vbtn2" '+(SEL?'':'disabled')+'>صوّت</button><div id="vm"></div>':'')+'</div>';
-  h+='<div class="card"><h2>📊 '+(cl?'النتايج النهائية: ':'')+'أعلى 20</h2><div id="list">'+(BOARD.length?BOARD.map(function(c,i){return entryRow(c,i,sel);}).join(''):'<p class="muted">لسه مفيش أصوات.</p>')+'</div></div>';
+  if(HIDEC()) h+='<div class="card" style="text-align:center"><h2>🔒 الترتيب والأعداد مستخبيين دلوقتي</h2><p class="muted" style="margin:0">'+(cl?'التصويت خلص، وبنراجع كل الأصوات. النتيجة النهائية هتتعلن على جروب تنمويين مصر قريب 💙':'عشان نزاهة المسابقة في الساعات الأخيرة، الأعداد هتظهر مع إعلان النتيجة النهائية. التصويت شغال عادي 💙')+'</p></div>';
+  else h+='<div class="card"><h2>📊 '+(cl?'النتايج النهائية: ':'')+'أعلى 20</h2><div id="list">'+(BOARD.length?BOARD.map(function(c,i){return entryRow(c,i,sel);}).join(''):'<p class="muted">لسه مفيش أصوات.</p>')+'</div></div>';
   if(LATEST.length) h+='<div class="card"><h2>🆕 أحدث المشتركين</h2><p class="muted small" style="margin:0 0 4px">ادعمهم بصوتك أو بشير لينكهم 💙</p><div id="latest">'+LATEST.map(function(c){return entryRow(c,null,sel);}).join('')+'</div></div>';
   if(!USER&&vo&&!ro) h+=loginBox('سجّل دخول عشان تصوّت');
   m.innerHTML=h; bindLogin(); bindVerify(); bindEntryForm(); bindEntries();
@@ -676,7 +679,7 @@ async function renderAdmin(){
       try{
         var d={title:$('ct').value.trim(),nomOpen:fromLocal($('c1').value),nomClose:fromLocal($('c2').value),voteOpen:fromLocal($('c3').value),voteClose:fromLocal($('c4').value),showCounts:$('c5').checked,kind:$('ck').value};
         if(!(d.nomOpen.toMillis()<d.nomClose.toMillis()&&d.voteOpen.toMillis()<d.voteClose.toMillis()&&(d.kind==='entries'||d.nomClose.toMillis()<=d.voteOpen.toMillis()))) return msg($('cm'),'المواعيد مش مترتبة صح.','bad');
-        await db.collection('poll_config').doc(P).set(d); await loadCfg(); msg($('cm'),'✅ اتحفظ.','ok'); render();
+        await db.collection('poll_config').doc(P).set(d,{merge:true}); await loadCfg(); render(); setTimeout(function(){ var cm=$('cm'); if(cm) msg(cm,'✅ اتحفظ.'+(d.showCounts?' الأعداد ظاهرة للناس.':' الأعداد والترتيب مستخبيين عن الناس (إنت كأدمن لسه شايفهم).'),'ok'); else alert('✅ اتحفظ'); },50);
       }catch(e){ msg($('cm'),'❌ '+esc(e.message),'bad'); }
     };
   } else if(ATAB==='noms'){

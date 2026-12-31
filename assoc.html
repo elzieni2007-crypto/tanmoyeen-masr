@@ -78,7 +78,9 @@ input{flex:1.4}select{flex:1}
   var fns=firebase.app().functions('europe-west1');
   var W=document.getElementById('wrap');
   var P=new URLSearchParams(location.search), FOCUS=P.get('a')||'';
-  var D=null, Q='', G='';
+  var D=null, Q='', G='', AW=null, AWM={};
+  function RES(){return !!(AW&&AW.final===true&&AW.assoc&&AW.assoc.length)}
+  var ORD=['','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
   var norm=function(s){return String(s||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْـ]/g,'').replace(/\s+/g,' ').trim().toLowerCase()};
   var sortKey=function(s){return norm(String(s||'').replace(/^(جمعية|جمعيه|مؤسسة|مؤسسه)\s+/,''))};
@@ -86,10 +88,19 @@ input{flex:1.4}select{flex:1}
   function voteUrl(a){return a.photo||(a.late?'':D.albums[a.gov||'_'])||''}
   function link(a){return GH+'assoc.html?a='+encodeURIComponent(a.id)}
   function shareText(a){return '🏆 «'+a.name+'» مرشحة لأفضل جمعية 2026 من تنمويين مصر'+(a.gov?' عن محافظة '+a.gov:'')+'\nادعمها بريأكت على صورتها في ألبوم المحافظة 👇\n'+link(a)}
-  function voteBtn(a,big){if(a.withdrawn)return '<span class="btn off" style="background:#e8f0fb;color:#1a3a6e">💙 اعتذرت عن الاستكمال</span>';var u=voteUrl(a);
+  function certBtn(a,big){var w=AWM[a.id];if(!w)return '';return '<a class="btn v" href="awards.html?a='+encodeURIComponent(a.id)+'" style="background:'+(w.rank||w.champ?'#d4a017;color:#1a1200':'#0f6b63')+'">'+(w.rank||w.champ?'🏆 ':'🎓 ')+(big?'كروت وشهادات الجمعية':'الشهادة')+'</a>'}
+  function voteBtn(a,big){if(RES())return certBtn(a,big);if(a.withdrawn)return '<span class="btn off" style="background:#e8f0fb;color:#1a3a6e">💙 اعتذرت عن الاستكمال</span>';var u=voteUrl(a);
     return u?'<a class="btn v" href="'+esc(u)+'" target="_blank" rel="noopener" data-vote="'+esc(a.id)+'">🗳️ '+(big?'صوّت ليها في ألبوم المحافظة':'صوّت')+'</a>':'<span class="btn off">⏳ '+(a.late?'الكارت قريب':'الألبوم قريب')+'</span>'}
-  function row(a){return '<div class="a'+(a.id===FOCUS?' hl':'')+'" id="a-'+esc(a.id)+'"><div class="n">'+esc(a.name)+(a.late?' <span class="new">🆕 إضافي</span>':'')+'</div>'+voteBtn(a)+
-    (a.withdrawn?'':'<button class="btn s" data-sh="'+esc(a.id)+'">🔗 شير</button>')+'<button class="ed" data-ed="'+esc(a.id)+'" title="تعديل بيانات الجمعية">✏️</button></div>'}
+  function badge(a){var w=RES()&&AWM[a.id];if(!w)return '';return (w.rank?' <span class="new" style="background:#d4a017;color:#1a1200">🏆 المركز '+ORD[w.rank]+'</span>':'')+(w.champ?' <span class="new" style="background:#1a3a6e;color:#fff">📍 بطل المحافظة</span>':'')}
+  function resultsCard(){if(!RES())return '';
+    var T=AW.assoc.filter(function(x){return x.rank}).sort(function(x,y){return x.rank-y.rank}),C=AW.assoc.filter(function(x){return x.champ}).sort(function(x,y){return String(x.gov).localeCompare(String(y.gov),'ar')});
+    var li=function(x,pre){return '<a href="awards.html?a='+encodeURIComponent(x.id)+'" style="display:flex;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid #eef2f6;text-decoration:none;color:inherit"><b style="color:#b8860b;min-width:24px">'+pre+'</b><span style="flex:1">'+esc(x.name)+' <small style="color:#5b6675">('+esc(x.gov)+')</small></span><small style="color:#0f6b63;font-weight:800">الشهادة ‹</small></a>'};
+    return '<div class="card" style="border:2px solid #d4a017"><h3 style="margin:0 0 4px">🏆 نتيجة استفتاء أفضل جمعية 2026</h3>'+
+      '<p style="font-size:12.5px;color:#5b6675;line-height:1.8;margin:0 0 8px">الاستفتاء تصويت من أعضاء جروب تنمويين مصر بالريأكتات، ومش تقييم لعمل الجمعيات. كل جمعية شاركت ليها كل الاحترام والتقدير لدورها في خدمة المجتمع، وليها شهادة شكر وتقدير تلاقيها جنب اسمها تحت 💙</p>'+
+      '<b style="font-size:14px">أول 10 على الجمهورية</b>'+T.map(function(x){return li(x,x.rank)}).join('')+
+      (C.length?'<details style="margin-top:8px"><summary style="font-weight:800;cursor:pointer">📍 أبطال المحافظات ('+C.length+')</summary>'+C.map(function(x){return li(x,'📍')}).join('')+'</details>':'')+'</div>'}
+  function row(a){return '<div class="a'+(a.id===FOCUS?' hl':'')+'" id="a-'+esc(a.id)+'"><div class="n">'+esc(a.name)+badge(a)+(a.late?' <span class="new">🆕 إضافي</span>':'')+'</div>'+voteBtn(a)+
+    (a.withdrawn||RES()?'':'<button class="btn s" data-sh="'+esc(a.id)+'">🔗 شير</button>')+'<button class="ed" data-ed="'+esc(a.id)+'" title="تعديل بيانات الجمعية">✏️</button></div>'}
   function list(){
     var q=norm(Q), by={};
     D.items.forEach(function(a){if(G&&(a.gov||UNK)!==G)return;if(q&&norm(a.name).indexOf(q)<0)return;(by[a.gov||UNK]=by[a.gov||UNK]||[]).push(a)});
@@ -105,7 +116,7 @@ input{flex:1.4}select{flex:1}
     var allG=Object.keys(govN).sort(function(x,y){return x.localeCompare(y,'ar')});
     if(D.items.some(function(a){return !a.gov}))allG.push(UNK);
     var f=FOCUS&&D.items.find(function(a){return a.id===FOCUS});
-    var h='';
+    var h=resultsCard();
     if(f)h+='<div class="card focus"><div style="font-size:12.5px;color:#5b6675">مرشحة لأفضل جمعية 2026'+(f.gov?' • 📍 '+esc(f.gov):'')+'</div><div class="nm">'+esc(f.name)+(f.late?' <span class="new">🆕 إضافي</span>':'')+'</div>'+
       '<div style="font-size:12.5px;color:#5b6675;line-height:1.8;margin-bottom:6px">ادعمها بريأكت على صورتها في ألبوم المحافظة على فيسبوك</div>'+voteBtn(f,true)+'<button class="btn s" data-sh="'+esc(f.id)+'" style="font-size:15px;padding:12px 16px;margin:4px">🔗 شير لينكها</button>'+
       '<div style="margin-top:10px;font-size:12.5px;background:#f4f8fb;border-radius:10px;padding:8px">🏢 دي جمعيتك؟ لو مش مسجلة في دليل تنمويين مصر، <a href="'+GH+'?form=org" target="_blank" rel="noopener" style="color:#00a35a;font-weight:800">سجّلها ببلاش</a> عشان المانحين والمتطوعين يوصلولها.<br>✏️ في غلط في الاسم أو المحافظة؟ <a href="#" data-ed="'+esc(f.id)+'" style="color:#1a3a6e;font-weight:800">ابعت تعديل</a></div></div>';
@@ -205,7 +216,8 @@ input{flex:1.4}select{flex:1}
     var a=D.items.find(function(x){return x.id===t.dataset.sh});if(!a)return;
     shareSheet(a);
   });
-  fns.httpsCallable('assocPortal')({action:'list'}).then(function(r){D=r.data;D.albums=D.albums||{};D.items=D.items||[];render();
+  var awP=fetch('awards2026.json?r='+Math.floor(Date.now()/60000)).then(function(r){return r.ok?r.json():null}).then(function(j){AW=j;AWM={};((j&&j.assoc)||[]).forEach(function(x){AWM[x.id]=x})}).catch(function(){AW=null});
+  Promise.all([fns.httpsCallable('assocPortal')({action:'list'}),awP]).then(function(rr){var r=rr[0];D=r.data;D.albums=D.albums||{};D.items=D.items||[];render();
     if(FOCUS){var el=document.getElementById('a-'+FOCUS);if(el&&!D.items.find(function(a){return a.id===FOCUS}))FOCUS=''}
   }).catch(function(){W.innerHTML='<div class="card msg">حصلت مشكلة في التحميل، جرّب تاني بعد شوية 🙏<br><button class="btn v" onclick="location.reload()">🔄 حاول تاني</button></div>'});
 })();

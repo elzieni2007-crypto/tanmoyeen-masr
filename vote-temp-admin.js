@@ -16,11 +16,26 @@
       '<p class="muted small" style="margin:4px 0;line-height:1.8">أي صوت من حساب بباسورد بإيميل مش من شركة إيميل معروفة (Gmail، Yahoo، Hotmail/Outlook، iCloud…) أو دومين رسمي، بيتحسب مشبوه. الأصوات الجديدة من النوع ده بتتحجز لوحدها ومابتتحسبش. الدخول بجوجل مقبول دايما.</p>'+
       '<button class="btn alt" id="tmp-scan">🔎 افحص المسابقة كلها</button><div id="tmp-out" style="font-size:13px;margin-top:8px"></div>'+
       '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">⏸️ الأصوات المحجوزة تلقائيا (للمراجعة)</summary><button class="btn alt" id="tmp-held" style="margin-top:8px">اعرض المحجوز</button><div id="tmp-hout" style="font-size:12.5px;margin-top:8px"></div></details>'+
+      '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">🧾 استبعاد بأكواد الإيصال (بعد الفحص)</summary><p class="muted small" style="margin:6px 0">الصق أكواد الإيصال (كل كود في سطر، أو مفصولة بمسافة أو فاصلة). هتشوف معاينة الأول، والسيرفر بيحفظ نسخة قبل الاستبعاد تقدر ترجّعها.</p><textarea id="tmp-rc" rows="5" dir="ltr" style="width:100%;font-family:monospace;font-size:12px"></textarea><input id="tmp-rw" placeholder="السبب (مثال: حسابات متكررة لنفس الشخص)" style="width:100%;margin-top:6px"><div style="display:flex;gap:6px;margin-top:6px"><button class="btn alt" id="tmp-rp">🔎 معاينة</button><button class="btn" id="tmp-rv" disabled style="background:#b42318">استبعد</button></div><div id="tmp-rm" style="font-size:12.5px;margin-top:6px"></div></details>'+
       '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">♻️ النسخ الاحتياطية والاسترجاع</summary><button class="btn alt" id="tmp-bk" style="margin-top:8px">اعرض النسخ</button><div id="tmp-bout" style="font-size:12.5px;margin-top:8px"></div></details>'+
       '</div>');
     document.getElementById('tmp-scan').onclick=scan;
     document.getElementById('tmp-held').onclick=held;
     document.getElementById('tmp-bk').onclick=backups;
+    var rcs=function(){ return (document.getElementById('tmp-rc').value.toUpperCase().match(/[A-Z0-9]{6,20}/g)||[]); };
+    document.getElementById('tmp-rc').oninput=function(){ document.getElementById('tmp-rv').disabled=true; };
+    document.getElementById('tmp-rp').onclick=async function(){ var m=document.getElementById('tmp-rm'), L=rcs(); if(!L.length){ msg(m,'مافيش أكواد.','bad'); return; } m.textContent='⏳';
+      try{ var r=await PA({action:'receiptPreview',receipts:L});
+        m.innerHTML='<b>'+fmt(r.found)+'</b> صوت هيتستبعد'+(r.already?' • '+r.already+' مستبعد قبل كده':'')+(r.missing&&r.missing.length?' • <span style="color:#b42318">'+r.missing.length+' كود مش موجود: <span dir="ltr">'+esc(r.missing.slice(0,20).join(' '))+'</span></span>':'')+
+          '<div style="margin-top:4px">'+Object.keys(r.per||{}).map(function(c){ return esc(nm(c))+': <b>'+r.per[c]+'</b>'; }).join(' • ')+'</div>';
+        document.getElementById('tmp-rv').disabled=!r.found; S.rcN=r.found;
+      }catch(e){ msg(m,'❌ '+esc(e.message),'bad'); } };
+    document.getElementById('tmp-rv').onclick=async function(){ var m=document.getElementById('tmp-rm'), b=this, L=rcs(), why=document.getElementById('tmp-rw').value.trim();
+      if(!why){ msg(m,'اكتب السبب الأول.','bad'); return; }
+      if(!confirm('هيتستبعد '+S.rcN+' صوت والعدادات هتتعدل. السيرفر هيحفظ نسخة وتقدر ترجّعها. نكمل؟')) return;
+      b.disabled=true; m.textContent='⏳ بستبعد…';
+      try{ var r=await PA({action:'receiptVoid',receipts:L,why:why}); msg(m,'✅ اتستبعد '+fmt(r.voided)+' صوت. النسخة: <code dir="ltr">'+esc(r.backup||'')+'</code>. اعمل تحديث للصفحة.','ok'); }
+      catch(e){ msg(m,'❌ '+esc(e.message),'bad'); b.disabled=false; } };
   };
   async function scan(){
     var out=document.getElementById('tmp-out'), b=this; b.disabled=true; out.textContent='⏳ بفحص كل أصوات المسابقة…';

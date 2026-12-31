@@ -1377,6 +1377,37 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
     return {voided: chosen.length, backup: bid, perCand: dec};
   }
 
+  // استبعاد بأكواد الإيصال (بعد الفحص اليدوي): معاينة الأول، وبعدين استبعاد مع نسخة احتياطية على السيرفر تقدر ترجعها
+  if (act === "receiptPreview" || act === "receiptVoid") {
+    const poll = String(d.poll || "");
+    if (!/^volunteer\d{4}$/.test(poll)) throw new HttpsError("invalid-argument", "الاستفتاء مش صحيح");
+    const want = new Set((Array.isArray(d.receipts) ? d.receipts : []).map((x) => String(x || "").trim().toUpperCase()).filter((x) => /^[A-Z0-9]{6,20}$/.test(x)).slice(0, 3000));
+    if (!want.size) throw new HttpsError("invalid-argument", "مافيش أكواد صحيحة");
+    const vs = await db.collection("poll_votes").where("poll", "==", poll).get();
+    const found = []; const per = {}; const already = []; const seen = new Set();
+    vs.forEach((v) => { const x = v.data(); const r = String(x.receipt || "").toUpperCase(); if (!want.has(r)) return; seen.add(r);
+      if (x.void) { already.push(r); return; }
+      found.push({id: v.id, cid: String(x.cid || ""), r, held: !!x.held}); per[String(x.cid || "")] = (per[String(x.cid || "")] || 0) + 1; });
+    const missing = Array.from(want).filter((r) => !seen.has(r));
+    if (act === "receiptPreview") return {found: found.length, per, already: already.length, missing};
+    if (!found.length) return {voided: 0};
+    const why = String(d.why || "مراجعة يدوية").slice(0, 120);
+    const cnt = await db.collection("poll_counts").where("poll", "==", poll).get();
+    const counts = {}; cnt.forEach((c) => { counts[c.id] = c.get("n") || 0; });
+    const bid = poll + "_rcpt_" + new Date().toISOString().replace(/[:.]/g, "-");
+    const bref = db.collection("poll_backups").doc(bid);
+    await bref.set({poll, at: FieldValue.serverTimestamp(), kind: "receiptVoid", why, counts, n: found.length, restored: false});
+    for (let i = 0; i < found.length; i += 1500) {
+      await bref.collection("votes").doc(String(i / 1500)).set({rows: found.slice(i, i + 1500).map((x) => [x.id, x.cid, x.r, x.held ? 1 : 0])});
+    }
+    const dec = {};
+    const ops = found.map((x) => (b) => b.update(db.collection("poll_votes").doc(x.id), {void: true, held: false, voidAt: FieldValue.serverTimestamp(), voidWhy: why, voidBackup: bid}));
+    found.forEach((x) => { if (!x.held) dec[x.cid] = (dec[x.cid] || 0) + 1; });
+    Object.keys(dec).forEach((cid) => ops.push((b) => b.update(db.collection("poll_counts").doc(cid), {n: FieldValue.increment(-dec[cid])})));
+    await commitInChunks(ops);
+    return {voided: found.length, backup: bid, perCand: dec};
+  }
+
   // تصحيح العداد ليساوي عدد الأصوات المحسوبة فعلا (مع نسخة احتياطية للعدادات القديمة)
   if (act === "fixCounts") {
     const poll = String(d.poll || "");

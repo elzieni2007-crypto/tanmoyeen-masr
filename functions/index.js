@@ -1116,6 +1116,24 @@ function voteSuspectUser(u, voteMs) {
   if (!u.emailVerified) return {why: "unverified", dom: "حساب إيميله مش متأكد (اتعمل بسكريبت)"};
   return null;
 }
+// حسابات جوجل الجديدة (اتعملت قبل التصويت بأقل من 10 دقايق): علامات حسابات معمولة بالجملة
+function gNewAcct(u, voteMs) {
+  const prov = (u.providerData || []).map((p) => p.providerId);
+  if (prov.indexOf("google.com") < 0) return false;
+  const cr = u.metadata && u.metadata.creationTime ? Date.parse(u.metadata.creationTime) : 0;
+  return !!cr && voteMs - cr < 600000;
+}
+// اسم حساب لاتيني فيه كلمة حروفها ساكنة ورا بعض (zqrfyn، xqbh dqpwge، Mddjj): حروف عشوائية من الكيبورد
+function gibberishName(name) {
+  name = String(name || "");
+  if (!name || /[\u0600-\u06FF]/.test(name)) return false;
+  return (name.toLowerCase().match(/[a-z]+/g) || []).some((w) => /[bcdfghjklmnpqrstvwxz]{5,}/.test(w.replace(/y$/, "")) || /[bcdfghjklmnpqrstvwxyz]{6,}/.test(w.replace(/y$/, "")));
+}
+// جذر الإيميل من غير أرقام: asem00r1 و asem00r2 → asemr ، qzaynvexxar189 → qzaynvexxar
+function emailStem(e) {
+  const s = String(e || "").toLowerCase().split("@")[0].replace(/[^a-z]/g, "");
+  return s.length >= 4 ? s : "";
+}
 // الشكل الأساسي للإيميل: بيشيل +... ونقط جيميل، عشان نعرف لو نفس الصندوق صوّت مرتين
 function normVoterEmail(e) {
   e = String(e || "").toLowerCase().trim();
@@ -1161,6 +1179,12 @@ exports.onPollVote = onDocumentCreated({document: "poll_votes/{id}", region: "eu
   const ncr = u.metadata && u.metadata.creationTime ? Date.parse(u.metadata.creationTime) : 0;
   const newEmail = nprov.indexOf("google.com") < 0 && ncr >= Date.parse("2026-12-28T19:10:00Z");
   const keyRef = u.email ? db.collection("poll_voterkeys").doc(voterKeyId(String(x.poll), u.email)) : null;
+  // حسابات جوجل الجديدة: اسم حروف عشوائية بيتحجز على طول، ونفس جذر الإيميل (بأرقام مختلفة) لنفس المتسابق
+  // 3 مرات أو أكتر في 3 ساعات بيتحجز من التالت (asem00r1، asem00r2، asem00r3...)
+  const gNew = gNewAcct(u, vms);
+  if (!sus && gNew && gibberishName(u.displayName)) sus = {why: "g-gibberish", dom: "حساب جوجل جديد باسم حروف عشوائية"};
+  const stem = gNew ? emailStem(u.email) : "";
+  const stemRef = stem ? db.collection("poll_rate").doc(String(x.poll) + "_s_" + String(x.cid) + "_" + require("crypto").createHash("sha256").update(stem, "utf8").digest("hex").slice(0, 24)) : null;
   await db.runTransaction(async (t) => {
     // كل القراءات الأول (شرط في Firestore transactions) وبعدين الكتابة
     const cur = await t.get(snap.ref);
@@ -1170,7 +1194,14 @@ exports.onPollVote = onDocumentCreated({document: "poll_votes/{id}", region: "eu
     const rref = db.collection("poll_rate").doc(String(x.poll) + "_" + String(d.cid));
     const rs = sus && sus.why === "fast-new" ? await t.get(rref) : null;
     const k = keyRef ? await t.get(keyRef) : null;
+    const ss = stemRef ? await t.get(stemRef) : null;
     const writes = [];
+    if (ss) {
+      const st = ((ss.exists && ss.get("ts")) || []).filter((m) => vms - m < 3 * 3600000 && m <= vms + 5000);
+      st.push(vms);
+      writes.push(() => t.set(stemRef, {poll: String(x.poll), ts: st.slice(-60)}));
+      if (!sus && st.length >= 3) sus = {why: "g-stem", dom: "حسابات جوجل جديدة بنفس الإيميل وأرقام مختلفة (مجموعة)"};
+    }
     // حساب جديد صوّت بسرعة: بيتحجز بس لو فيه 3 أصوات أو أكتر بالشكل ده لنفس المتسابق في دقيقتين (نمط سكريبت)
     // تسجيل الدخول بلينك الإيميل بيخلّي ناس حقيقية تصوّت بعد ثواني، فالصوت الفردي مايتحجزش
     if (rs) {

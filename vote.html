@@ -395,7 +395,31 @@ function voteOpenNow(){ return inWin(CFG.voteOpen,CFG.voteClose); }
 function closedNow(){ return CFG&&now()>ms(CFG.voteClose); }
 var GH='https://elzieni2007-crypto.github.io/tanmoyeen-masr/';
 function myLink(id){ var base=GH; return P==='volunteer2026'?base+'volunteer.html?c='+encodeURIComponent(id):location.origin+location.pathname+'?p='+P+'&c='+encodeURIComponent(id); }
-function certLink(id){ return location.origin+location.pathname.replace(/vote\.html$/,'')+'vcert.html?p='+P+'&id='+encodeURIComponent(id); }
+function certLink(id){ return location.origin+location.pathname.replace(/vote\.html$/,'')+(P==='volunteer2026'?'awards.html?v='+encodeURIComponent(id):'vcert.html?p='+P+'&id='+encodeURIComponent(id)); }
+var AW=null;
+async function loadAwards(){ if(P!=='volunteer2026') return; try{ var r=await fetch('awards2026.json?r='+Math.floor(Date.now()/60000)); AW=r.ok?await r.json():null; }catch(e){ AW=null; } }
+function awName(a){ return esc(a.name)+' <span class="muted small">('+esc(a.gov)+')</span>'; }
+function awardsCard(){
+  if(!AW||!AW.assoc||!AW.assoc.length) return '';
+  var h='<div class="card" style="border:2px solid var(--gold)"><h2>🏆 تكريم استفتاء 2026</h2>';
+  if(AW.final===true){
+    var V=(AW.vol&&AW.vol.top)||[];
+    if(V.length) h+='<p style="margin:8px 0 4px;font-weight:900">🙋 أفضل متطوع 2026</p>'+V.map(function(x){ var c=EMAP[x.id]; return '<a class="cand" style="text-decoration:none;color:inherit" href="awards.html?v='+encodeURIComponent(x.id)+'"><span style="font-weight:900;color:var(--gold);width:28px">'+x.rank+'</span><div style="flex:1"><div class="nm">'+esc(c?c.name:(x.name||''))+'</div></div><span class="muted small">الشهادة ‹</span></a>'; }).join('');
+    var T=AW.assoc.filter(function(a){return a.rank;}).sort(function(a,b){return a.rank-b.rank;}), C=AW.assoc.filter(function(a){return a.champ;}).sort(function(a,b){return String(a.gov).localeCompare(String(b.gov),'ar');});
+    if(T.length) h+='<p style="margin:12px 0 4px;font-weight:900">🏛️ أفضل جمعية 2026: أول 10</p>'+T.map(function(a){ return '<a class="cand" style="text-decoration:none;color:inherit" href="awards.html?a='+encodeURIComponent(a.id)+'"><span style="font-weight:900;color:var(--gold);width:28px">'+a.rank+'</span><div style="flex:1"><div class="nm">'+awName(a)+'</div></div><span class="muted small">الشهادة ‹</span></a>'; }).join('');
+    if(C.length) h+='<details style="margin-top:10px"><summary style="font-weight:900;cursor:pointer">📍 أبطال المحافظات ('+C.length+')</summary>'+C.map(function(a){ return '<a class="cand" style="text-decoration:none;color:inherit" href="awards.html?a='+encodeURIComponent(a.id)+'"><div style="flex:1"><div class="nm">'+esc(a.gov)+': '+esc(a.name)+'</div></div><span class="muted small">الشهادة ‹</span></a>'; }).join('')+'</details>';
+    h+='<p class="muted small" style="margin:10px 0 0">الاستفتاء تصويت من أعضاء الجروب، وكل جمعية ومتطوع شارك ليهم كل الاحترام والتقدير 💙</p>';
+  } else h+='<p class="muted small" style="margin:0">النتيجة النهائية بتتعلن بعد مراجعة كل الأصوات.</p>';
+  h+='<p style="margin:14px 0 4px;font-weight:900">🔎 شهادة جمعيتك</p><p class="muted small" style="margin:0 0 6px">كل جمعية شاركت ليها شهادة شكر وتقدير. اكتب اسمها:</p><input id="aq" placeholder="اكتب جزء من اسم الجمعية"><div id="ares"></div></div>';
+  return h;
+}
+function awSearch(q){ q=pnorm(q); if(q.length<2) return ''; var L=AW.assoc.filter(function(a){ return pnorm(a.name+' '+a.gov).indexOf(q)>=0; }).slice(0,12);
+  return L.length?L.map(function(a){ return '<a class="cand" style="text-decoration:none;color:inherit" href="awards.html?a='+encodeURIComponent(a.id)+'"><div style="flex:1"><div class="nm">'+awName(a)+'</div></div><span class="muted small">الشهادة ‹</span></a>'; }).join(''):'<p class="muted small">مالقيناش جمعية بالاسم ده. جرّب كلمة تانية من الاسم.</p>'; }
+function photoPick(cb){ var inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.onchange=function(){ var f=inp.files&&inp.files[0]; if(!f) return; var img=new Image(), url=URL.createObjectURL(f);
+  img.onload=function(){ var S=360, cv=document.createElement('canvas'); cv.width=S; cv.height=S; var m=Math.min(img.width,img.height), cx=cv.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,S,S); cx.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,S,S);
+    var q=0.82, d=cv.toDataURL('image/jpeg',q); while(d.length>58000&&q>0.35){ q-=0.08; d=cv.toDataURL('image/jpeg',q); } URL.revokeObjectURL(url); cb(d.length<=60000?d:null); };
+  img.onerror=function(){ cb(null); }; img.src=url; }; inp.click(); }
+
 async function getCand(id){
   if(EMAP[id]) return EMAP[id];
   var s=await db.collection('poll_candidates').doc(id).get(); if(!s.exists) return null;
@@ -415,6 +439,7 @@ async function loadEntries(){
   var jobs=[loadBoard(),loadLatest()];
   if(CID) jobs.push(getCand(CID).then(function(c){ DIRECT=c&&c.active!==false?c:null; if(DIRECT) return getCount(DIRECT.id); }));
   if(USER) jobs.push(getCand(USER.uid).then(function(c){ MYENTRY=c; if(c) return getCount(c.id); }).catch(function(){ MYENTRY=null; }));
+  jobs.push(loadAwards());
   await Promise.all(jobs);
 }
 var LATEST=[];
@@ -568,7 +593,7 @@ function renderEntries(){
   if(USER&&MYENTRY){
     h+='<div class="card" style="text-align:center;border:2px solid var(--cyan)">'+avatar(MYENTRY,80).replace('flex:none','flex:none;margin:0 auto')+'<h2 style="margin-top:8px">إنت مشترك في المسابقة 🎉</h2><p style="font-size:20px;font-weight:900;color:var(--navy);margin:4px 0">'+(COUNTS[MYENTRY.id]||0).toLocaleString('ar-EG')+' صوت</p>'+
       '<p class="muted small">ابعت لينكك لكل اللي يعرفك. كل حساب يقدر يصوتلك مرة واحدة.</p>'+shareBtns(MYENTRY.id,'🏆 أنا مشترك في مسابقة '+(CFG.title||'أفضل متطوع')+' على تنمويين مصر، صوتلي من هنا 👇')+
-      '<a class="btn" style="display:block;text-decoration:none;background:var(--gold);color:#3b2600" href="'+certLink(MYENTRY.id)+'">🎓 شهادة المشاركة بتاعتك</a></div>';
+      '<a class="btn" style="display:block;text-decoration:none;background:var(--gold);color:#3b2600" href="'+certLink(MYENTRY.id)+'">🎓 '+(AW&&AW.final===true?'كارتك وشهادتك':'شهادة المشاركة بتاعتك')+'</a><button class="btn alt" id="chph" style="margin-top:8px">📷 غيّر صورتك</button><div id="chpm"></div></div>';
     if(!MYVOTE) h+=joinCard('','💙 أهلا بيك في مجتمع تنمويين مصر!');
   } else if(ro){
     if(MYREQ===true) h+='<div class="card" style="text-align:center"><h2>⏳ بنجهز ملفك…</h2><p class="muted">ثواني وهيظهرلك لينكك الخاص وشهادتك.</p></div>';
@@ -577,6 +602,7 @@ function renderEntries(){
     else if(!verified()) h+=verifyBox();
     else h+=entryForm();
   }
+  h+=awardsCard();
   // البحث والترتيب
   var sel=vo&&!(USER&&MYVOTE);
   h+='<div class="card"><h2>🔎 دوّر على متطوع'+(sel?' وصوّتله':'')+'</h2><input id="q" placeholder="اكتب أول اسمه" value="'+esc((window.__q)||'')+'"><div id="sres">'+(SRES?(SRES.length?SRES.map(function(c){return entryRow(c,null,sel);}).join(''):'<p class="muted">مفيش نتايج. جرب تكتب أول الاسم بالظبط.</p>'):'')+'</div>'+
@@ -589,6 +615,10 @@ function renderEntries(){
 }
 function bindEntries(){
   var pick=function(e){ var el=e.target.closest('[data-c]'); if(!el) return; SEL=el.getAttribute('data-c'); document.querySelectorAll('#main .cand[data-c]').forEach(function(x){x.classList.toggle('sel',x.getAttribute('data-c')===SEL);}); if($('vbtn2')) $('vbtn2').disabled=false; };
+  if($('aq')) $('aq').oninput=function(){ $('ares').innerHTML=awSearch(this.value); };
+  if($('chph')) $('chph').onclick=function(){ var b=this; photoPick(async function(d){ if(!d){ msg($('chpm'),'❌ الصورة دي مش مدعومة، جرّب صورة تانية.','bad'); return; } b.disabled=true; b.textContent='⏳ بنحفظ الصورة...';
+    try{ await firebase.app().functions('europe-west1').httpsCallable('contestPhoto')({photo:d}); MYENTRY.photo=d; if(EMAP[MYENTRY.id]) EMAP[MYENTRY.id].photo=d; render(); }
+    catch(e){ b.disabled=false; b.textContent='📷 غيّر صورتك'; msg($('chpm'),'❌ '+esc(e.message||'تعذر حفظ الصورة'),'bad'); } }); };
   if($('list')) $('list').onclick=pick; if($('sres')) $('sres').onclick=pick; if($('latest')) $('latest').onclick=pick;
   if($('vbtn2')) $('vbtn2').onclick=function(){ if(!USER){ var g=$('gbtn'); if(g) g.scrollIntoView({behavior:'smooth',block:'center'}); msg($('vm'),'سجّل دخول الأول 👇','info'); return; } castVote(); };
   if($('vbtn3')) $('vbtn3').onclick=function(){ SEL=this.getAttribute('data-v'); if(!USER){ needLogin($('vm3')); return; } castVote(); };

@@ -1008,6 +1008,29 @@ const POLL_RE = /^(person|volunteer)\d{4}$/;
 // (poll_uid للأول و poll_uid_2 للتاني) عشان حذف المرشح وملف النتايج يفضلوا شغالين زي ما هم.
 const PERSON_MAX_VOTES = 2;
 const PERSON_CANCELLED = new Set(["person2026"]);
+// المتطوع المشترك في المسابقة يغيّر صورته: بتتحدث في ملف المسابقة وملف المتطوع مع بعض (الكارت والشهادة بياخدوا منها)
+exports.contestPhoto = onCall({region: "europe-west1"}, async (request) => {
+  const uid = request.auth && request.auth.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "سجّل دخول الأول");
+  const photo = String((request.data && request.data.photo) || "");
+  if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo) || photo.length > 60000) {
+    throw new HttpsError("invalid-argument", "الصورة مش مناسبة، جرّب صورة تانية");
+  }
+  const candRef = db.collection("poll_candidates").doc(uid);
+  const c = await candRef.get();
+  if (!c.exists) throw new HttpsError("not-found", "إنت مش مشترك في المسابقة");
+  const batch = db.batch();
+  batch.update(candRef, {photo, photoAt: FieldValue.serverTimestamp()});
+  const vid = c.get("vid");
+  if (vid) {
+    const vr = db.collection("volunteers").doc(String(vid));
+    const vs = await vr.get();
+    if (vs.exists && (!vs.get("ownerUid") || vs.get("ownerUid") === uid)) batch.update(vr, {photo, updatedAt: FieldValue.serverTimestamp()});
+  }
+  await batch.commit();
+  return {ok: true};
+});
+
 exports.personVote = onCall({region: "europe-west1"}, async (request) => {
   const d = request.data || {};
   const poll = String(d.poll || "");

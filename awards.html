@@ -75,7 +75,7 @@ var TPL={"main": "<div dir=\"rtl\" style=\"width: 1080px; height: 1080px; box-si
     var a=(AW.assoc||[]).filter(function(x){return x.id===aid;})[0];
     if(!a){ fail('الشهادة دي مش موجودة في سجلات تنمويين مصر'); return; }
     if(AW.final!==true&&!(AW.certsOpen&&Date.now()>=Date.parse(AW.certsOpen))){ wrap.innerHTML='<div class="ok info">⏳ <div><b>شهادات الجمعيات بتتفتح الساعة 12 بالليل</b> مع قفل التصويت. ارجع للينك ده بعد 12 💙</div></div>'; return; }
-    var code='TM26-A-'+String(a.id).toUpperCase(), items=[], fin=AW.final===true;
+    var code='TM26-A-'+String(a.id).slice(-6).toUpperCase(), items=[], fin=AW.final===true;
     var base={name:esc(a.name),gov:esc(a.gov),n:arNum(a.n),date:arDate(AW.issued),code:code};
     if(fin&&(a.rank||a.champ)){
       var place=[]; if(a.rank) place.push('المركز '+ORD[a.rank]); if(a.champ) place.push('لقب بطل محافظة '+esc(a.gov));

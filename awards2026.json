@@ -5,5 +5,1112 @@
   "poll": "volunteer2026",
   "top": []
  },
- "assoc": []
+ "assoc": [
+  {
+   "id": "01tsvZyKiihmswaOh70R",
+   "name": "جمعية المستقبل الخيرية بأولاد عمرو",
+   "gov": "قنا"
+  },
+  {
+   "id": "05ftyMrPdMsVvNeM5VKA",
+   "name": "المصرية للباحثين العلميين (ESSR)",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "0RaTXLA0ToKiQmUYjZJn",
+   "name": "جمعية نداء الحق لتنمية المجتمع بعزبة الخرايب قرية عرب العطيات البحرية",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "0a4g6vPLj94xJCu9GH4M",
+   "name": "جمعية كانسر فايترز لمرضى السرطان",
+   "gov": "القاهرة"
+  },
+  {
+   "id": "0dOweP6mAeqwheJAi4uj",
+   "name": "مؤسسة الإحسان الخيرية",
+   "gov": "المنوفية"
+  },
+  {
+   "id": "0oYgmHaB7Oe8jhxtLmGS",
+   "name": "سنبله الخير لتنميه المجتمع بدندره",
+   "gov": "قنا"
+  },
+  {
+   "id": "0yUkOSlvQrp0E9f3Zgud",
+   "name": "جمعية أثر",
+   "gov": "الإسماعيلية"
+  },
+  {
+   "id": "1JtbxVzHxoKvnVJipPsn",
+   "name": "مؤسسة ابدأ",
+   "gov": "السويس"
+  },
+  {
+   "id": "1KzN4WW9egKz5A1Ay7Gd",
+   "name": "خير وبركة منسافيس",
+   "gov": "المنيا"
+  },
+  {
+   "id": "1MXWl8qQlw68QYfjtgj7",
+   "name": "جمعية حصاد الخير للأعمال الخيرية",
+   "gov": "الغربية"
+  },
+  {
+   "id": "1YiMQfB71WCYmmHVTHi0",
+   "name": "جمعيه الخدمات المتكامله فرع اسوان",
+   "gov": "أسوان"
+  },
+  {
+   "id": "2EW0rGCkLWfyEadm8Rfn",
+   "name": "الجمعيه الخيريه الاسلاميه لتنميه المجتمع بالبداري",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "2IJEzNO131BR7lCIgZSR",
+   "name": "المرأة والتنمية بالإسكندرية ذات الصفة الاستشارية للأمم",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "2TWsFaiZLoY45Q7vWQEd",
+   "name": "مؤسسة غطاس للأعمال الخيريه",
+   "gov": "الغربية"
+  },
+  {
+   "id": "3OGV5eyaX8owULt7d3Eq",
+   "name": "مؤسسه ثمره الخير للاعمال الخيريه",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "3mBwxbfAvTvOAj0nfh1k",
+   "name": "المودة لتنمية المجتمع بالاقصر",
+   "gov": "الأقصر"
+  },
+  {
+   "id": "3pXY0Bp0UX5JD5uIIMF0",
+   "name": "جمعية طوق النجاة للتنمية",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "4eC80FjOFbvYKOUym6JJ",
+   "name": "شباب مصر للتنمية والبيئة",
+   "gov": "المنيا"
+  },
+  {
+   "id": "4ucAi3WREiSbtWz8LFTH",
+   "name": "مؤسسه حسام الفهد للتنميه",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "53homI98edv3ADNcnvav",
+   "name": "الجمعية المصرية للتنمية الانسانية",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "55QjChSHUUvMLOoJLX4e",
+   "name": "الجمعية المصرية للقيم والحوكمة الحديثة والتنمية المستدامة",
+   "gov": "القاهرة"
+  },
+  {
+   "id": "5GDf7DshMGXG1AbjoUOh",
+   "name": "جمعية انوار الصباح لتنمية المجتمع المحلي",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "5hLEVslPsXhX4RZh41Ej",
+   "name": "مؤسسة الشهيد محسن ابودوح لتنمية المجتمع",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "5q1MY0UuBFKsGaIgjrUO",
+   "name": "مؤسسة المنارة والضحي للتنمية الشاملة",
+   "gov": "الأقصر"
+  },
+  {
+   "id": "5xbffS52Kt41JVWP4I5P",
+   "name": "جمعيه مسافه السكه لاعمال الخير",
+   "gov": "الفيوم"
+  },
+  {
+   "id": "6SbAeXyDzpP5hQ3RsGrq",
+   "name": "جمعيه حق الفقير بالندافين شرق",
+   "gov": "الأقصر"
+  },
+  {
+   "id": "716SGZijHQJWrhKyqwIm",
+   "name": "جمعية فريق اهل الخير لتنمية المجتمع",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "7DNfVeRbdhqFQqqyfxq4",
+   "name": "جمعية تنمية المجتمع المحلي ببلاط",
+   "gov": "الوادي الجديد"
+  },
+  {
+   "id": "7YPzJK7WglNDLKQSPDEA",
+   "name": "جمعية كفالة اليتيم والتنمية بالسرو",
+   "gov": "دمياط"
+  },
+  {
+   "id": "8Sm9CAXo0BhQyX8OF8Pb",
+   "name": "جمعية شباب كمشيش الخيرية",
+   "gov": "المنوفية"
+  },
+  {
+   "id": "8WEbf28xqYYb7ssHWB7r",
+   "name": "الجمعية النسائية لتنمية المجتمع المحلي بالقنادلة",
+   "gov": "أسوان"
+  },
+  {
+   "id": "8fwvcNiUqHYBNVCo5iBm",
+   "name": "الأشمونين للأعمال الخيرية",
+   "gov": "المنيا"
+  },
+  {
+   "id": "8jceMPle66MQpUeiOVat",
+   "name": "أهل بلدي للتنمية بجراجوس",
+   "gov": "قنا"
+  },
+  {
+   "id": "8xCm1wmyitxfBWDasbhu",
+   "name": "تنمية المجتمع بجديدة الهالة",
+   "gov": "الدقهلية"
+  },
+  {
+   "id": "9bWE5ddAzl3bf8xRNyC3",
+   "name": "تكية الخير",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "9z1r9I4zXpi9Bo03gKv4",
+   "name": "الوفاء لمصر والخير لاهلها",
+   "gov": "بني سويف"
+  },
+  {
+   "id": "A6c4qOHKyWzA9UxRjvnd",
+   "name": "الجمعية الشرعية بالدلنجات",
+   "gov": "البحيرة"
+  },
+  {
+   "id": "AeUoWBxlz2yGnmXaKrZw",
+   "name": "ظل الخير لتنميه المجتمع",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "BnIaleV8RwxQbkK0OhgM",
+   "name": "مؤسسة سهام الخير للتنمية",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "CWfjHXNn6bNtVS0m7Swy",
+   "name": "مؤسسة عولا باشا للتنمية",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "CldasFF5AfT9QXbeXglI",
+   "name": "جمعية صناع الحياة لتنمية المجتمع بالعاشر من رمضان",
+   "gov": "الشرقية"
+  },
+  {
+   "id": "DBOphqXYQaUNTS9J7RTz",
+   "name": "مؤسسة الحلم الأفضل للتنمية والتطوير",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "DZ7UIm8pvyzxwHng2A6s",
+   "name": "جمعيه معا الي الجنه لتنميه المجتمع بالمراغه",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "DsUe63lNzJIDc6Vm1dAH",
+   "name": "جمعيه نور الصباح لتنميه وتاهيل المعاقين",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "E3NBuq7Af30JIfGTdaA5",
+   "name": "الجعفرية (أسنا)",
+   "gov": "قنا"
+  },
+  {
+   "id": "EM9VLpP0w1DoSjnybdgC",
+   "name": "مؤسسة شباب 2030 للتنمية",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "EPbOneRbGILgMI9pIXS9",
+   "name": "فرحتنا بامبابة الجيزة",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "EWmSHFynU4gW4r7Py2BI",
+   "name": "مؤسسة مطر والجميل للتنمية المستدامة",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "Ebm4maAL92dWub9eyjcV",
+   "name": "جمعية بدر للتنمية والمشروعات ببني هلال",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "FAnCtzU3SgxPn9ns4uzh",
+   "name": "يمن بالوراق",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "FRx9CAFODvoFghtDpsOX",
+   "name": "ربوة الخير",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "FYs8Ia55ZqjigKHkp3kW",
+   "name": "جمعيه ملايكه الخير للتنميه والاعمال الخيريه",
+   "gov": "بني سويف"
+  },
+  {
+   "id": "FdSgg92Kn6CwNtgl3JDx",
+   "name": "شباب المستقبل للتنمية بالسلام",
+   "gov": "المنيا"
+  },
+  {
+   "id": "Ffq5qdRR2OOmhWa4N7k8",
+   "name": "مؤسسة غيث",
+   "gov": "القاهرة"
+  },
+  {
+   "id": "G9Y71z0wAJjWL3kdZeNX",
+   "name": "مؤسسة تداووا الخيرية",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "GK1XjPhe4G3vaXxW83nr",
+   "name": "جمعية خير في الشارع",
+   "gov": "بني سويف"
+  },
+  {
+   "id": "GPYw11otazQSp77WsNfX",
+   "name": "تنمية المجتمع والحفاظ على البيئة بنى هلال",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "GRS7b037pUdJjuc1ZCe1",
+   "name": "مؤسسة معاً للتنمية",
+   "gov": "المنيا"
+  },
+  {
+   "id": "GaZK2wSZlecvSR0jx2wL",
+   "name": "مؤسسة سيد القذافي",
+   "gov": "المنيا"
+  },
+  {
+   "id": "GfIGVw0ehFEz9QLtOdLT",
+   "name": "العروة الوثقى الخيرية",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "GkiMVv7s7HfuqRvqLIGf",
+   "name": "جمعية الواحة بنديبة",
+   "gov": "البحيرة"
+  },
+  {
+   "id": "GoeaniLlpBCtbEDanMrU",
+   "name": "جمعية أصدقاء مرضى جراحات الأطفال",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "HMB5pIuTuMcALHThrSRw",
+   "name": "جمعية بياع خير",
+   "gov": "دمياط"
+  },
+  {
+   "id": "HN47jT7RWecBe4gWYAOh",
+   "name": "جمعية دليل الخير لتنمية المجتمع",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "HjRwdf1RjCf6BZGj8hyg",
+   "name": "دار الحبيب (لجنة زكاة)",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "Hw1GyOsw5U3Qr4RKeaBN",
+   "name": "مؤسسة جبر الخواطر للتنمية المستدامة والمشروعات بالمراغة",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "IUXw4iSB9FQ7o1pO0tNj",
+   "name": "جمعية السبيل الخيرية",
+   "gov": "المنوفية"
+  },
+  {
+   "id": "IkDl3hxcdIOEIB6Qu119",
+   "name": "الجمعية النسائية لتحسين الصحة بادفو",
+   "gov": "أسوان"
+  },
+  {
+   "id": "JCx7GzpxD1rwjEsw5Hdu",
+   "name": "مؤسسة حنان طايل للأعمال الخيرية",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "JMfO32DoHGCV1JPXXdrr",
+   "name": "خلية النحل",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "KMQQhPWCamJi454mDPzn",
+   "name": "المؤسسة الوطنية للتنمية وحقوق الإنسان",
+   "gov": "الغربية"
+  },
+  {
+   "id": "Ka2iriSpS19TmBr3SE0s",
+   "name": "جمعية الرضوان لتنيمه المجتمع بأخميم",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "Kbj8ahiNEqY3WwQWM6gJ",
+   "name": "جمعية فاعل خير",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "LRAAJZFBL9ITCx2Aafdx",
+   "name": "جمعية تنمية المجتمع المحلي بعقيل",
+   "gov": "الوادي الجديد"
+  },
+  {
+   "id": "LTkCgRqSYZ6I4FNutiXk",
+   "name": "جمعية د. حسن عباس زكي للتنمية",
+   "gov": "القاهرة"
+  },
+  {
+   "id": "M8NtA0LYaJYf9kZHH3fE",
+   "name": "مؤسسة القائد لتنميه المجتمع والتدريب",
+   "gov": "الشرقية"
+  },
+  {
+   "id": "M8eNtJPD5PqUefAzMeVp",
+   "name": "جمعية الخدمات العامه لابناء المحاميد -مركز ارمنت",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "MFztyUAoZOzGaMGWEp6z",
+   "name": "مؤسسة أهل مكة المكرمة الخيرية",
+   "gov": "الأقصر"
+  },
+  {
+   "id": "MPIgeFkSQWygj47aZlkY",
+   "name": "بلاش نستغل بعض للأعمال الخيرية وخدمة المجتمع",
+   "gov": "الشرقية"
+  },
+  {
+   "id": "Mf0EVvmO92uymp17neVE",
+   "name": "جمعية المراة الريفية بهرماس",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "Mvag76pVvt9S6bl8OZL1",
+   "name": "جمعية بداية جديدة للرعاية الاجتماعية",
+   "gov": "الدقهلية"
+  },
+  {
+   "id": "NZWUvjT3OmRghwBQbLHD",
+   "name": "مؤسسة عامر محمود للتنمية المستدامة",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "NnQhNIRpk3Q25nJHlsmA",
+   "name": "جمعية الرحمة الخيرية بالجرايدة",
+   "gov": "كفر الشيخ"
+  },
+  {
+   "id": "Nszv4OepbSs92zD1FLOX",
+   "name": "مستقبلنا حلمنا",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "OMr5nVQcPgeKzW8KK7BK",
+   "name": "جمعية سلسبيل للإيمان بالله",
+   "gov": "الإسماعيلية"
+  },
+  {
+   "id": "ONK24UbdImijtkiXzQFI",
+   "name": "جمعية أبناء الوطن الخيرية للتنمية",
+   "gov": "المنيا"
+  },
+  {
+   "id": "OlT4R0fce1Iveo3ou1Gq",
+   "name": "جمعية المصطفي الخيرية",
+   "gov": "الشرقية"
+  },
+  {
+   "id": "OtOYDGG4Mg6WuQpkqdlL",
+   "name": "الخلق البديع",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "PUIpaQsMG9Y1G4orjg2H",
+   "name": "النور للمكفوفين وذوى الإعاقة بقنا",
+   "gov": "قنا"
+  },
+  {
+   "id": "PhOJprM2mAtt7kpWf6J1",
+   "name": "جمعية رحماء بينهم الخيرية لتنمية المجتمع",
+   "gov": "البحيرة"
+  },
+  {
+   "id": "PqWt1FJh6JtvNp4DJNS7",
+   "name": "جمعية بيده الخير للأعمال الخيرية",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "QAjCoLAjF6oav2b2OMai",
+   "name": "مؤسسة حكاية خير للأعمال الخيرية",
+   "gov": "دمياط"
+  },
+  {
+   "id": "QI87DQpciiPUxjUgWv6H",
+   "name": "العربية للإعلام والتنمية والتدريب",
+   "gov": "الأقصر"
+  },
+  {
+   "id": "QhVGa5phAoPld7bxYq1C",
+   "name": "جمعية الأمل الجديد لرعاية المكفوفين",
+   "gov": "الدقهلية"
+  },
+  {
+   "id": "R3yVdrd5yZW8zmnZD6RR",
+   "name": "شباب فرسان",
+   "gov": "القاهرة"
+  },
+  {
+   "id": "RmcwfNwKifuAQ7mcipoI",
+   "name": "رعاية مرضي الكبد للتنمية",
+   "gov": "السويس"
+  },
+  {
+   "id": "SDCm0yNORuP0qDz4ihPD",
+   "name": "جمعية المشرق العربي",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "ST1lcJiEH7GlytaNcvZD",
+   "name": "مؤسسة صناع السعادة",
+   "gov": "دمياط"
+  },
+  {
+   "id": "SV6EHj9yhFDUE1xtqhrE",
+   "name": "شباب بلدنا للتنمية والأعمال الخيرية",
+   "gov": "القليوبية"
+  },
+  {
+   "id": "SVZxmcznkW4NFlss27CN",
+   "name": "تنمية المجتمع المحلي للأسرة",
+   "gov": "أسوان"
+  },
+  {
+   "id": "SbPglpQY76wjjhtHKzFZ",
+   "name": "فرسان الخير",
+   "gov": "الشرقية"
+  },
+  {
+   "id": "Sjz4YyVfvIY4oQK8952q",
+   "name": "صحبة الخير بسوهاج",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "T91DapIP9CyZGZwXEni3",
+   "name": "جمعيه روائح المسك لتنمية المجتمع",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "U0P4PoteIDcV2FBkXpLP",
+   "name": "جمعية ابناء الهيكى لتنمية المجتمع بالمنشاه",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "UNKlQE697juJLzal6yiE",
+   "name": "شروق مصر",
+   "gov": "القاهرة"
+  },
+  {
+   "id": "UPbb9FO0yr2lFBKEtlhv",
+   "name": "جمعية ذو النورين",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "UTboxFMSnOFIWMPgm3T6",
+   "name": "مؤسسة تطبيق سند للتنميه الشامله",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "V7UixHIL1G5HPx340xJ5",
+   "name": "مؤسسة ابواب الصدقه",
+   "gov": "الشرقية"
+  },
+  {
+   "id": "VBGDK2AdT3r7qD3eUnd6",
+   "name": "كلنا قلب واحد",
+   "gov": "الإسماعيلية"
+  },
+  {
+   "id": "VqMjA7tfdFWRdmSbMpub",
+   "name": "جمعية ويبقي الاثر للاعمال الخيريه",
+   "gov": "الغربية"
+  },
+  {
+   "id": "W6FasMtoCg6FZkWPuyq6",
+   "name": "جمعية رعاية حقوق أصحاب المعاشات المبكرة",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "WIwHGhN6mWYcXzlreViY",
+   "name": "مؤسسة زمزم للتنمية",
+   "gov": "قنا"
+  },
+  {
+   "id": "WSNavJnLmRFPwQHu9hgN",
+   "name": "جمعية فاعل خير الاسماعيليه",
+   "gov": "الإسماعيلية"
+  },
+  {
+   "id": "X80584jSB15BLxNbBnud",
+   "name": "جمعية أبناء أبوعويضة للتنمية",
+   "gov": "الشرقية"
+  },
+  {
+   "id": "XdLisN0WccdwrEMMoIJl",
+   "name": "جمعية الثمرات الخيرية",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "XlCSaqrxDZ7Z7iwaHS3R",
+   "name": "جمعية انهار الخير",
+   "gov": "دمياط"
+  },
+  {
+   "id": "YBeCfMNGuE7j3y0TIqee",
+   "name": "GWLA عطاء بلا حدود",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "YDpIW0t7GNOLObyNEm19",
+   "name": "جمعيه جود لتنمية المجتمع المحلي بمشطا",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "YKNOkMJrkloixDNRxiot",
+   "name": "مؤسسه الشنيطي لتنمية المجتمع المحلي",
+   "gov": "البحيرة"
+  },
+  {
+   "id": "ZobTF5DPhzR6Lf6dc0KB",
+   "name": "الأمين لتنمية المجتمع بطوه",
+   "gov": "المنيا"
+  },
+  {
+   "id": "aM4D74PTXQ0SqPWKFqwA",
+   "name": "جمعية سيدات أعمال إسكندرية",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "aVtLIq8TMYEQDl6YdVYe",
+   "name": "خير دمياط للأعمال الخيرية",
+   "gov": "دمياط"
+  },
+  {
+   "id": "ag90E6JbXFmj1Ei48BcK",
+   "name": "جمعية مراسيل البسمة لتنمية المجتمع بالاقصر",
+   "gov": "الأقصر"
+  },
+  {
+   "id": "aiyirlZT11NZqPdbXGu1",
+   "name": "تنمية المجتمع ورعاية حفظة القرآن الكريم",
+   "gov": "المنيا"
+  },
+  {
+   "id": "amqN1TD6iEYRpamhW31Q",
+   "name": "المؤسسة العربية للابتكار والابداع AFID",
+   "gov": "دمياط"
+  },
+  {
+   "id": "b04vOsz0WvyrawvQiGto",
+   "name": "اللؤلؤ المكنون للتنمية",
+   "gov": "الأقصر"
+  },
+  {
+   "id": "bMTCQ7lT70NQKqpmFHtI",
+   "name": "مؤسسة كيان الادارسه للتنميه",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "belt0PkqnemIr7W8iyi8",
+   "name": "دار الجيل المؤمن",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "cKO91NOgN9cQnn9bgYdV",
+   "name": "جمعية تنمية المجتمع المحلي بعرب المدابغ",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "co8kILyxQuNroXdiNSjF",
+   "name": "جمعية زواد الخير",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "cvBYEhHOVtK3WHIX7RCD",
+   "name": "جمعية تنمية المجتمع بالحرجة بحري",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "czMp1CbTGK4tqGQzzDof",
+   "name": "بلدى لتنمية المجتمع",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "d2l1km5fndIHGHdKdy2G",
+   "name": "أنا مصري للتنمية والتدريب",
+   "gov": "قنا"
+  },
+  {
+   "id": "dLJRhqUpx71juoGtslrB",
+   "name": "ملاذ الغالبة للتنمية المجتمعية",
+   "gov": "المنيا"
+  },
+  {
+   "id": "dYLiRnH2jST0Uq2bcpPJ",
+   "name": "جمعيه انتيكا للتنميه الشامله",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "da3JLazEqH7Pl4MqiiXM",
+   "name": "جمعيه شباب الديمقراط للتنمية والتدريب",
+   "gov": "الأقصر"
+  },
+  {
+   "id": "drBq9M9EuJa38c1215uQ",
+   "name": "البسمة للمعاقين والأيتام",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "eq4eKmMwMu4hOGBGlDUV",
+   "name": "اشارتي رسالتي لرعاية وتأهيل ذوي الاحتياجات الخاصة",
+   "gov": "بني سويف"
+  },
+  {
+   "id": "fJmcXTqGo5X0PpCUcMrY",
+   "name": "مؤسسة المشير لذوي القدرات الخاصة",
+   "gov": "السويس"
+  },
+  {
+   "id": "ff4ESXPEYHPhfHFWWzCN",
+   "name": "القصير للخدمات الاجتماعية - البحر الأحمر",
+   "gov": "البحر الأحمر"
+  },
+  {
+   "id": "fp99HEhdnsMYau9jYZ8e",
+   "name": "أهل الخير (حب وعطاء)",
+   "gov": "القاهرة"
+  },
+  {
+   "id": "ftyFMoPTCSKbKTMDncf8",
+   "name": "التنميه المستدامه وتنميه المجتمع",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "fuoUMFMRXJ5qZBcCCbI5",
+   "name": "جمعية تنمية المجتمع المحلي بفزارة الغربية",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "fxNwGFWaVnow3bjDV5zg",
+   "name": "تقوى القلوب - أسوان",
+   "gov": "أسوان"
+  },
+  {
+   "id": "g9xVsChoJIyTkLGCMVsi",
+   "name": "مؤسسة حصاد الخير للتنمية",
+   "gov": "الشرقية"
+  },
+  {
+   "id": "gM2yFsxPhvrx18NhzZxX",
+   "name": "فرسان الخير لتنمية المجتمع المحلي",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "hK8jZTMrGHnFhxT5lmyi",
+   "name": "تنمية المجتمع الخيرية بجحدم",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "hWCji60UwtAXYEVhVOqC",
+   "name": "لواء الاسلام لتنمية المجتمع بقنا",
+   "gov": "قنا"
+  },
+  {
+   "id": "hffuzBGRJtpb8Jn2oCto",
+   "name": "جمعية روضة الفرقان باللوامون",
+   "gov": "الفيوم"
+  },
+  {
+   "id": "hjpjf3pd7vZ8Z7BtBNUa",
+   "name": "جمعية الخلفاء الراشدين لتنمية المجتمع المحلى بسفاجا",
+   "gov": "البحر الأحمر"
+  },
+  {
+   "id": "hwNIws90IoU7IuAFS20n",
+   "name": "جمعية المجمع الاسلامي الخيري بالسنانية",
+   "gov": "دمياط"
+  },
+  {
+   "id": "i7a4GtZXUnuDkKW0x30j",
+   "name": "جمعية التدريب المهنى والأسر المنتجة",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "ihD4KlGitTKMpXt7giVY",
+   "name": "مؤسسة إكرام للتنمية والأعمال الخيرية",
+   "gov": "الشرقية"
+  },
+  {
+   "id": "io8iqL3mW1L5sXOLXYA3",
+   "name": "رساله خير بتله",
+   "gov": "المنيا"
+  },
+  {
+   "id": "iy31BK0at6bin4rkLnJP",
+   "name": "مؤسسة صناع الحياة",
+   "gov": "القاهرة"
+  },
+  {
+   "id": "jOXuKSjsY0qc7XJwGyYz",
+   "name": "تنمية المرأة الريفية والحضرية",
+   "gov": "قنا"
+  },
+  {
+   "id": "jlvDOwM5XY3VNOBCuKdn",
+   "name": "الجمعية المصرية للحماية والتنمية (EPDA)",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "jnSZiaR7X2zP6DK5slXs",
+   "name": "موسسة البيت المصرى للتنمية والخدمات الإنسانية",
+   "gov": "قنا"
+  },
+  {
+   "id": "k7CuPhfCoJVsCWy4bLnI",
+   "name": "المصري للتنمية والتدريب بالأقصر",
+   "gov": "الأقصر"
+  },
+  {
+   "id": "kHVQNF00OuGk8sNbsADD",
+   "name": "جمعية أهل الخير للتنمية",
+   "gov": "قنا"
+  },
+  {
+   "id": "kTu2AM8GXThY3mkp3rhR",
+   "name": "جمعية الإحسان الخيرية بالجرادات",
+   "gov": "البحيرة"
+  },
+  {
+   "id": "kWotztQvMJJxPCs3kSRz",
+   "name": "جمعية مصدر خير",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "kZ9lQ2Oz12mHY30VFGYd",
+   "name": "بادر لتنمية الصعيد",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "kelUGfQqZcAX7qQPG2T6",
+   "name": "رؤى للتنمية بالمشاركة",
+   "gov": "قنا"
+  },
+  {
+   "id": "lQzja4SthQ7KuNk9gxuj",
+   "name": "جسر الأمل للتنمية وحقوق ذوي الإعاقة",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "ldshuFhVqoysFvkVIx5h",
+   "name": "جمعية الاسراء الخيرية لتنمية المجتمع بدمنهور",
+   "gov": "البحيرة"
+  },
+  {
+   "id": "lyItCDCxnQeTNku2pvq2",
+   "name": "جمعية تحسين أوضاع المرأة والطفل",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "m9fNbn3LEssqbMN1VGPt",
+   "name": "مؤسسة تراحم الخيرية للتدريب والتنمية",
+   "gov": "دمياط"
+  },
+  {
+   "id": "mBoSdlnnPWaoDe1pdtzf",
+   "name": "الفجر للاعاقه والتنميه بدوينه",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "mDBe3z7GabH8qyGG4Mc6",
+   "name": "المؤسسة المصرية للتنمية والجودة",
+   "gov": "الغربية"
+  },
+  {
+   "id": "mFLp1Cnijg0PzfeO0BQo",
+   "name": "مؤسسة عبد الله الخيرية",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "mN8xQlTiZjJBAlUqPJUS",
+   "name": "مؤسسة العمران لتنمية المجتمع بسوهاج",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "mNjyuV7vLZuoju4LE3Ql",
+   "name": "جمعيه نسيم الجنه للتنميه والخدمات",
+   "gov": "بني سويف"
+  },
+  {
+   "id": "mmwC4Vk9B8qekxsh6ZuA",
+   "name": "الرعاية الاجتماعية بالمحارزة",
+   "gov": "قنا"
+  },
+  {
+   "id": "mtUJWPdtzuMzVbNSOuuF",
+   "name": "مؤسسة حلمنا للتطوير والتنمية الشاملة",
+   "gov": "القليوبية"
+  },
+  {
+   "id": "n49kCeJpRB7ehJDdE2VU",
+   "name": "مؤسسة المها ساعد غيرك للتنمية",
+   "gov": "القليوبية"
+  },
+  {
+   "id": "nYVRcldTwoIBOwLoQb8P",
+   "name": "جمعيه مناره الخير للتنمية بشطوره",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "nsXEqpqk9QqCyaA52IAK",
+   "name": "جمعية العمده للتنمية وكفالة اليتيم",
+   "gov": "البحيرة"
+  },
+  {
+   "id": "nySlFxGHLdQZt9q5EGTV",
+   "name": "جمعية قلوب عامرة لتنمية المجتمع",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "o4xB6169sA15KWmQWv8s",
+   "name": "جمعية تنمية المجتمع المحلي بكوم اشفين",
+   "gov": "القليوبية"
+  },
+  {
+   "id": "oOHEELGX89vaAXAzgqSU",
+   "name": "جمعية حلم ووطن",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "oSW4Xod9HWjzfhuHqatr",
+   "name": "جمعية الخير لينا لتنمية المجتمع بالعراقية المشهر برقم2302لسنه2023",
+   "gov": "المنوفية"
+  },
+  {
+   "id": "oXJxPjrbxeQ7nTv8q6RG",
+   "name": "مؤسسة الساجدين الخيرية",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "pNWpHvQ69fn5N5i3VMNg",
+   "name": "بيت العطاء الخيرية بالمنصورة",
+   "gov": "الدقهلية"
+  },
+  {
+   "id": "pRdb5YDd2IzeDLISTlp3",
+   "name": "مؤسسة بركات للتنمية المستدامة والتمكين",
+   "gov": "القاهرة"
+  },
+  {
+   "id": "pTe9MNCJosbqjzV02tUg",
+   "name": "مؤسسة رواد الطب للتنمية المستدامة",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "q0M6gyuY1CrEJyMBiM6v",
+   "name": "رؤيه مصر للتنميه والتطوير",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "qIvlHx5hL3DfGEpZE4oW",
+   "name": "بشائر الخير الخيرية",
+   "gov": "المنيا"
+  },
+  {
+   "id": "rLnbBEIz6TGJPxKjoNk9",
+   "name": "جمعية أصدقاء المرضى ببني سويف",
+   "gov": "بني سويف"
+  },
+  {
+   "id": "rd4Yv3iUsObGbaYyywzM",
+   "name": "اطمئنان وسعادة",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "rpt2DUv6RUjeYwjpgKeO",
+   "name": "مؤسسة بنت الأصول",
+   "gov": "القاهرة"
+  },
+  {
+   "id": "ruZu4JZMDzrMbGl7BjT1",
+   "name": "الطفولة والتنمية بأسيوط",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "s41S4gcPzMpV8fZekOur",
+   "name": "حكاية وطن",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "sCLNZplChyAU4ExcYr5C",
+   "name": "جمعية تكاتف للاعمال الانسانيه",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "sFK4mheKjsKMjBL0JJjK",
+   "name": "العطايا للتنمية والاعمال الإنسانيه بالبلينا",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "sr2fgiHSc0la5zjKqD8Z",
+   "name": "الجمعية الخيرية الإسلامية بنجع الدار",
+   "gov": "الأقصر"
+  },
+  {
+   "id": "tOWP2SvkP7uIq0NPUn43",
+   "name": "جمعية بداية للتنمية",
+   "gov": "المنيا"
+  },
+  {
+   "id": "tOeJmMgUsJb4u1bL6deR",
+   "name": "جنة الأشجار",
+   "gov": "الجيزة"
+  },
+  {
+   "id": "tw6qo3O61neGNKP0gQB9",
+   "name": "جمعية البر والتقوي المصرية",
+   "gov": "دمياط"
+  },
+  {
+   "id": "u0dQxPZ55AyVY4sXKzoV",
+   "name": "مؤسسة ادم للتنمية",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "uDDvlJMkxiqa7E8qGYaf",
+   "name": "مؤسسة غيث الخيرية",
+   "gov": "المنيا"
+  },
+  {
+   "id": "uNRiZjrngcH7vb98Qohu",
+   "name": "جمعية إبدا إنطلق للخدمات والرعايه",
+   "gov": "القاهرة"
+  },
+  {
+   "id": "uW2tAUn8T9Bj4SmNaclF",
+   "name": "مؤسسه الكردي الخيريه",
+   "gov": "الشرقية"
+  },
+  {
+   "id": "uvlN1vDf6HrEyCu8EJaO",
+   "name": "جمعية الجبلاو لتنمية المجتمع المحلي",
+   "gov": "أسوان"
+  },
+  {
+   "id": "uzMbz3IHuK0GtrT693Ut",
+   "name": "جمعية مصر الأميرة للتطوير والتنمية الشاملة",
+   "gov": "الفيوم"
+  },
+  {
+   "id": "vAfJxOn8kV1ezfhETjQX",
+   "name": "واحة نور الحياة",
+   "gov": "القاهرة"
+  },
+  {
+   "id": "vXSNleHfCQ51DTrpJR5r",
+   "name": "جمعية بايدينا نطورها بصدفا",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "vqP8YcHf4UZ0HrSzBICY",
+   "name": "مؤسسه دعاء الخير لتنميه المجتمع المحلي والتدريب بسوهاج",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "wEsvVGkijN54uzp9VLcm",
+   "name": "جمعية غيث لتنميه المجتمع بأخميم",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "wKFSxx2LwC7TakN1hTfc",
+   "name": "جمعية رائدات مصر للتنمية",
+   "gov": "القاهرة"
+  },
+  {
+   "id": "wPPX7Cvj6dQbXbAFgJjw",
+   "name": "جمعية شمس العاطي لتنمية المجتمع بأخميم",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "wRVmfevUGlmXd6c7zGyn",
+   "name": "خيرات مصر للتنميه والتطوير سوهاج",
+   "gov": "سوهاج"
+  },
+  {
+   "id": "wkK6V6Dubi6CpNCEooh1",
+   "name": "جمعية تعالى نبنى",
+   "gov": "القاهرة"
+  },
+  {
+   "id": "xltNO8aaBdFVYXXrIKPk",
+   "name": "جمعية الرجاء الحرة لتنمية المجتمع بساحل سليم",
+   "gov": "أسيوط"
+  },
+  {
+   "id": "xzujxQvgpZvTjuTwDKBK",
+   "name": "جمعية هدي المصطفى لتنمية المجتمع بطامية",
+   "gov": "الفيوم"
+  },
+  {
+   "id": "y35YAESziKkOmwLfkCV1",
+   "name": "جمعية فرسان الخير بالمنوفية",
+   "gov": "المنوفية"
+  },
+  {
+   "id": "yPxsdxiNb7UyplY0jplm",
+   "name": "جمعيه تنميه المحتمع المحلى بجزيرة ببا - محافظه بنى سويف",
+   "gov": "بني سويف"
+  },
+  {
+   "id": "yZsuH3PoUEUsbSDujqUp",
+   "name": "مؤسسة سواعد الخيرية",
+   "gov": "الإسكندرية"
+  },
+  {
+   "id": "zhBoCr0f4Fx63LJxz3dU",
+   "name": "جمعية مفتاح الحياة",
+   "gov": "الأقصر"
+  },
+  {
+   "id": "zniy5wNumVaWMWWDubFk",
+   "name": "تنميه المرأة والأسرة بالرزيقات قبلى",
+   "gov": "الأقصر"
+  },
+  {
+   "id": "zpuU2j8E1o9iQtJuADac",
+   "name": "جمعيه تنميه المجتمع بانفسط",
+   "gov": "بني سويف"
+  }
+ ],
+ "certsOpen": "2026-12-31T22:00:00Z"
 }

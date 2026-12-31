@@ -1110,6 +1110,12 @@
    "id": "zpuU2j8E1o9iQtJuADac",
    "name": "جمعيه تنميه المجتمع بانفسط",
    "gov": "بني سويف"
+  },
+  {
+   "id": "ubI5dalP7fjtL7NQN4YR",
+   "name": "مؤسسة أبطال الخير لتنمية المجتمع",
+   "gov": "الشرقية",
+   "withdrawn": true
   }
  ],
  "certsOpen": "2026-12-31T22:00:00Z"

@@ -95,7 +95,7 @@
   // بعد تحميل الحجوزات: هات ردود الجمعيات على العروض وحدّث الحالة تلقائيا لما الجمعية توافق
   var _load=loadFundingWaitlist;
   window.loadFundingWaitlist=loadFundingWaitlist=async function(){await _load();
-    try{var rs=await db.collection('receipts').get();RCPT={};rs.docs.forEach(function(d){var x=d.data();(RCPT[x.bookingId]=RCPT[x.bookingId]||[]).push(x)});
+    try{var rs=await db.collection('receipts').get();RCPT={};rs.docs.forEach(function(d){var x=d.data();if(x.kind==='gift')return;/* الهدايا في حسابات المنصة بس، مش إيصالات */(RCPT[x.bookingId]=RCPT[x.bookingId]||[]).push(x)});
       Object.keys(RCPT).forEach(function(k){RCPT[k].sort(function(a,b){return String(a.no).localeCompare(String(b.no))})})}catch(e){console.warn('receipts',e)}
     try{var s=await db.collection('quote_responses').get();RESP={};s.docs.forEach(function(d){RESP[d.id]=d.data()});
       _fundingRows.forEach(function(r){var x=RESP[r.quoteToken||'-'];

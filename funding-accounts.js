@@ -194,7 +194,7 @@
         (o.status==='active'?'<button class="fpa-b r" data-off>⏸ إيقاف الحساب</button>':'<button class="fpa-b g" data-on>▶ تشغيل الحساب</button>')+
         '<button class="fpa-b" data-reset>🔑 إرسال رابط كلمة المرور</button><button class="fpa-b" data-rlink>📋 انسخ رابط كلمة المرور</button>'+
         '<a class="fpa-b" style="text-decoration:none;background:#f3e8ff;color:#7c3aed" target="_blank" rel="noopener" href="'+PORTAL_URL+'app.html?org='+encodeURIComponent(o.id)+'">🛠 دعم فني: افتح حسابهم</a></div>'+
-        rcHTML(bk(o))+
+        rcHTML(bk(o))+giftHTML(o)+
         teamHTML(o)+
         '<div class="fpa-row" style="margin-top:8px"><input class="fpa-in" data-notes placeholder="ملاحظات الأدمن (رقم الإيصال، طريقة الدفع…)" value="'+esc(o.notes||'')+'"></div></div>'}).join('')}
   // إيصالات السداد (نفس الإيصالات اللي في «حجز منصة المنح» — مصدر واحد، فأي تعديل بيظهر في المكانين)
@@ -206,6 +206,47 @@
       (L.length?L.map(function(x){return '<div style="display:flex;gap:6px;align-items:center;margin-top:5px'+(x.status==='void'?';opacity:.55;text-decoration:line-through':'')+'"><span dir="ltr" style="font-weight:700">'+esc(x.no||'')+'</span>'+
         '<span style="flex:1">'+esc((K[x.kind]||{}).t||'')+' · '+(+x.amount||0).toLocaleString('en-US')+' ج.م'+(x.date?' · '+esc(x.date):'')+(x.status==='void'?' · ملغي'+(x.voidReason?' ('+esc(x.voidReason)+')':''):'')+'</span>'+
         '<button type="button" onclick="fpaRcpt(\''+esc(w.id)+'\',\''+esc(x.no||'')+'\')" style="padding:3px 9px;background:#fff;border:1px solid #d6e4ee;border-radius:7px;font-family:Cairo,sans-serif;font-size:11px;cursor:pointer">فتح</button></div>'}).join(''):'<div class="fpa-m" style="margin-top:4px">لسه مفيش إيصالات.</div>')+'</div>'}
+  // ===== 🎁 هدايا وإعفاءات (للأدمن بس): حركات receipts بـ kind 'gift' ومبلغ صفر، مش إيراد =====
+  var GT={setup_waiver:'إعفاء تأسيس',free_months:'شهور قسيمة',goodwill:'هدية من الأدمن'};
+  var DEF_GIFT='هدية العام الجديد 2027';
+  function giftsOf(o){var w=bk(o);return (S.gifts||[]).filter(function(x){return x.orgId===o.id||(w&&x.bookingId&&x.bookingId===w.id)}).sort(function(a,b){return String(a.date||'').localeCompare(String(b.date||''))})}
+  function monthlyOf(o){var w=bk(o);return +(w&&w.quote&&w.quote.monthly)||+o.monthly||750}
+  function giftHTML(o){var L=giftsOf(o),tot=L.reduce(function(a,x){return a+(+x.waivedValue||0)},0);
+    return '<div style="background:#fff8e6;border:1px dashed #e0b84a;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:12px">'+
+      '<div style="display:flex;align-items:center;gap:6px"><b style="flex:1;color:#7a5200">🎁 هدايا وإعفاءات'+(L.length?' · قيمة متنازل عنها: '+tot.toLocaleString('en-US')+' ج.م (مش إيراد)':'')+'</b>'+
+      '<button type="button" class="fpa-b" data-gift style="padding:4px 10px;background:#7a5200;color:#fff">🎁 سجّل هدية من غير مد</button></div>'+
+      (L.length?L.map(function(x){return '<div style="margin-top:5px;padding-top:5px;border-top:1px solid #f1e2b8"><span style="background:#7a5200;color:#fff;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:800">🎁 '+esc(GT[x.giftType]||'هدية')+'</span> '+
+        '<b>'+esc(x.reason||'')+'</b>'+(x.voucherCode?' · <span dir="ltr">'+esc(x.voucherCode)+'</span>':'')+
+        '<div class="fpa-m">'+(x.months?esc(x.months)+' شهر · ':'')+(x.from||x.to?'من '+esc(x.from||'—')+' لحد '+esc(x.to||'—')+' · ':'')+'قيمة متنازل عنها '+(+x.waivedValue||0).toLocaleString('en-US')+' ج.م'+(x.date?' · اتسجلت '+esc(x.date):'')+(x.note?'<br>'+esc(x.note):'')+'</div></div>'}).join(''):'<div class="fpa-m" style="margin-top:4px">مفيش هدايا مسجلة.</div>')+'</div>'}
+  function giftDoc(o,id,p){var w=bk(o);return {no:id,kind:'gift',amount:0,status:'valid',token:'',giftType:'goodwill',waivedValue:Math.round((+p.months||0)*monthlyOf(o)),
+    months:+p.months||0,creditMonths:+p.months||0,from:p.from||'',to:p.to||'',reason:String(p.reason||DEF_GIFT).slice(0,200),voucherCode:'',note:String(p.note||'').slice(0,300),
+    bookingId:(w&&w.id)||'',orgId:o.id,assoc:o.name||'',date:ymd(new Date()),issuedBy:String((firebase.auth().currentUser||{}).email||''),issuedAt:FV().serverTimestamp(),source:'admin'}}
+  // اختيار «مدفوع ولا هدية؟» قبل المد
+  function payOrGift(title){return new Promise(function(res){var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+    ov.innerHTML='<div style="background:#fff;border-radius:16px;padding:18px;max-width:340px;width:100%;font-family:Cairo,sans-serif;text-align:center"><b style="font-size:15px;color:#11243a">'+esc(title)+'</b><div class="fpa-m" style="margin:6px 0 14px">المد ده مدفوع ولا هدية؟</div>'+
+      '<div style="display:flex;gap:8px"><button data-c="paid" style="flex:1;padding:11px;border:none;border-radius:10px;background:#0a8f6a;color:#fff;font:inherit;font-weight:800;cursor:pointer">💰 مدفوع</button><button data-c="gift" style="flex:1;padding:11px;border:none;border-radius:10px;background:#7a5200;color:#fff;font:inherit;font-weight:800;cursor:pointer">🎁 هدية</button></div>'+
+      '<button data-c="" style="margin-top:10px;padding:8px 14px;border:none;background:#eef2f7;border-radius:10px;font:inherit;cursor:pointer">إلغاء</button></div>';
+    ov.onclick=function(e){var c=e.target.getAttribute&&e.target.getAttribute('data-c');if(c===null&&e.target!==ov)return;ov.remove();res(c||null)};document.body.appendChild(ov)})}
+  // مد الاشتراك (مدفوع أو هدية). الهدية بتتسجل مع المد في نفس الـ batch
+  async function extend(o,d,x,msg){var kind=await payOrGift('مد «'+(o.name||'')+'» لحد '+fmt(d));if(!kind)return;
+    if(kind==='paid'){upd(o.id,x,msg);return}
+    var reason=prompt('سبب الهدية',DEF_GIFT);if(reason===null)return;reason=reason.trim()||DEF_GIFT;
+    var start=new Date(Math.max(Date.now(),(toD(o.paidUntil)||new Date(0)).getTime())),months=Math.max(1,Math.round((d-start)/(30.44*864e5)));
+    var id='GIFT-ADM-'+o.id+'-'+Date.now(),G=giftDoc(o,id,{months:months,from:ymd(start),to:ymd(d),reason:reason});
+    x.updatedAt=FV().serverTimestamp();var b=db.batch();b.update(db.collection('orgs').doc(o.id),x);b.set(db.collection('receipts').doc(id),G);
+    try{await b.commit();Object.keys(x).forEach(function(k){if(k!=='updatedAt')o[k]=x[k]});G.issuedAt=new Date();(S.gifts=S.gifts||[]).push(G);T('🎁 '+msg+' · اتسجلت هدية '+months+' شهر');render()}
+    catch(e){T('❌ '+(e.code==='permission-denied'?'مش مسموح: اتأكد إنك داخل بحساب الأدمن':e.message))}}
+  // تسجيل هدية من غير ما يتمد الاشتراك (المدة اتمدت قبل كده). الـ id ثابت لكل جمعية وسبب، فالدوسة التانية مش بتكرر
+  function hashR(s){var h=0;for(var i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0}return (h>>>0).toString(36).toUpperCase()}
+  async function giftOnly(o,btn){var reason=prompt('سبب الهدية (المدة مش هتتمد، التسجيل بس)',DEF_GIFT);if(reason===null)return;reason=reason.trim()||DEF_GIFT;
+    var m=prompt('عدد الشهور الهدية','1');if(m===null)return;var months=Math.max(1,Math.min(24,parseInt(m,10)||1));
+    var to=toD(o.paidUntil);if(!to){T('❌ الجمعية مالهاش تاريخ انتهاء اشتراك');return}var from=new Date(to);from.setMonth(from.getMonth()-months);
+    var id='GIFT-ADM-'+o.id+'-R'+hashR(reason),ref=db.collection('receipts').doc(id),G=giftDoc(o,id,{months:months,from:ymd(from),to:ymd(to),reason:reason,note:'اتسجلت من غير مد: المدة كانت اتمدت قبل كده'});
+    if(btn)btn.disabled=true;
+    try{var added=await db.runTransaction(async function(tx){var s=await tx.get(ref);if(s.exists)return false;tx.set(ref,G);return true});
+      if(!added){T('ℹ️ الهدية دي («'+reason+'») متسجلة للجمعية دي قبل كده');if(btn)btn.disabled=false;return}
+      G.issuedAt=new Date();(S.gifts=S.gifts||[]).push(G);T('🎁 اتسجلت هدية '+months+' شهر لـ «'+(o.name||'')+'» من غير مد');render()}
+    catch(e){if(btn)btn.disabled=false;T('❌ '+(e.code==='permission-denied'?'مش مسموح: اتأكد إنك داخل بحساب الأدمن':e.message))}}
   window.fpaRcpt=function(wid,no){var w=(S.wait||[]).find(function(x){return x.id===wid});if(!w||!window.TMReceipt){T('❌ الإيصالات مش متحمّلة');return}
     var L=w._rcAll=w._rcAll||[];var ex=no?L.filter(function(x){return x.no===no})[0]:null;
     TMReceipt.open(w,{receipts:L,receipt:ex,onChange:function(rec){var i=L.findIndex(function(x){return x.no===rec.no});var c=Object.assign({},rec);if(i>=0)L[i]=c;else L.push(c);
@@ -257,7 +298,7 @@
     try{var qr=await db.collection('quote_responses').get();var RESP={};qr.docs.forEach(function(d){RESP[d.id]=d.data()});
       S.wait.forEach(function(w){var tok=w.quoteToken||(w.quote&&w.quote.token);var x=tok&&RESP[tok];if(x&&x.decision==='accepted'&&['pending','contacted','quoted'].indexOf(w.status||'pending')>-1)w.status='accepted'})}catch(e){}
     // أي حجز عليه إيصال صالح (عربون أو إعداد أو اشتراك) يبقى «حوّل الجدية» حتى لو حالته في الحجوزات لسه متحدثتش
-    try{var rq=await db.collection('receipts').get();var RC={},RA={};rq.docs.forEach(function(d){var x=d.data();if(!x.bookingId)return;(RA[x.bookingId]=RA[x.bookingId]||[]).push(x);if(x.status==='void')return;(RC[x.bookingId]=RC[x.bookingId]||[]).push(x)});
+    try{var rq=await db.collection('receipts').get();var RC={},RA={};S.gifts=[];rq.docs.forEach(function(d){var x=d.data();if(x.kind==='gift'){x.id=d.id;if(x.status!=='void')S.gifts.push(x);return}/* الهدايا مش إيصالات: مش مدفوعات ومالهاش نسخة عامة */if(!x.bookingId)return;(RA[x.bookingId]=RA[x.bookingId]||[]).push(x);if(x.status==='void')return;(RC[x.bookingId]=RC[x.bookingId]||[]).push(x)});
       // كل الإيصالات بالتاريخ (ومعاها الملغية) علشان تظهر في كارت الحساب زي حجز المنصة بالظبط
       S.wait.forEach(function(w){w._rcAll=(RA[w.id]||[]).sort(function(a,b){return String(a.no).localeCompare(String(b.no))})});
       S.wait.forEach(function(w){var L=RC[w.id];if(!L)return;w._rc=L.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))});w._paid=L.reduce(function(a,x){return a+(+x.amount||0)},0);
@@ -284,8 +325,9 @@
   function bindFill(){document.querySelectorAll('[data-fill]').forEach(function(b){b.onclick=function(){var w=S.wait.find(function(x){return x.id===b.dataset.fill});if(!w)return;
       g('fpa-name').value=w.orgName||'';g('fpa-email').value=w.contactEmail||w.email||'';g('fpa-phone').value=w.phone||'';g('fpa-gov').value=w.gov||'';g('fpa-reg').value=w.regNumber||'';g('fpa-cn').value=w.contactName||'';g('fpa-wid').value=w.id;g('fpa-name').scrollIntoView({behavior:'smooth',block:'center'})}});}
   function bindList(){document.querySelectorAll('#fpa-list [data-tabgo]').forEach(function(b){b.onclick=function(){S.tab=b.dataset.tabgo;S.f='';render();var x=g('adm-form-fpaccounts');if(x)x.scrollIntoView({behavior:'smooth'})}});document.querySelectorAll('#fpa-list [data-org]').forEach(function(card){var id=card.dataset.org;var o=S.orgs.find(function(x){return x.id===id});if(!o)return;
-    card.querySelectorAll('[data-ext]').forEach(function(b){b.onclick=function(){var d=addMonths(toD(o.paidUntil),+b.dataset.ext),x={paidUntil:TS(d),status:'active'};if(o.plan==='trial'){if(!confirm('تحويل «'+o.name+'» من حساب تجريبي لاشتراك مدفوع لحد '+fmt(d)+'؟'))return;x.plan='paid';x.seats=Math.max(3,+o.seats||0)}upd(id,x,o.plan==='trial'?'✅ اتحول لاشتراك لحد '+fmt(d):'✅ اتمد الاشتراك حتى '+fmt(d))}});
-    var s=card.querySelector('[data-set]');if(s)s.onclick=function(){var v=card.querySelector('[data-date]').value;if(!v){T('اختار التاريخ');return}var d=new Date(v+'T23:59:00'),x={paidUntil:TS(d),status:'active'};if(o.plan==='trial'&&confirm('تحوّل «'+o.name+'» لاشتراك مدفوع؟\n\nOK = اشتراك مدفوع بـ 3 مستخدمين\nCancel = يفضل تجريبي ويتمد بس')){x.plan='paid';x.seats=Math.max(3,+o.seats||0)}upd(id,x,'✅ الحساب شغال حتى '+fmt(d))};
+    card.querySelectorAll('[data-ext]').forEach(function(b){b.onclick=function(){var d=addMonths(toD(o.paidUntil),+b.dataset.ext),x={paidUntil:TS(d),status:'active'};if(o.plan==='trial'){if(!confirm('تحويل «'+o.name+'» من حساب تجريبي لاشتراك مدفوع لحد '+fmt(d)+'؟'))return;x.plan='paid';x.seats=Math.max(3,+o.seats||0)}extend(o,d,x,o.plan==='trial'?'✅ اتحول لاشتراك لحد '+fmt(d):'✅ اتمد الاشتراك حتى '+fmt(d))}});
+    var gb=card.querySelector('[data-gift]');if(gb)gb.onclick=function(){giftOnly(o,gb)};
+    var s=card.querySelector('[data-set]');if(s)s.onclick=function(){var v=card.querySelector('[data-date]').value;if(!v){T('اختار التاريخ');return}var d=new Date(v+'T23:59:00'),x={paidUntil:TS(d),status:'active'};if(o.plan==='trial'&&confirm('تحوّل «'+o.name+'» لاشتراك مدفوع؟\n\nOK = اشتراك مدفوع بـ 3 مستخدمين\nCancel = يفضل تجريبي ويتمد بس')){x.plan='paid';x.seats=Math.max(3,+o.seats||0)}extend(o,d,x,'✅ الحساب شغال حتى '+fmt(d))};
     var off=card.querySelector('[data-off]');if(off)off.onclick=function(){if(confirm('إيقاف حساب '+o.name+'؟ الجمعية مش هتقدر تستخدم المنصة لحد ما تشغله تاني.'))upd(id,{status:'suspended'},'⏸ اتوقف الحساب')};
     var on=card.querySelector('[data-on]');if(on)on.onclick=function(){var until=toD(o.paidUntil);if(!until||until<new Date()){T('الاشتراك منتهي: مد الاشتراك أو حدد تاريخ جديد');return}upd(id,{status:'active'},'▶ اتشغل الحساب')};
     var r=card.querySelector('[data-reset]');if(r)r.onclick=function(){sendReset(o.email,id,r)};

@@ -4850,6 +4850,19 @@ const VOLUNTEERS_PRELOAD = [];
 var VOLUNTEERS_DATA = [];
 var volFilter = 'all';
 
+// أفضل 10 متطوعين 2026: بادج «متطوع مميز 2026» + يظهروا أول الدليل (بعد إعلان النتيجة)
+window.VOL_STARS={};
+var VSTAR_ORD=['','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
+function applyVolStars(){
+  if(!window.VOLUNTEERS_DATA||!Object.keys(VOL_STARS).length) return;
+  VOLUNTEERS_DATA.sort(function(a,b){ return (VOL_STARS[a.id]||99)-(VOL_STARS[b.id]||99); });
+}
+function volStarHtml(v){ var r=VOL_STARS[v.id]; return r?'<span style="font-size:9px;font-weight:900;color:#7a4b00;background:linear-gradient(90deg,#fff1b8,#f3d67a);border:1px solid #d4a017;padding:2px 7px;border-radius:10px">🏆 متطوع مميز 2026 · المركز '+VSTAR_ORD[r]+'</span>':''; }
+fetch('awards2026.json?r='+Math.floor(Date.now()/600000)).then(function(r){return r.ok?r.json():null;}).then(function(j){
+  var v=j&&j.vol; if(!v||v.final!==true||(v.showAt&&Date.now()<Date.parse(v.showAt))) return;
+  (v.top||[]).forEach(function(x){ if(x.vid) VOL_STARS[x.vid]=x.rank; });
+  if(window.VOLUNTEERS_DATA&&VOLUNTEERS_DATA.length){ applyVolStars(); renderVolunteers(); }
+}).catch(function(){});
 function loadVolunteers(){
   var stored = [];
   try{ stored = []; }catch(e){}
@@ -4865,6 +4878,7 @@ function loadVolunteers(){
     merged = stored;
   }
   VOLUNTEERS_DATA = merged;
+  applyVolStars();
   renderVolunteers();
   var badge = document.getElementById('vol-count-badge');
   if(badge) badge.textContent = merged.length + ' متطوع';
@@ -4949,7 +4963,7 @@ function renderVolunteers(){
         '<div style="flex:1">' +
           '<div style="font-size:13px;font-weight:800">' + (v.name||'—') + '</div>' +
           '<div style="font-size:10px;color:var(--muted);margin-top:1px">📍 ' + (v.gov||'—') + (v.age ? ' · ' + v.age : '') + '</div>' +
-          (badgesHtml ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">' + badgesHtml + '</div>' : '') +
+          ((badgesHtml||volStarHtml(v)) ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">' + volStarHtml(v) + badgesHtml + '</div>' : '') +
         '</div>' +
         (v.worktype ? '<div style="font-size:10px;color:' + color + ';font-weight:700;background:' + color + '15;padding:3px 8px;border-radius:10px;flex-shrink:0">' + v.worktype + '</div>' : '') +
       '</div>' +
@@ -5129,6 +5143,7 @@ function openVolunteer(idx){
       '<div style="width:72px;height:72px;border-radius:50%;background:'+color+';display:flex;align-items:center;justify-content:center;margin:0 auto 12px;overflow:hidden">'+avatar+'</div>' +
       '<div style="font-size:17px;font-weight:900;color:var(--txt)">'+(v.name||'—')+'</div>' +
       '<div style="font-size:12px;color:var(--muted);margin-top:4px">📍 '+(v.gov||'—')+'</div>' +
+      (volStarHtml(v)?'<div style="margin-top:8px;text-align:center">'+volStarHtml(v)+'</div>':'')+
       (badgesArr.length ? '<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px">'+
         badgesArr.map(function(b){ return '<span style="font-size:10px;font-weight:800;color:'+(badgeColors[b]||'#333')+';background:'+(badgeBg[b]||'#eee')+';padding:3px 10px;border-radius:12px">'+(badgeMap[b]||'')+ ' '+b+'</span>'; }).join('') +
       '</div>' : '') +

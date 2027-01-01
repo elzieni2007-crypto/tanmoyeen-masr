@@ -152,6 +152,8 @@ ${r.note==null||String(r.note).trim()?`<div class="tmr-note">${esc(r.note==null?
     Object.assign(r,up)}
 
   // ===== الحسابات من عرض السعر =====
+  // جمعية معفية بقسيمة: الجدية هي أول شهر اشتراك ومش بتتخصم من رسوم إعداد
+  function depSt(q){return (q&&q.voucher&&q.voucher.exempt)?'أول شهر اشتراك في منصة الفرص والمنح لتأكيد الحجز، يُحتسب من الاشتراك (رسوم الإعداد معفاة بقسيمة هدية '+String(q.voucher.code||'')+')':KINDS.deposit.st}
   function paidOf(list,kinds){return (list||[]).filter(x=>x.status!=='void'&&kinds.indexOf(x.kind)>=0).reduce((s,x)=>s+(+x.amount||0),0)}
   function suggest(kind,q,list){q=q||{};const setup=+q.setup||0,monthly=+q.monthly||0,dep=+q.deposit||0;
     if(kind==='deposit')return dep;
@@ -195,7 +197,7 @@ ${r.note==null||String(r.note).trim()?`<div class="tmr-note">${esc(r.note==null?
     const close=()=>{ov.remove();document.body.style.overflow=''};
     $('[data-x]').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov)close()});
     let qr='';
-    const render=()=>{const k=KINDS[r.kind]||KINDS.deposit;if(!r.statement||Object.values(KINDS).some(x=>x.st===r.statement))r.statement=k.st;
+    const render=()=>{const k=KINDS[r.kind]||KINDS.deposit;if(!r.statement||r.statement===depSt(q)||Object.values(KINDS).some(x=>x.st===r.statement))r.statement=(r.kind==='deposit'||!KINDS[r.kind])?depSt(q):k.st;
       r.remainingTxt=remainingTxt(r,q,list);
       ov.querySelectorAll('[data-sub]').forEach(x=>x.style.display=k.m?'':'none');ov.querySelector('[data-ref]').style.display=r.method==='cash'?'none':'';
       ov.querySelectorAll('[data-k]').forEach(el=>{if(document.activeElement!==el)el.value=r[el.dataset.k]??'';el.disabled=issued()});

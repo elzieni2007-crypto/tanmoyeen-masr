@@ -11,7 +11,10 @@
   function token(){var a=new Uint8Array(12);crypto.getRandomValues(a);return Array.from(a,function(b){return('0'+b.toString(16)).slice(-2)}).join('')}
   function rowById(id){for(var i=0;i<_fundingRows.length;i++)if(_fundingRows[i].id===id)return _fundingRows[i];return null}
   function addDays(iso,n){var d=new Date((iso||new Date().toISOString().slice(0,10))+'T12:00:00');d.setDate(d.getDate()+(+n||30));return d.toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})}
-  function publicCopy(r,q){return {bookingId:r.id,no:q.no||'',assoc:q.assoc||r.orgName||'',contact:q.contact||r.contactName||'',
+  function publicCopy(r,q){var o=publicBase(r,q);
+    // قسيمة الهدية (لو موجودة) لازم تفضل في النسخة العامة علشان الجمعية يتعرض لها الإعفاء صح
+    if(q.voucher&&q.voucher.exempt)o.voucher={code:String(q.voucher.code||''),exempt:true,note:String(q.voucher.note||'')};return o}
+  function publicBase(r,q){return {bookingId:r.id,no:q.no||'',assoc:q.assoc||r.orgName||'',contact:q.contact||r.contactName||'',
     setup:+q.setup||0,monthly:+q.monthly||0,annualMonths:+q.annualMonths||10,deposit:+q.deposit||0,cap:+q.cap||100,
     validUntil:addDays(q.date,q.valid),bankName:q.bankName||'',bankAcc:q.bankAcc||'',instapay:q.instapay||'',
     senderEmail:q.senderEmail||'',senderPhone:q.senderPhone||'',status:'open',updatedAt:firebase.firestore.FieldValue.serverTimestamp()}}
@@ -34,7 +37,8 @@
   function fqAcceptMsg(r,x){var q=r.quote||{},f=function(n){return (+n||0).toLocaleString('en-US')},n=String((x&&x.name)||r.contactName||'').replace(/^\s*(أ|ا|د|م)\s*[\/.]\s*/,'').trim();
     return 'السلام عليكم '+(n?'أ/ '+n:'')+' 🌿\n\n'+
       'شكرا لثقتكم في منصة فرص تنمويين مصر 💙 وصلتنا موافقة «'+(r.orgName||'الجمعية')+'» على عرض السعر'+(q.no?' رقم '+q.no:'')+'، ويسعدنا نبدأ معاكم.\n\n'+
-      '📌 الخطوة الجاية: تحويل جدية التعاقد'+(q.deposit?' بقيمة '+f(q.deposit)+' جنيه':'')+'، وبتتخصم من رسوم التأسيس.\n'+
+      ((q.voucher&&q.voucher.exempt)?'📌 الخطوة الجاية: علشان تأكدوا مكانكم بتدفعوا أول شهر اشتراك بس'+(q.deposit?' ('+f(q.deposit)+' جنيه)':'')+'، وده بيتحسب من اشتراككم. ورسوم التأسيس معفية بقسيمة الهدية 🎁\n'
+        :'📌 الخطوة الجاية: تحويل جدية التعاقد'+(q.deposit?' بقيمة '+f(q.deposit)+' جنيه':'')+'، وبتتخصم من رسوم التأسيس.\n')+
       'التحويل ممكن عن طريق إنستاباي أو تحويل بنكي، قولولنا الطريقة اللي تناسبكم ونبعتلكم البيانات، وبعد التحويل ابعتولنا صورته هنا على الواتساب.\n\n'+
       '✅ وبعد وصول التحويل:\n'+
       '1️⃣ تفعيل حساب مستقل خاص بالجمعية خلال 3 أيام عمل\n'+
@@ -46,7 +50,7 @@
   function fqFollowMsg(r,x){var q=r.quote||{},f=function(n){return (+n||0).toLocaleString('en-US')},n=String((x&&x.name)||r.contactName||'').replace(/^\s*(أ|ا|د|م)\s*[\/.]\s*/,'').trim();
     return 'السلام عليكم '+(n?'أ/ '+n:'')+' 🌿\n\n'+
       'بنطمن على حضراتكم، وحابين نتابع معاكم بخصوص اشتراك «'+(r.orgName||'الجمعية')+'» في منصة فرص تنمويين مصر.\n\n'+
-      'لسه مستنيين تحويل جدية التعاقد'+(q.deposit?' ('+f(q.deposit)+' جنيه)':'')+' عشان نبدأ على طول في تفعيل الحساب المستقل للجمعية خلال 3 أيام عمل، وإعداد البروفايل، وترتيب التدريب الأونلاين لفريقكم.\n\n'+
+      ((q.voucher&&q.voucher.exempt)?'لسه مستنيين تحويل أول شهر اشتراك':'لسه مستنيين تحويل جدية التعاقد')+(q.deposit?' ('+f(q.deposit)+' جنيه)':'')+' عشان نبدأ على طول في تفعيل الحساب المستقل للجمعية خلال 3 أيام عمل، وإعداد البروفايل، وترتيب التدريب الأونلاين لفريقكم.\n\n'+
       'لو محتاجين بيانات التحويل (إنستاباي أو تحويل بنكي)، أو عندكم أي استفسار قبل التحويل، احنا موجودين.\n'+
       'فريق منصة فرص تنمويين مصر'}
   function fqDt(t){var d=t&&t.toMillis?new Date(t.toMillis()):t&&t.toDate?t.toDate():t?new Date(t):null;return d&&!isNaN(d)?d:null}

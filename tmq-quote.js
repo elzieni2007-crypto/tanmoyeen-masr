@@ -9,6 +9,7 @@ function buildQuoteDoc(D, d, LOGO) {
   const FONT = 'Arial', W = 9638;
   const f = n => Number(n || 0).toLocaleString('en-US');
   const annualMonths = d.annualMonths || 10;
+  const VX = !!(d.voucher && d.voucher.exempt), vNote = (d.voucher && d.voucher.note) || 'معفى من رسوم التأسيس بقسيمة هدية';
   const clean = t => String(t).replace(/[ً-ٍ]/g, '').replace(/\s*،\s*/g, ' ');
   const run = (t, o = {}) => new TextRun({ text: clean(t), font: FONT, rightToLeft: true, size: o.size || 22, bold: !!o.b, color: o.color || INK });
   const P = (children, o = {}) => new Paragraph({
@@ -93,7 +94,8 @@ function buildQuoteDoc(D, d, LOGO) {
     spacer(80),
     table(PW, [
       new TableRow({ tableHeader: true, children: ['البند', 'يشمل', 'القيمة'].map((h, i) => cell(P([run(h, { b: true, color: 'FFFFFF' })], { align: i === 2 ? C : AlignmentType.RIGHT, after: 0 }), { w: PW[i], fill: NAVY })) }),
-      priceRow('رسوم التأسيس', ['تدريب فريق الجمعية على المنصة', 'تشغيل الحساب المستقل وضبط الإعدادات', 'تجهيز بيانات وبروفايل الجمعية على السيستم'], f(d.setup) + ' جنيه', 'تدفع مرة واحدة', GOLDBG, GOLDINK, 'FFFFFF'),
+      VX ? priceRow('رسوم التأسيس', [vNote], '0 ج.م', 'معفى بقسيمة هدية', GOLDBG, GOLDINK, 'FFFFFF')
+         : priceRow('رسوم التأسيس', ['تدريب فريق الجمعية على المنصة', 'تشغيل الحساب المستقل وضبط الإعدادات', 'تجهيز بيانات وبروفايل الجمعية على السيستم'], f(d.setup) + ' جنيه', 'تدفع مرة واحدة', GOLDBG, GOLDINK, 'FFFFFF'),
       priceRow('الاشتراك الشهري', ['استضافة المنصة وحفظ بيانات الجمعية', 'اشتراكات برامج الذكاء الاصطناعي للبحث الآلي اليومي والبحث عند الطلب', 'التحليل وكتابة المسودات والترجمة وإيميلات التقديم'], f(d.monthly) + ' جنيه', 'السداد ربع سنوي مقدما', ICE, MID, ICE2),
     ], BOX),
     spacer(100),
@@ -136,15 +138,16 @@ function buildQuoteDoc(D, d, LOGO) {
   const payment = [
     H('الحجز والدفع', { before: 0, pb: true }),
     table([W], [new TableRow({ children: [cell([
-      P([run('لو العرض مناسب.. سارع بتحويل جدية التعاقد', { size: 30, b: true, color: NAVY })], { align: C, after: 200, line: 360 }),
+      P([run(VX ? 'لو العرض مناسب.. أكدوا مكانكم بأول شهر اشتراك' : 'لو العرض مناسب.. سارع بتحويل جدية التعاقد', { size: 30, b: true, color: NAVY })], { align: C, after: 200, line: 360 }),
       P([run(f(d.deposit) + ' جنيه', { size: 44, b: true, color: GOLDINK })], { align: C, after: 160, line: 480 }),
-      P([run('الأماكن في المرحلة الأولى لأول 100 جمعية بس.. والتحويل بيأكد مكان جمعيتك وبيتخصم من رسوم التأسيس.', { size: 20 })], { align: C, after: 0 }),
+      P([run(VX ? 'الأماكن في المرحلة الأولى لأول 100 جمعية بس.. والتحويل بيأكد مكان جمعيتك وبيتحسب من أول شهر اشتراك. رسوم التأسيس معفية بقسيمة الهدية.' : 'الأماكن في المرحلة الأولى لأول 100 جمعية بس.. والتحويل بيأكد مكان جمعيتك وبيتخصم من رسوم التأسيس.', { size: 20 })], { align: C, after: 0 }),
     ], { w: W, fill: GOLDBG, pt: 280, pb: 280, pl: 300, pr: 300, borders: { top: thin(GOLD), bottom: thin(GOLD), left: thin(GOLD), right: thin(GOLD) } })] })]),
     spacer(200),
     table([900, 6538, 2200], [
-      payStep('1', 'جدية التعاقد', 'عند الموافقة على العرض وبتتخصم من رسوم التأسيس.', f(d.deposit) + ' جنيه'),
-      payStep('2', 'باقي رسوم التأسيس', 'بعد تسليم المنصة للجمعية: الحساب جاهز والبروفايل متجهز والفريق اتدرب.', f(d.setup - d.deposit) + ' جنيه'),
-      payStep('3', 'الاشتراك الشهري', 'يبدأ من تاريخ تسليم المنصة. السداد ربع سنوي مقدما أو سنة مقدم بالخصم: ' + f(d.monthly * annualMonths) + ' جنيه بدل ' + f(d.monthly * 12) + ' جنيه.', f(d.monthly) + ' جنيه'),
+      ...(VX ? [payStep('1', 'أول شهر اشتراك', 'عند الموافقة على العرض لتأكيد المكان، وبيتحسب من أول شهر اشتراك. رسوم التأسيس معفية بقسيمة هدية.', f(d.deposit) + ' جنيه')]
+        : [payStep('1', 'جدية التعاقد', 'عند الموافقة على العرض وبتتخصم من رسوم التأسيس.', f(d.deposit) + ' جنيه'),
+           ...(d.setup - d.deposit > 0 ? [payStep('2', 'باقي رسوم التأسيس', 'بعد تسليم المنصة للجمعية: الحساب جاهز والبروفايل متجهز والفريق اتدرب.', f(d.setup - d.deposit) + ' جنيه')] : [])]),
+      payStep(VX ? '2' : (d.setup - d.deposit > 0 ? '3' : '2'), 'الاشتراك الشهري', 'يبدأ من تاريخ تسليم المنصة. السداد ربع سنوي مقدما أو سنة مقدم بالخصم: ' + f(d.monthly * annualMonths) + ' جنيه بدل ' + f(d.monthly * 12) + ' جنيه.', f(d.monthly) + ' جنيه'),
     ], ROWGAP),
     spacer(200),
     P([run('بيانات التحويل', { size: 24, b: true, color: NAVY })], { after: 80, keepNext: true }),
@@ -239,7 +242,7 @@ const CSS=`.tmq-ov{position:fixed;inset:0;background:rgba(8,20,32,.55);z-index:2
 @media (max-width:900px){.tmq-main{grid-template-columns:1fr}.tmq-form{max-height:45vh;border-left:0;border-bottom:1px solid #d6e4ee}.tmq-meta,.tmq-tiles{grid-template-columns:1fr 1fr}}
 @media print{body>*:not(.tmq-ov){display:none!important}.tmq-ov{position:static;background:none}.tmq-box{margin:0;box-shadow:none;border-radius:0;width:100%}.tmq-top,.tmq-form,.tmq-acts{display:none!important}.tmq-main{display:block}.tmq-prev{padding:0;background:none;overflow:visible}.tmq-pg{box-shadow:none;margin:0;padding:0 8mm;width:auto;page-break-after:always}}`;
 const STEPS=[['حساب مستقل وآمن','حساب خاص بالجمعية، بياناتها ومقترحاتها محدش يشوفها غير فريقها المصرح له، وكل عضو بيدخل باسمه.'],['بروفايل الجمعية الكامل','الهوية والخبرات والمشروعات السابقة والفريق والميزانيات والمستندات. البروفايل هو المصدر الوحيد لأي تحليل أو كتابة على المنصة.'],['بحث يومي عن الفرص.. وبحث وقت ما تطلب','كل صباح بتوصلك الدعوات الجديدة من السفارات والجهات المانحة والمنظمات الدولية اللي بتقدم منح فرعية. ولو مستعجل، اطلب بحث جديد في أي وقت وحدد المجال.'],['مصدر ورابط لكل فرصة','كل فرصة معاها اسم مصدر الإعلان ورابطه، ورابط الموقع الرسمي للممول.'],['دليل الممولين','مين بيموّل إيه، وإزاي توصله، وحجم التمويل، وطريق التمويل، ومناسب لأنهي حجم جمعية.'],['نسبة الملاءمة وقرار التقدم','تحليل الفرصة على 6 محاور من بروفايل الجمعية، ومصفوفة امتثال، وقرار «نتقدم ولا لأ» بمعايير واضحة.'],['قراءة دليل الدعوة','ارفع دليل المانح، والمنصة تطلّع منه الأقسام المطلوبة ومعايير التقييم وأوزانها وحدود الطول.'],['مسودة أولى قوية للمقترح','على نموذج المانح نفسه، ومعاها جدول يراجع الالتزام بالدليل، وقابلة للتعديل والتحميل Word.'],['النسخة الإنجليزية وإيميل التقديم','ترجمة بنفس الأقسام والجداول، وإيميل تقديم بالعربي أو الإنجليزي ومعاه قايمة المرفقات.'],['متابعة الفرص','خط تمويل يوضح كل فرصة في أي مرحلة ونتيجتها، مع المواعيد النهائية.']];
-function previewHTML(d){const dots='<span class="tmq-dots">..................</span>';
+function previewHTML(d){const dots='<span class="tmq-dots">..................</span>';const VX=!!(d.voucher&&d.voucher.exempt),vNote=esc((d.voucher&&d.voucher.note)||'معفى من رسوم التأسيس بقسيمة هدية'),rest=d.setup-d.deposit;
   const h=`<div class="tmq-pg"><div style="text-align:center;margin-bottom:16px"><img src="data:image/png;base64,${window.__TMQ_logo}" style="width:220px"></div>
   <div class="tmq-ban"><small>عرض سعر</small><b>منصة الفرص والمنح</b>من أول فرصة.. لحد إيميل التقديم ومتابعة النتيجة</div>
   <div class="tmq-meta"><div><span>رقم العرض</span><b>${esc(d.no)}</b></div><div><span>تاريخ العرض</span><b>${esc(d.dateTxt)}</b></div><div><span>صلاحية العرض</span><b>${d.valid} يوم</b></div><div><span>مقدم إلى</span><b>${d.assoc?esc(d.assoc):dots}</b></div></div>
@@ -249,19 +252,20 @@ function previewHTML(d){const dots='<span class="tmq-dots">..................</s
   <div class="tmq-pg"><h3>رحلة جمعيتك على المنصة</h3><div class="tmq-steps">${STEPS.map(([t,x],i)=>`<div><i>${i+1}</i><p><b>${t}</b><br>${x}</p></div>`).join('')}</div></div>
   <div class="tmq-pg"><h3>الأسعار</h3><div class="tmq-note"><b>الجمعية بتدفع مصاريف تشغيل المنصة واشتراكاتها بس</b><br>المبالغ دي مش أتعاب استشارية. دي اللي بيشغل منصة جمعيتك: الاستضافة وحفظ البيانات واشتراكات برامج الذكاء الاصطناعي اللي بتعمل البحث الآلي والتحليل والكتابة والترجمة وتدريب فريقكم في الأول.</div>
   <table class="tmq-t"><tr><th>البند</th><th>يشمل</th><th style="text-align:center">القيمة</th></tr>
-  <tr><td><b>رسوم التأسيس</b></td><td>تدريب فريق الجمعية · تشغيل الحساب المستقل · تجهيز بيانات وبروفايل الجمعية</td><td class="amt">${f(d.setup)} جنيه<div class="tmq-tag gold">تدفع مرة واحدة</div></td></tr>
+  ${VX?`<tr><td><b>رسوم التأسيس</b></td><td>🎁 ${vNote}</td><td class="amt">0 ج.م<div class="tmq-tag gold">معفى بقسيمة هدية</div></td></tr>`:`<tr><td><b>رسوم التأسيس</b></td><td>تدريب فريق الجمعية · تشغيل الحساب المستقل · تجهيز بيانات وبروفايل الجمعية</td><td class="amt">${f(d.setup)} جنيه<div class="tmq-tag gold">تدفع مرة واحدة</div></td></tr>`}
   <tr><td><b>الاشتراك الشهري</b></td><td>الاستضافة · اشتراكات الذكاء الاصطناعي للبحث الآلي · التحليل والكتابة والترجمة والإيميلات</td><td class="amt">${f(d.monthly)} جنيه<div class="tmq-tag">السداد ربع سنوي مقدما</div></td></tr></table>
   <div class="tmq-ann"><b>عرض الدفع السنوي المقدم</b><br>لو دفعتم اشتراك السنة مقدم تدفعوا ${f(d.monthly*d.annualMonths)} جنيه بدل ${f(d.monthly*12)} جنيه (خصم ما يعادل ${12-d.annualMonths===2?'شهرين':(12-d.annualMonths)+' شهور'} وتوفير ${f(d.monthly*(12-d.annualMonths))} جنيه).</div>
   <div class="tmq-val"><b style="font-size:19px;color:#f2b33d">الفرق كبير جدا جدا</b><p>اللي هتوفره من أتعاب استشاري في مقترح واحد بس يغطي اشتراك المنصة شهور كتير.. ما بالك وانت معاك أداة تقدم بيها على <em>حتى ${d.cap} مقترح في السنة</em>.</p><p style="margin:0">ومن غير تكلفة إضافية للترجمة: النسخة الإنجليزية وإيميل التقديم جزء من الاشتراك. وكل اللي بيتعمل على المنصة ملك جمعيتك.</p></div>
   <table class="tmq-t"><tr><th></th><th>استشاري خارجي</th><th>منصة الفرص والمنح</th></tr>${[['التكلفة','أتعاب على كل مقترح وبتفرق جدا من استشاري للتاني',f(d.monthly)+' جنيه شهريا ثابتة'],['عدد المقترحات','مقترح واحد لكل تعاقد','حتى '+d.cap+' مقترح في السنة'],['البحث عن الفرص','غالبا مش جزء من الخدمة','يومي ووقت ما تطلب'],['نموذج المانح ومعاييره','حسب خبرة الاستشاري','يتقرا من دليل الدعوة نفسه'],['الترجمة','غالبا تكلفة إضافية بتدفعها','عربي وإنجليزي من غير تكلفة إضافية'],['القرار والملكية','المقترح عند الاستشاري لحد التسليم','جمعيتك بتراجع وتعتمد والملفات ملكها']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td style="background:#eaf5fc">${r[2]}</td></tr>`).join('')}</table></div>
-  <div class="tmq-pg"><h3>الحجز والدفع</h3><div class="tmq-dep"><b>لو العرض مناسب.. سارع بتحويل جدية التعاقد</b><strong>${f(d.deposit)} جنيه</strong>الأماكن في المرحلة الأولى لأول 100 جمعية بس.. والتحويل بيأكد مكان جمعيتك وبيتخصم من رسوم التأسيس.</div>
+  <div class="tmq-pg"><h3>الحجز والدفع</h3><div class="tmq-dep"><b>${VX?'لو العرض مناسب.. أكدوا مكانكم بأول شهر اشتراك':'لو العرض مناسب.. سارع بتحويل جدية التعاقد'}</b><strong>${f(d.deposit)} جنيه</strong>${VX?'الأماكن في المرحلة الأولى لأول 100 جمعية بس.. والتحويل بيأكد مكان جمعيتك وبيتحسب من أول شهر اشتراك. رسوم التأسيس معفية بقسيمة الهدية.':'الأماكن في المرحلة الأولى لأول 100 جمعية بس.. والتحويل بيأكد مكان جمعيتك وبيتخصم من رسوم التأسيس.'}</div>
   <table class="tmq-t"><tr><th>الدفعة</th><th>التوقيت</th><th style="text-align:center">القيمة</th></tr>
-  <tr><td><b>جدية التعاقد</b></td><td>عند الموافقة على العرض وبتتخصم من رسوم التأسيس</td><td class="amt">${f(d.deposit)} جنيه</td></tr>
-  <tr><td><b>باقي رسوم التأسيس</b></td><td>بعد تسليم المنصة للجمعية</td><td class="amt">${f(d.setup-d.deposit)} جنيه</td></tr>
+  ${VX?`<tr><td><b>أول شهر اشتراك</b></td><td>عند الموافقة على العرض لتأكيد المكان، وبيتحسب من أول شهر اشتراك</td><td class="amt">${f(d.deposit)} جنيه</td></tr>`
+  :`<tr><td><b>جدية التعاقد</b></td><td>عند الموافقة على العرض وبتتخصم من رسوم التأسيس</td><td class="amt">${f(d.deposit)} جنيه</td></tr>${rest>0?`
+  <tr><td><b>باقي رسوم التأسيس</b></td><td>بعد تسليم المنصة للجمعية</td><td class="amt">${f(rest)} جنيه</td></tr>`:''}`}
   <tr><td><b>الاشتراك الشهري</b></td><td>من تاريخ التسليم. السداد ربع سنوي مقدما أو سنة مقدم بالخصم: ${f(d.monthly*d.annualMonths)} جنيه بدل ${f(d.monthly*12)}</td><td class="amt">${f(d.monthly)} جنيه</td></tr></table>
   <p style="margin-top:14px"><b>بيانات التحويل:</b> ${d.bankName?esc(d.bankName):dots} · ${d.bankAcc?esc(d.bankAcc):dots}${d.instapay?' · InstaPay: '+esc(d.instapay):''}</p>
   <h3 style="margin-top:20px">شروط وملاحظات</h3><ul>${['المنصة أداة مساعدة وفريق الجمعية مسؤول عن مراجعة المسودات واعتمادها قبل التقديم.','المنصة لا تضمن الحصول على تمويل. القرار للجهة المانحة وحدها.','بيانات الجمعية وملفاتها ملكها ومحدش يطلع عليها غير فريقها المصرح له.','دقة التحليل مرتبطة بدقة بيانات البروفايل.','أي تمويل أجنبي يحتاج موافقة وزارة التضامن الاجتماعي وفق القانون 149 لسنة 2019.',`حد الـ${d.cap} مقترح في السنة للاستخدام المعتاد للجمعية.`,`العرض صالح لمدة ${d.valid} يوم أو لحد اكتمال أماكن المرحلة الأولى أيهما أقرب.`].concat(d.notes?d.notes.split(/\n+/).filter(Boolean):[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-  <h3 style="margin-top:20px">الموافقة على العرض</h3><div class="tmq-acc"><div><b>1. التوقيع والختم</b><br>اسم الجمعية: ${d.assoc?esc(d.assoc):dots}<br>اسم الممثل القانوني: ${dots}<br>التوقيع والختم: ${dots}<br>التاريخ: ${dots}</div><div class="gold"><b>2. إيميل تأكيد</b><br>ابعت إيميل بالموافقة على العرض رقم ${esc(d.no)} ومعاه صورة تحويل جدية التعاقد (${f(d.deposit)} جنيه) على: <b dir="ltr">${d.senderEmail?esc(d.senderEmail):dots}</b><br>وهنرد عليكم بتأكيد الحجز وميعاد تسليم المنصة.</div></div></div>`;
+  <h3 style="margin-top:20px">الموافقة على العرض</h3><div class="tmq-acc"><div><b>1. التوقيع والختم</b><br>اسم الجمعية: ${d.assoc?esc(d.assoc):dots}<br>اسم الممثل القانوني: ${dots}<br>التوقيع والختم: ${dots}<br>التاريخ: ${dots}</div><div class="gold"><b>2. إيميل تأكيد</b><br>ابعت إيميل بالموافقة على العرض رقم ${esc(d.no)} ومعاه صورة تحويل ${VX?'أول شهر اشتراك':'جدية التعاقد'} (${f(d.deposit)} جنيه) على: <b dir="ltr">${d.senderEmail?esc(d.senderEmail):dots}</b><br>وهنرد عليكم بتأكيد الحجز وميعاد تسليم المنصة.</div></div></div>`;
   return clean(h)}
 function mailBody(d){return clean(`السادة ${d.assoc||'الجمعية'}${d.contact?`\nعناية الأستاذ/ة ${d.contact}`:''}\n\nتحية طيبة\n\nشكرا لحجزكم مكان في المرحلة الأولى من منصة الفرص والمنح من تنمويين مصر. مرفق لحضراتكم عرض السعر رقم ${d.no}\n\nلو العرض مناسب سارع بتحويل جدية التعاقد.\n${d.acceptUrl?'وللموافقة على العرض اضغط على الرابط ده:\n'+d.acceptUrl+'\nأو ابعتولنا إيميل تأكيد ومعاه صورة التحويل.':'وللموافقة ابعتولنا إيميل تأكيد ومعاه صورة التحويل.'}\n\nالعرض صالح لمدة ${d.valid} يوم أو لحد اكتمال أماكن أول 100 جمعية.\n\nمع خالص التحية\n${d.senderName}${d.senderEmail?'\n'+d.senderEmail:''}`)}
 function waText(d){return [`السلام عليكم ${d.contact||''}`.trim(),

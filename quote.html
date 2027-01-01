@@ -78,15 +78,17 @@ const k=new URLSearchParams(location.search).get('k')||'';
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f=n=>Number(n||0).toLocaleString('en-US');
 let Q=null;
+const VX=()=>!!(Q&&Q.voucher&&Q.voucher.exempt);/* جمعية معفية من رسوم التأسيس بقسيمة هدية: الجدية = أول شهر اشتراك */
+const vNote=()=>E((Q.voucher&&Q.voucher.note)||('معفى من رسوم التأسيس بقسيمة هدية '+((Q.voucher&&Q.voucher.code)||'')));
 function notify(subject,body){return;/* التنبيه بقى من السيرفر: mailQuoteResponse */try{emailjs.send('service_j1hs2ap','template_l15xags',{subject,message:body,to_email:'admin@tanmoyeenmasr.com'})}catch(e){}}
 function fail(t){app.innerHTML='<div class="card center"><h1>'+E(t)+'</h1><p class="sub">لو محتاجين مساعدة تواصلوا معانا على واتساب أو الإيميل اللي وصلكم منه العرض.</p></div>'}
 function payBox(){const r=[];if(Q.bankName)r.push(['البنك',Q.bankName]);if(Q.bankAcc)r.push(['رقم الحساب',Q.bankAcc]);if(Q.instapay)r.push(['إنستاباي',Q.instapay]);
-  return r.length?'<div class="pay"><b style="direction:rtl">بيانات تحويل جدية التعاقد ('+f(Q.deposit)+' جنيه)</b>'+r.map(x=>'<div><span>'+E(x[0])+'</span><b>'+E(x[1])+'</b></div>').join('')+'</div>':''}
-function contactLinks(){const msg='تم تحويل جدية التعاقد لعرض السعر رقم '+Q.no+' لجمعية '+(Q.assoc||'')+' ومرفق صورة التحويل';
+  return r.length?'<div class="pay"><b style="direction:rtl">'+(VX()?'بيانات تحويل أول شهر اشتراك (':'بيانات تحويل جدية التعاقد (')+f(Q.deposit)+' جنيه)</b>'+r.map(x=>'<div><span>'+E(x[0])+'</span><b>'+E(x[1])+'</b></div>').join('')+'</div>':''}
+function contactLinks(){const msg=(VX()?'تم تحويل أول شهر اشتراك':'تم تحويل جدية التعاقد')+' لعرض السعر رقم '+Q.no+' لجمعية '+(Q.assoc||'')+' ومرفق صورة التحويل';
   return '<div class="links">'+(Q.senderPhone?'<a class="wa" target="_blank" rel="noopener" href="https://wa.me/'+String(Q.senderPhone).replace(/\D/g,'').replace(/^0/,'20')+'?text='+encodeURIComponent(msg)+'">ابعت صورة التحويل على واتساب</a>':'')+
     (Q.senderEmail?'<a class="em" href="mailto:'+encodeURIComponent(Q.senderEmail)+'?subject='+encodeURIComponent('تحويل جدية التعاقد - '+Q.no)+'&body='+encodeURIComponent(msg)+'">ابعت صورة التحويل بالإيميل</a>':'')+'</div>'}
 function done(r){if(r.decision==='accepted'){app.innerHTML='<div class="card done"><div class="big">✅</div><h1>شكرا. وصلتنا موافقتكم على العرض</h1><p class="sub">العرض رقم <span dir="ltr">'+E(Q.no)+'</span> · '+E(r.name||'')+(r.title?' · '+E(r.title):'')+'</p>'+
-    '<div class="hot">الخطوة الجاية: حوّلوا جدية التعاقد '+f(Q.deposit)+' جنيه لتأكيد مكان جمعيتكم والباقي '+f(Q.setup-Q.deposit)+' جنيه بعد تسليم المنصة.</div>'+payBox()+contactLinks()+
+    '<div class="hot">'+(VX()?'الخطوة الجاية: علشان تأكدوا مكانكم بتدفعوا أول شهر اشتراك بس ('+f(Q.deposit)+' جنيه)، وده بيتحسب من اشتراككم. رسوم التأسيس معفية بقسيمة الهدية.':'الخطوة الجاية: حوّلوا جدية التعاقد '+f(Q.deposit)+' جنيه لتأكيد مكان جمعيتكم'+(Q.setup-Q.deposit>0?' والباقي '+f(Q.setup-Q.deposit)+' جنيه بعد تسليم المنصة.':'.'))+'</div>'+payBox()+contactLinks()+
     '<p class="muted">مكان جمعيتكم بيتأكد بعد ما نستلم التحويل وهنرد عليكم بتأكيد الحجز وميعاد التسليم.</p></div>'}
   else{app.innerHTML='<div class="card done"><div class="big">💬</div><h1>وصلنا استفساركم</h1><p class="sub">هنتواصل معاكم قريب. ولو اتفقنا تقدروا ترجعوا لنفس الرابط وتوافقوا على العرض.</p><div class="btns"><button class="go" id="again">نوافق على العرض دلوقتي</button></div></div>';
     document.getElementById('again').onclick=()=>form(r)}}
@@ -106,10 +108,11 @@ function compare(){const cap=f(Q.cap||100);
   '<div class="card"><h2>شروط وملاحظات</h2><ul class="terms">'+TERMS.map(t=>'<li>'+t+'</li>').join('')+'</ul></div>'}
 function form(prev){const annual=Q.monthly*(Q.annualMonths||10);
   app.innerHTML=intro()+'<div class="card"><h1>عرض سعر منصة الفرص والمنح</h1><p class="sub">مقدم إلى '+E(Q.assoc||'الجمعية')+'</p><span class="no">'+E(Q.no)+'</span>'+
-  '<div class="rows"><div class="row"><span>رسوم التأسيس<small>تدريب الفريق وتشغيل الحساب وتجهيز بيانات الجمعية</small></span><b class="once">'+f(Q.setup)+' جنيه<small class="once">تدفع مرة واحدة</small></b></div>'+
+  '<div class="rows"><div class="row"><span>رسوم التأسيس<small>'+(VX()?'🎁 '+vNote():'تدريب الفريق وتشغيل الحساب وتجهيز بيانات الجمعية')+'</small></span>'+(VX()?'<b class="once">0 ج.م — معفى بقسيمة هدية<small class="once">من غير أي رسوم تأسيس</small></b>':'<b class="once">'+f(Q.setup)+' جنيه<small class="once">تدفع مرة واحدة</small></b>')+'</div>'+
   '<div class="row"><span>الاشتراك الشهري<small>الاستضافة واشتراكات الذكاء الاصطناعي · السداد ربع سنوي مقدما</small></span><b>'+f(Q.monthly)+' جنيه</b></div>'+
   (Q.annualMonths&&Q.annualMonths<12?'<div class="row"><span>لو دفعتم السنة مقدم<small>بدل '+f(Q.monthly*12)+' جنيه</small></span><b>'+f(annual)+' جنيه</b></div>':'')+
-  '<div class="row"><span>جدية التعاقد<small>بتتخصم من رسوم التأسيس والباقي بعد تسليم المنصة</small></span><b>'+f(Q.deposit)+' جنيه</b></div></div>'+
+  (VX()?'<div class="row"><span>لتأكيد مكان الجمعية: أول شهر اشتراك<small>بيتحسب من أول شهر اشتراك، مش مبلغ إضافي</small></span><b>'+f(Q.deposit)+' جنيه</b></div></div>'
+  :'<div class="row"><span>جدية التعاقد<small>بتتخصم من رسوم التأسيس والباقي بعد تسليم المنصة</small></span><b>'+f(Q.deposit)+' جنيه</b></div></div>')+
   '<p class="inc"><b>الجمعية بتدفع مصاريف تشغيل المنصة واشتراكاتها بس.</b> المبالغ دي مش أتعاب استشارية: دي الاستضافة وحفظ البيانات واشتراكات برامج الذكاء الاصطناعي اللي بتعمل البحث الآلي والتحليل والكتابة والترجمة، وتدريب فريقكم في الأول.</p>'+
   (Q.validUntil?'<p class="muted">العرض صالح لحد '+E(Q.validUntil)+' أو لحد اكتمال أماكن أول '+f(Q.cap||100)+' جمعية.</p>':'')+'</div>'+compare()+
   '<div class="card"><h1 style="font-size:17px">الموافقة على العرض</h1><p class="sub">اكتبوا بيانات المسؤول اللي بيوافق باسم الجمعية.</p>'+

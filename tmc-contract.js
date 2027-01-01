@@ -30,7 +30,7 @@
 
   // ===== البنود =====
   function blocks(c,p){
-    const setup=+c.setup||0,dep=+c.deposit||0,rest=Math.max(0,setup-dep),mon=+c.monthly||0,am=+c.annualMonths||12,re=+c.reactivation||0;
+    const VX=!!(c.voucher&&c.voucher.exempt),setup=VX?0:(+c.setup||0),dep=+c.deposit||0,rest=Math.max(0,setup-dep),mon=+c.monthly||0,am=+c.annualMonths||12,re=+c.reactivation||0;
     const depR=c.depositReceipt?` <span class="tmc-paid">✓ مسدد بإيصال <span dir="ltr" style="white-space:nowrap">${esc(c.depositReceipt)}</span></span>`:'';
     const B=[];const cl=(n,t,body)=>B.push(`<div class="tmc-cl"><h3><span>البند ${n}</span>${t}</h3>${body}</div>`);
     B.push(`<div class="tmc-intro">إنه في يوم <b>${esc(dayAr(c.date))}</b> الموافق <b>${esc(dateAr(c.date))}</b> تحرر هذا العقد بين كل من:</div>`);
@@ -51,10 +51,11 @@
     cl('الرابع','عدم ضمان التمويل',`<p>المنصة أداة مساعدة، والقرار في التقديم على أي فرصة للجمعية وحدها. ولا يضمن الطرف الأول حصول الجمعية على أي تمويل، لأن قرار المنح للجهة المانحة وحدها.</p>`);
     cl('الخامس','الرسوم وطريقة السداد',`<p>يلتزم الطرف الثاني بسداد الرسوم التالية وفق عرض السعر المتفق عليه:</p>
 <table class="tmc-fee"><thead><tr><th>البند</th><th>القيمة (ج.م)</th><th>موعد السداد</th></tr></thead><tbody>
-<tr class="main"><td><b>رسوم الإعداد والتأسيس</b> <span class="tmc-sm">(إجمالي يُدفع مرة واحدة)</span></td><td class="n"><b>${money(setup)}</b></td><td>مرة واحدة، على دفعتين:</td></tr>
+${VX?`<tr class="main"><td><b>رسوم الإعداد والتأسيس</b> <span class="tmc-sm">(${esc(c.voucher.note||'معفاة بقسيمة هدية')})</span></td><td class="n"><b>0</b></td><td>معفاة بقسيمة هدية</td></tr>
+${dep?`<tr class="sub"><td>↳ أول شهر اشتراك لتأكيد الحجز${depR}</td><td class="n">${money(dep)}</td><td>عند الموافقة على عرض السعر، ويُحتسب من أول شهر اشتراك</td></tr>`:''}`:`<tr class="main"><td><b>رسوم الإعداد والتأسيس</b> <span class="tmc-sm">(إجمالي يُدفع مرة واحدة)</span></td><td class="n"><b>${money(setup)}</b></td><td>مرة واحدة، على دفعتين:</td></tr>
 ${dep?`<tr class="sub"><td>↳ الدفعة الأولى: عربون جدية التعاقد${depR}</td><td class="n">${money(dep)}</td><td>عند الموافقة على عرض السعر</td></tr>
 <tr class="sub"><td>↳ الدفعة الثانية: باقي رسوم الإعداد</td><td class="n">${money(rest)}</td><td>بعد تسليم الحساب للجمعية</td></tr>
-<tr class="note"><td colspan="3">العربون وباقي رسوم الإعداد هما تقسيم لمبلغ الـ ${money(setup)} جنيه نفسه، وليسا مبلغا إضافيا عليه.</td></tr>`:''}
+<tr class="note"><td colspan="3">العربون وباقي رسوم الإعداد هما تقسيم لمبلغ الـ ${money(setup)} جنيه نفسه، وليسا مبلغا إضافيا عليه.</td></tr>`:''}`}
 <tr class="main"><td><b>الاشتراك الشهري</b></td><td class="n"><b>${money(mon)}</b> <span class="tmc-sm">شهريا</span></td><td>يُسدد ربع سنوي مقدما (${money(mon*3)} كل 3 شهور) من تاريخ التسليم</td></tr>
 <tr class="main"><td><b>الاشتراك السنوي المقدم</b> <span class="tmc-sm">(اختياري بدل الربع سنوي)</span></td><td class="n"><b>${money(mon*am)}</b></td><td>مقدما عن 12 شهر بدل ${money(mon*12)}${am<12?`، بخصم ما يعادل ${12-am===2?'شهرين':(12-am)+' شهور'}`:''}</td></tr>
 ${re?`<tr class="main alt"><td><b>رسوم إعادة تفعيل الحساب</b></td><td class="n"><b>${money(re)}</b></td><td>فقط عند طلب إعادة التشغيل بعد الإلغاء (البند الثالث عشر)</td></tr>`:''}
@@ -169,7 +170,7 @@ ${re?`<tr class="main alt"><td><b>رسوم إعادة تفعيل الحساب</b
     const q=b.quote||{};const rl=(opts.receipts||[]).filter(x=>x.status!=='void');const depRc=rl.find(x=>x.kind==='deposit');
     const today=iso(new Date());const saved=b.contract||{};
     const c=Object.assign({no:(q.no?String(q.no).replace('-FP-','-CT-'):''),quoteNo:q.no||'',date:today,start:'',assoc:b.orgName||q.assoc||'',regNumber:b.regNumber||'',regGov:b.gov||'',address:'',
-      rep:b.contactName||q.contact||'',repTitle:'',email:b.orgEmail||b.contactEmail||'',phone:b.phone||'',setup:+q.setup||5000,deposit:+q.deposit||3000,monthly:+q.monthly||750,
+      rep:b.contactName||q.contact||'',repTitle:'',email:b.orgEmail||b.contactEmail||'',phone:b.phone||'',setup:(q.voucher&&q.voucher.exempt)?0:(+q.setup||5000),deposit:(q.voucher&&q.voucher.exempt)?(+q.deposit||+q.monthly||750):(+q.deposit||3000),monthly:+q.monthly||750,voucher:(q.voucher&&q.voucher.exempt)?q.voucher:null,
       annualMonths:+q.annualMonths||10,cap:+q.cap||100,reactivation:2000,graceDays:15,retentionMonths:6,bank:[q.bankName,q.bankAcc,q.instapay?'InstaPay: '+q.instapay:''].filter(Boolean).join(' · ')},saved);
     c.depositReceipt=depRc?depRc.no:(saved.depositReceipt||'');
     const p=await loadParty();

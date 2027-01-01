@@ -1,1121 +1,1840 @@
 {
- "final": false,
+ "final": true,
  "issued": "2027-01-01",
  "vol": {
   "poll": "volunteer2026",
-  "top": []
+  "final": true,
+  "top": [
+   {
+    "id": "zjx8f2GIchMkUNEKxwKKbDkfWw23",
+    "rank": 1,
+    "n": 699
+   },
+   {
+    "id": "EXlmNzFEmcP4FjUNVfQauTqP4OI3",
+    "rank": 2,
+    "n": 648
+   },
+   {
+    "id": "V7BWbFBWgKWWbs9CtwT4s9TU20h1",
+    "rank": 3,
+    "n": 466
+   },
+   {
+    "id": "emZxzrJITkeVRZJwMf23UignD8I2",
+    "rank": 4,
+    "n": 295
+   },
+   {
+    "id": "lDe8zQC08rMnYOSuZOrmpFulHlF2",
+    "rank": 5,
+    "n": 261
+   },
+   {
+    "id": "fgKOovsLgwXGSXh3G7rD7YSSIe03",
+    "rank": 6,
+    "n": 217
+   },
+   {
+    "id": "Uwj7yJGo5KfadBCk9yDQk1AYMVc2",
+    "rank": 7,
+    "n": 180
+   },
+   {
+    "id": "KOrcHFrlouh4Wynu7q7wS73nUNA3",
+    "rank": 8,
+    "n": 162
+   },
+   {
+    "id": "Xi0Tnoxx6Id7Mzf1r20x0K4Mr6w2",
+    "rank": 9,
+    "n": 155,
+    "org": "جهات متعددة"
+   },
+   {
+    "id": "aAvPAZfx97Wr9RHPWy8wGbimpAU2",
+    "rank": 10,
+    "n": 144
+   }
+  ]
  },
  "assoc": [
   {
    "id": "01tsvZyKiihmswaOh70R",
    "name": "جمعية المستقبل الخيرية بأولاد عمرو",
-   "gov": "قنا"
+   "gov": "قنا",
+   "n": 3,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "05ftyMrPdMsVvNeM5VKA",
    "name": "المصرية للباحثين العلميين (ESSR)",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 17,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "0RaTXLA0ToKiQmUYjZJn",
    "name": "جمعية نداء الحق لتنمية المجتمع بعزبة الخرايب قرية عرب العطيات البحرية",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 8,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "0a4g6vPLj94xJCu9GH4M",
    "name": "جمعية كانسر فايترز لمرضى السرطان",
-   "gov": "القاهرة"
+   "gov": "القاهرة",
+   "n": 579,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "0dOweP6mAeqwheJAi4uj",
    "name": "مؤسسة الإحسان الخيرية",
-   "gov": "المنوفية"
+   "gov": "المنوفية",
+   "n": 0,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "0oYgmHaB7Oe8jhxtLmGS",
    "name": "سنبله الخير لتنميه المجتمع بدندره",
-   "gov": "قنا"
+   "gov": "قنا",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "0yUkOSlvQrp0E9f3Zgud",
    "name": "جمعية أثر",
-   "gov": "الإسماعيلية"
+   "gov": "الإسماعيلية",
+   "n": 139,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "1JtbxVzHxoKvnVJipPsn",
    "name": "مؤسسة ابدأ",
-   "gov": "السويس"
+   "gov": "السويس",
+   "n": 119,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "1KzN4WW9egKz5A1Ay7Gd",
    "name": "خير وبركة منسافيس",
-   "gov": "المنيا"
+   "gov": "المنيا",
+   "n": 17,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "1MXWl8qQlw68QYfjtgj7",
    "name": "جمعية حصاد الخير للأعمال الخيرية",
-   "gov": "الغربية"
+   "gov": "الغربية",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "1YiMQfB71WCYmmHVTHi0",
    "name": "جمعيه الخدمات المتكامله فرع اسوان",
-   "gov": "أسوان"
+   "gov": "أسوان",
+   "n": 24,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "2EW0rGCkLWfyEadm8Rfn",
    "name": "الجمعيه الخيريه الاسلاميه لتنميه المجتمع بالبداري",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 15,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "2IJEzNO131BR7lCIgZSR",
    "name": "المرأة والتنمية بالإسكندرية ذات الصفة الاستشارية للأمم",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 35,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "2TWsFaiZLoY45Q7vWQEd",
    "name": "مؤسسة غطاس للأعمال الخيريه",
-   "gov": "الغربية"
+   "gov": "الغربية",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "3OGV5eyaX8owULt7d3Eq",
    "name": "مؤسسه ثمره الخير للاعمال الخيريه",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 2,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "3mBwxbfAvTvOAj0nfh1k",
    "name": "المودة لتنمية المجتمع بالاقصر",
-   "gov": "الأقصر"
+   "gov": "الأقصر",
+   "n": 2,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "3pXY0Bp0UX5JD5uIIMF0",
    "name": "جمعية طوق النجاة للتنمية",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 17,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "4eC80FjOFbvYKOUym6JJ",
    "name": "شباب مصر للتنمية والبيئة",
-   "gov": "المنيا"
+   "gov": "المنيا",
+   "n": 80,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "4ucAi3WREiSbtWz8LFTH",
    "name": "مؤسسه حسام الفهد للتنميه",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 30,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "53homI98edv3ADNcnvav",
    "name": "الجمعية المصرية للتنمية الانسانية",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 198,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "55QjChSHUUvMLOoJLX4e",
    "name": "الجمعية المصرية للقيم والحوكمة الحديثة والتنمية المستدامة",
-   "gov": "القاهرة"
+   "gov": "القاهرة",
+   "n": 25,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "5GDf7DshMGXG1AbjoUOh",
    "name": "جمعية انوار الصباح لتنمية المجتمع المحلي",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 10,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "5hLEVslPsXhX4RZh41Ej",
    "name": "مؤسسة الشهيد محسن ابودوح لتنمية المجتمع",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 89,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "5q1MY0UuBFKsGaIgjrUO",
    "name": "مؤسسة المنارة والضحي للتنمية الشاملة",
-   "gov": "الأقصر"
+   "gov": "الأقصر",
+   "n": 33,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "5xbffS52Kt41JVWP4I5P",
    "name": "جمعيه مسافه السكه لاعمال الخير",
-   "gov": "الفيوم"
+   "gov": "الفيوم",
+   "n": 28,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "6SbAeXyDzpP5hQ3RsGrq",
    "name": "جمعيه حق الفقير بالندافين شرق",
-   "gov": "الأقصر"
+   "gov": "الأقصر",
+   "n": 17,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "716SGZijHQJWrhKyqwIm",
    "name": "جمعية فريق اهل الخير لتنمية المجتمع",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 240,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "7DNfVeRbdhqFQqqyfxq4",
    "name": "جمعية تنمية المجتمع المحلي ببلاط",
-   "gov": "الوادي الجديد"
+   "gov": "الوادي الجديد",
+   "n": 5,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "7YPzJK7WglNDLKQSPDEA",
    "name": "جمعية كفالة اليتيم والتنمية بالسرو",
-   "gov": "دمياط"
+   "gov": "دمياط",
+   "n": 4,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "8Sm9CAXo0BhQyX8OF8Pb",
    "name": "جمعية شباب كمشيش الخيرية",
-   "gov": "المنوفية"
+   "gov": "المنوفية",
+   "n": 2,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "8WEbf28xqYYb7ssHWB7r",
    "name": "الجمعية النسائية لتنمية المجتمع المحلي بالقنادلة",
-   "gov": "أسوان"
+   "gov": "أسوان",
+   "n": 11,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "8fwvcNiUqHYBNVCo5iBm",
    "name": "الأشمونين للأعمال الخيرية",
-   "gov": "المنيا"
+   "gov": "المنيا",
+   "n": 148,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "8jceMPle66MQpUeiOVat",
    "name": "أهل بلدي للتنمية بجراجوس",
-   "gov": "قنا"
+   "gov": "قنا",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "8xCm1wmyitxfBWDasbhu",
    "name": "تنمية المجتمع بجديدة الهالة",
-   "gov": "الدقهلية"
+   "gov": "الدقهلية",
+   "n": 0,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "9bWE5ddAzl3bf8xRNyC3",
    "name": "تكية الخير",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 36,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "9z1r9I4zXpi9Bo03gKv4",
    "name": "الوفاء لمصر والخير لاهلها",
-   "gov": "بني سويف"
+   "gov": "بني سويف",
+   "n": 3,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "A6c4qOHKyWzA9UxRjvnd",
    "name": "الجمعية الشرعية بالدلنجات",
-   "gov": "البحيرة"
+   "gov": "البحيرة",
+   "n": 11,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "AeUoWBxlz2yGnmXaKrZw",
    "name": "ظل الخير لتنميه المجتمع",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 7,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "BnIaleV8RwxQbkK0OhgM",
    "name": "مؤسسة سهام الخير للتنمية",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 32,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "CWfjHXNn6bNtVS0m7Swy",
    "name": "مؤسسة عولا باشا للتنمية",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 262,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "CldasFF5AfT9QXbeXglI",
    "name": "جمعية صناع الحياة لتنمية المجتمع بالعاشر من رمضان",
-   "gov": "الشرقية"
+   "gov": "الشرقية",
+   "n": 19,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "DBOphqXYQaUNTS9J7RTz",
    "name": "مؤسسة الحلم الأفضل للتنمية والتطوير",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 183,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "DZ7UIm8pvyzxwHng2A6s",
    "name": "جمعيه معا الي الجنه لتنميه المجتمع بالمراغه",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 11,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "DsUe63lNzJIDc6Vm1dAH",
    "name": "جمعيه نور الصباح لتنميه وتاهيل المعاقين",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 30,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "E3NBuq7Af30JIfGTdaA5",
    "name": "الجعفرية (أسنا)",
-   "gov": "قنا"
+   "gov": "قنا",
+   "n": 0,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "EM9VLpP0w1DoSjnybdgC",
    "name": "مؤسسة شباب 2030 للتنمية",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 200,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "EPbOneRbGILgMI9pIXS9",
    "name": "فرحتنا بامبابة الجيزة",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 5,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "EWmSHFynU4gW4r7Py2BI",
    "name": "مؤسسة مطر والجميل للتنمية المستدامة",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 7,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "Ebm4maAL92dWub9eyjcV",
    "name": "جمعية بدر للتنمية والمشروعات ببني هلال",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 521,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "FAnCtzU3SgxPn9ns4uzh",
    "name": "يمن بالوراق",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 4,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "FRx9CAFODvoFghtDpsOX",
    "name": "ربوة الخير",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 8,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "FYs8Ia55ZqjigKHkp3kW",
    "name": "جمعيه ملايكه الخير للتنميه والاعمال الخيريه",
-   "gov": "بني سويف"
+   "gov": "بني سويف",
+   "n": 22,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "FdSgg92Kn6CwNtgl3JDx",
    "name": "شباب المستقبل للتنمية بالسلام",
-   "gov": "المنيا"
+   "gov": "المنيا",
+   "n": 12,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "Ffq5qdRR2OOmhWa4N7k8",
    "name": "مؤسسة غيث",
-   "gov": "القاهرة"
+   "gov": "القاهرة",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "G9Y71z0wAJjWL3kdZeNX",
    "name": "مؤسسة تداووا الخيرية",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 328,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "GK1XjPhe4G3vaXxW83nr",
    "name": "جمعية خير في الشارع",
-   "gov": "بني سويف"
+   "gov": "بني سويف",
+   "n": 189,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "GPYw11otazQSp77WsNfX",
    "name": "تنمية المجتمع والحفاظ على البيئة بنى هلال",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 24,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "GRS7b037pUdJjuc1ZCe1",
    "name": "مؤسسة معاً للتنمية",
-   "gov": "المنيا"
+   "gov": "المنيا",
+   "n": 16,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "GaZK2wSZlecvSR0jx2wL",
    "name": "مؤسسة سيد القذافي",
-   "gov": "المنيا"
+   "gov": "المنيا",
+   "n": 12,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "GfIGVw0ehFEz9QLtOdLT",
    "name": "العروة الوثقى الخيرية",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 21,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "GkiMVv7s7HfuqRvqLIGf",
    "name": "جمعية الواحة بنديبة",
-   "gov": "البحيرة"
+   "gov": "البحيرة",
+   "n": 1072,
+   "rank": 7,
+   "champ": true
   },
   {
    "id": "GoeaniLlpBCtbEDanMrU",
    "name": "جمعية أصدقاء مرضى جراحات الأطفال",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 581,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "HMB5pIuTuMcALHThrSRw",
    "name": "جمعية بياع خير",
-   "gov": "دمياط"
+   "gov": "دمياط",
+   "n": 315,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "HN47jT7RWecBe4gWYAOh",
    "name": "جمعية دليل الخير لتنمية المجتمع",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 7,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "HjRwdf1RjCf6BZGj8hyg",
    "name": "دار الحبيب (لجنة زكاة)",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 26,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "Hw1GyOsw5U3Qr4RKeaBN",
    "name": "مؤسسة جبر الخواطر للتنمية المستدامة والمشروعات بالمراغة",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 55,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "IUXw4iSB9FQ7o1pO0tNj",
    "name": "جمعية السبيل الخيرية",
-   "gov": "المنوفية"
+   "gov": "المنوفية",
+   "n": 15,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "IkDl3hxcdIOEIB6Qu119",
    "name": "الجمعية النسائية لتحسين الصحة بادفو",
-   "gov": "أسوان"
+   "gov": "أسوان",
+   "n": 6,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "JCx7GzpxD1rwjEsw5Hdu",
    "name": "مؤسسة حنان طايل للأعمال الخيرية",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 27,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "JMfO32DoHGCV1JPXXdrr",
    "name": "خلية النحل",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 36,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "KMQQhPWCamJi454mDPzn",
    "name": "المؤسسة الوطنية للتنمية وحقوق الإنسان",
-   "gov": "الغربية"
+   "gov": "الغربية",
+   "n": 7,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "Ka2iriSpS19TmBr3SE0s",
    "name": "جمعية الرضوان لتنيمه المجتمع بأخميم",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 7,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "Kbj8ahiNEqY3WwQWM6gJ",
    "name": "جمعية فاعل خير",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 4,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "LRAAJZFBL9ITCx2Aafdx",
    "name": "جمعية تنمية المجتمع المحلي بعقيل",
-   "gov": "الوادي الجديد"
+   "gov": "الوادي الجديد",
+   "n": 0,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "LTkCgRqSYZ6I4FNutiXk",
    "name": "جمعية د. حسن عباس زكي للتنمية",
-   "gov": "القاهرة"
+   "gov": "القاهرة",
+   "n": 38,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "M8NtA0LYaJYf9kZHH3fE",
    "name": "مؤسسة القائد لتنميه المجتمع والتدريب",
-   "gov": "الشرقية"
+   "gov": "الشرقية",
+   "n": 48,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "M8eNtJPD5PqUefAzMeVp",
    "name": "جمعية الخدمات العامه لابناء المحاميد -مركز ارمنت",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 40,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "MFztyUAoZOzGaMGWEp6z",
    "name": "مؤسسة أهل مكة المكرمة الخيرية",
-   "gov": "الأقصر"
+   "gov": "الأقصر",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "MPIgeFkSQWygj47aZlkY",
    "name": "بلاش نستغل بعض للأعمال الخيرية وخدمة المجتمع",
-   "gov": "الشرقية"
+   "gov": "الشرقية",
+   "n": 170,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "Mf0EVvmO92uymp17neVE",
    "name": "جمعية المراة الريفية بهرماس",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 4,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "Mvag76pVvt9S6bl8OZL1",
    "name": "جمعية بداية جديدة للرعاية الاجتماعية",
-   "gov": "الدقهلية"
+   "gov": "الدقهلية",
+   "n": 16,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "NZWUvjT3OmRghwBQbLHD",
    "name": "مؤسسة عامر محمود للتنمية المستدامة",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 16,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "NnQhNIRpk3Q25nJHlsmA",
    "name": "جمعية الرحمة الخيرية بالجرايدة",
-   "gov": "كفر الشيخ"
+   "gov": "كفر الشيخ",
+   "n": 1,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "Nszv4OepbSs92zD1FLOX",
    "name": "مستقبلنا حلمنا",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 120,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "OMr5nVQcPgeKzW8KK7BK",
    "name": "جمعية سلسبيل للإيمان بالله",
-   "gov": "الإسماعيلية"
+   "gov": "الإسماعيلية",
+   "n": 2,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "ONK24UbdImijtkiXzQFI",
    "name": "جمعية أبناء الوطن الخيرية للتنمية",
-   "gov": "المنيا"
+   "gov": "المنيا",
+   "n": 16,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "OlT4R0fce1Iveo3ou1Gq",
    "name": "جمعية المصطفي الخيرية",
-   "gov": "الشرقية"
+   "gov": "الشرقية",
+   "n": 4,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "OtOYDGG4Mg6WuQpkqdlL",
    "name": "الخلق البديع",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 37,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "PUIpaQsMG9Y1G4orjg2H",
    "name": "النور للمكفوفين وذوى الإعاقة بقنا",
-   "gov": "قنا"
+   "gov": "قنا",
+   "n": 30,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "PhOJprM2mAtt7kpWf6J1",
    "name": "جمعية رحماء بينهم الخيرية لتنمية المجتمع",
-   "gov": "البحيرة"
+   "gov": "البحيرة",
+   "n": 2,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "PqWt1FJh6JtvNp4DJNS7",
    "name": "جمعية بيده الخير للأعمال الخيرية",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "QAjCoLAjF6oav2b2OMai",
    "name": "مؤسسة حكاية خير للأعمال الخيرية",
-   "gov": "دمياط"
+   "gov": "دمياط",
+   "n": 340,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "QI87DQpciiPUxjUgWv6H",
    "name": "العربية للإعلام والتنمية والتدريب",
-   "gov": "الأقصر"
+   "gov": "الأقصر",
+   "n": 2,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "QhVGa5phAoPld7bxYq1C",
    "name": "جمعية الأمل الجديد لرعاية المكفوفين",
-   "gov": "الدقهلية"
+   "gov": "الدقهلية",
+   "n": 0,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "R3yVdrd5yZW8zmnZD6RR",
    "name": "شباب فرسان",
-   "gov": "القاهرة"
+   "gov": "القاهرة",
+   "n": 89,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "RmcwfNwKifuAQ7mcipoI",
    "name": "رعاية مرضي الكبد للتنمية",
-   "gov": "السويس"
+   "gov": "السويس",
+   "n": 2,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "SDCm0yNORuP0qDz4ihPD",
    "name": "جمعية المشرق العربي",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 3,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "ST1lcJiEH7GlytaNcvZD",
    "name": "مؤسسة صناع السعادة",
-   "gov": "دمياط"
+   "gov": "دمياط",
+   "n": 1070,
+   "rank": 8,
+   "champ": false
   },
   {
    "id": "SV6EHj9yhFDUE1xtqhrE",
    "name": "شباب بلدنا للتنمية والأعمال الخيرية",
-   "gov": "القليوبية"
+   "gov": "القليوبية",
+   "n": 4,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "SVZxmcznkW4NFlss27CN",
    "name": "تنمية المجتمع المحلي للأسرة",
-   "gov": "أسوان"
+   "gov": "أسوان",
+   "n": 3,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "SbPglpQY76wjjhtHKzFZ",
    "name": "فرسان الخير",
-   "gov": "الشرقية"
+   "gov": "الشرقية",
+   "n": 7,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "Sjz4YyVfvIY4oQK8952q",
    "name": "صحبة الخير بسوهاج",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 183,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "T91DapIP9CyZGZwXEni3",
    "name": "جمعيه روائح المسك لتنمية المجتمع",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 26,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "U0P4PoteIDcV2FBkXpLP",
    "name": "جمعية ابناء الهيكى لتنمية المجتمع بالمنشاه",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 109,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "UNKlQE697juJLzal6yiE",
    "name": "شروق مصر",
-   "gov": "القاهرة"
+   "gov": "القاهرة",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "UPbb9FO0yr2lFBKEtlhv",
    "name": "جمعية ذو النورين",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 25,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "UTboxFMSnOFIWMPgm3T6",
    "name": "مؤسسة تطبيق سند للتنميه الشامله",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 42,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "V7UixHIL1G5HPx340xJ5",
    "name": "مؤسسة ابواب الصدقه",
-   "gov": "الشرقية"
+   "gov": "الشرقية",
+   "n": 852,
+   "rank": 9,
+   "champ": true
   },
   {
    "id": "VBGDK2AdT3r7qD3eUnd6",
    "name": "كلنا قلب واحد",
-   "gov": "الإسماعيلية"
+   "gov": "الإسماعيلية",
+   "n": 2,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "VqMjA7tfdFWRdmSbMpub",
    "name": "جمعية ويبقي الاثر للاعمال الخيريه",
-   "gov": "الغربية"
+   "gov": "الغربية",
+   "n": 63,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "W6FasMtoCg6FZkWPuyq6",
    "name": "جمعية رعاية حقوق أصحاب المعاشات المبكرة",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 63,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "WIwHGhN6mWYcXzlreViY",
    "name": "مؤسسة زمزم للتنمية",
-   "gov": "قنا"
+   "gov": "قنا",
+   "n": 0,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "WSNavJnLmRFPwQHu9hgN",
    "name": "جمعية فاعل خير الاسماعيليه",
-   "gov": "الإسماعيلية"
+   "gov": "الإسماعيلية",
+   "n": 0,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "X80584jSB15BLxNbBnud",
    "name": "جمعية أبناء أبوعويضة للتنمية",
-   "gov": "الشرقية"
+   "gov": "الشرقية",
+   "n": 3,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "XdLisN0WccdwrEMMoIJl",
    "name": "جمعية الثمرات الخيرية",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 228,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "XlCSaqrxDZ7Z7iwaHS3R",
    "name": "جمعية انهار الخير",
-   "gov": "دمياط"
+   "gov": "دمياط",
+   "n": 12,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "YBeCfMNGuE7j3y0TIqee",
    "name": "GWLA عطاء بلا حدود",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 33,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "YDpIW0t7GNOLObyNEm19",
    "name": "جمعيه جود لتنمية المجتمع المحلي بمشطا",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 2,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "YKNOkMJrkloixDNRxiot",
    "name": "مؤسسه الشنيطي لتنمية المجتمع المحلي",
-   "gov": "البحيرة"
+   "gov": "البحيرة",
+   "n": 266,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "ZobTF5DPhzR6Lf6dc0KB",
    "name": "الأمين لتنمية المجتمع بطوه",
-   "gov": "المنيا"
+   "gov": "المنيا",
+   "n": 71,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "aM4D74PTXQ0SqPWKFqwA",
    "name": "جمعية سيدات أعمال إسكندرية",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 21,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "aVtLIq8TMYEQDl6YdVYe",
    "name": "خير دمياط للأعمال الخيرية",
-   "gov": "دمياط"
+   "gov": "دمياط",
+   "n": 47,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "ag90E6JbXFmj1Ei48BcK",
    "name": "جمعية مراسيل البسمة لتنمية المجتمع بالاقصر",
-   "gov": "الأقصر"
+   "gov": "الأقصر",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "aiyirlZT11NZqPdbXGu1",
    "name": "تنمية المجتمع ورعاية حفظة القرآن الكريم",
-   "gov": "المنيا"
+   "gov": "المنيا",
+   "n": 1892,
+   "rank": 4,
+   "champ": false
   },
   {
    "id": "amqN1TD6iEYRpamhW31Q",
    "name": "المؤسسة العربية للابتكار والابداع AFID",
-   "gov": "دمياط"
+   "gov": "دمياط",
+   "n": 16,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "b04vOsz0WvyrawvQiGto",
    "name": "اللؤلؤ المكنون للتنمية",
-   "gov": "الأقصر"
+   "gov": "الأقصر",
+   "n": 31,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "bMTCQ7lT70NQKqpmFHtI",
    "name": "مؤسسة كيان الادارسه للتنميه",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 44,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "belt0PkqnemIr7W8iyi8",
    "name": "دار الجيل المؤمن",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 2,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "cKO91NOgN9cQnn9bgYdV",
    "name": "جمعية تنمية المجتمع المحلي بعرب المدابغ",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 254,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "co8kILyxQuNroXdiNSjF",
    "name": "جمعية زواد الخير",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 18,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "cvBYEhHOVtK3WHIX7RCD",
    "name": "جمعية تنمية المجتمع بالحرجة بحري",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 10,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "czMp1CbTGK4tqGQzzDof",
    "name": "بلدى لتنمية المجتمع",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 370,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "d2l1km5fndIHGHdKdy2G",
    "name": "أنا مصري للتنمية والتدريب",
-   "gov": "قنا"
+   "gov": "قنا",
+   "n": 1265,
+   "rank": 6,
+   "champ": true
   },
   {
    "id": "dLJRhqUpx71juoGtslrB",
    "name": "ملاذ الغالبة للتنمية المجتمعية",
-   "gov": "المنيا"
+   "gov": "المنيا",
+   "n": 15,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "dYLiRnH2jST0Uq2bcpPJ",
    "name": "جمعيه انتيكا للتنميه الشامله",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 232,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "da3JLazEqH7Pl4MqiiXM",
    "name": "جمعيه شباب الديمقراط للتنمية والتدريب",
-   "gov": "الأقصر"
+   "gov": "الأقصر",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "drBq9M9EuJa38c1215uQ",
    "name": "البسمة للمعاقين والأيتام",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 30,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "eq4eKmMwMu4hOGBGlDUV",
    "name": "اشارتي رسالتي لرعاية وتأهيل ذوي الاحتياجات الخاصة",
-   "gov": "بني سويف"
+   "gov": "بني سويف",
+   "n": 34,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "fJmcXTqGo5X0PpCUcMrY",
    "name": "مؤسسة المشير لذوي القدرات الخاصة",
-   "gov": "السويس"
+   "gov": "السويس",
+   "n": 4,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "ff4ESXPEYHPhfHFWWzCN",
    "name": "القصير للخدمات الاجتماعية - البحر الأحمر",
-   "gov": "البحر الأحمر"
+   "gov": "البحر الأحمر",
+   "n": 17,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "fp99HEhdnsMYau9jYZ8e",
    "name": "أهل الخير (حب وعطاء)",
-   "gov": "القاهرة"
+   "gov": "القاهرة",
+   "n": 2,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "ftyFMoPTCSKbKTMDncf8",
    "name": "التنميه المستدامه وتنميه المجتمع",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 6,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "fuoUMFMRXJ5qZBcCCbI5",
    "name": "جمعية تنمية المجتمع المحلي بفزارة الغربية",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 52,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "fxNwGFWaVnow3bjDV5zg",
    "name": "تقوى القلوب - أسوان",
-   "gov": "أسوان"
+   "gov": "أسوان",
+   "n": 5,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "g9xVsChoJIyTkLGCMVsi",
    "name": "مؤسسة حصاد الخير للتنمية",
-   "gov": "الشرقية"
+   "gov": "الشرقية",
+   "n": 20,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "gM2yFsxPhvrx18NhzZxX",
    "name": "فرسان الخير لتنمية المجتمع المحلي",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 143,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "hK8jZTMrGHnFhxT5lmyi",
    "name": "تنمية المجتمع الخيرية بجحدم",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 36,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "hWCji60UwtAXYEVhVOqC",
    "name": "لواء الاسلام لتنمية المجتمع بقنا",
-   "gov": "قنا"
+   "gov": "قنا",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "hffuzBGRJtpb8Jn2oCto",
    "name": "جمعية روضة الفرقان باللوامون",
-   "gov": "الفيوم"
+   "gov": "الفيوم",
+   "n": 20,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "hjpjf3pd7vZ8Z7BtBNUa",
    "name": "جمعية الخلفاء الراشدين لتنمية المجتمع المحلى بسفاجا",
-   "gov": "البحر الأحمر"
+   "gov": "البحر الأحمر",
+   "n": 1281,
+   "rank": 5,
+   "champ": true
   },
   {
    "id": "hwNIws90IoU7IuAFS20n",
    "name": "جمعية المجمع الاسلامي الخيري بالسنانية",
-   "gov": "دمياط"
+   "gov": "دمياط",
+   "n": 9,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "i7a4GtZXUnuDkKW0x30j",
    "name": "جمعية التدريب المهنى والأسر المنتجة",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 128,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "ihD4KlGitTKMpXt7giVY",
    "name": "مؤسسة إكرام للتنمية والأعمال الخيرية",
-   "gov": "الشرقية"
+   "gov": "الشرقية",
+   "n": 20,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "io8iqL3mW1L5sXOLXYA3",
    "name": "رساله خير بتله",
-   "gov": "المنيا"
+   "gov": "المنيا",
+   "n": 34,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "iy31BK0at6bin4rkLnJP",
    "name": "مؤسسة صناع الحياة",
-   "gov": "القاهرة"
+   "gov": "القاهرة",
+   "n": 15,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "jOXuKSjsY0qc7XJwGyYz",
    "name": "تنمية المرأة الريفية والحضرية",
-   "gov": "قنا"
+   "gov": "قنا",
+   "n": 0,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "jlvDOwM5XY3VNOBCuKdn",
    "name": "الجمعية المصرية للحماية والتنمية (EPDA)",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 8,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "jnSZiaR7X2zP6DK5slXs",
    "name": "موسسة البيت المصرى للتنمية والخدمات الإنسانية",
-   "gov": "قنا"
+   "gov": "قنا",
+   "n": 9,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "k7CuPhfCoJVsCWy4bLnI",
    "name": "المصري للتنمية والتدريب بالأقصر",
-   "gov": "الأقصر"
+   "gov": "الأقصر",
+   "n": 13,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "kHVQNF00OuGk8sNbsADD",
    "name": "جمعية أهل الخير للتنمية",
-   "gov": "قنا"
+   "gov": "قنا",
+   "n": 0,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "kTu2AM8GXThY3mkp3rhR",
    "name": "جمعية الإحسان الخيرية بالجرادات",
-   "gov": "البحيرة"
+   "gov": "البحيرة",
+   "n": 661,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "kWotztQvMJJxPCs3kSRz",
    "name": "جمعية مصدر خير",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 150,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "kZ9lQ2Oz12mHY30VFGYd",
    "name": "بادر لتنمية الصعيد",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 114,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "kelUGfQqZcAX7qQPG2T6",
    "name": "رؤى للتنمية بالمشاركة",
-   "gov": "قنا"
+   "gov": "قنا",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "lQzja4SthQ7KuNk9gxuj",
    "name": "جسر الأمل للتنمية وحقوق ذوي الإعاقة",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 21,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "ldshuFhVqoysFvkVIx5h",
    "name": "جمعية الاسراء الخيرية لتنمية المجتمع بدمنهور",
-   "gov": "البحيرة"
+   "gov": "البحيرة",
+   "n": 254,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "lyItCDCxnQeTNku2pvq2",
    "name": "جمعية تحسين أوضاع المرأة والطفل",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 163,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "m9fNbn3LEssqbMN1VGPt",
    "name": "مؤسسة تراحم الخيرية للتدريب والتنمية",
-   "gov": "دمياط"
+   "gov": "دمياط",
+   "n": 42,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "mBoSdlnnPWaoDe1pdtzf",
    "name": "الفجر للاعاقه والتنميه بدوينه",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 6,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "mDBe3z7GabH8qyGG4Mc6",
    "name": "المؤسسة المصرية للتنمية والجودة",
-   "gov": "الغربية"
+   "gov": "الغربية",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "mFLp1Cnijg0PzfeO0BQo",
    "name": "مؤسسة عبد الله الخيرية",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 26,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "mN8xQlTiZjJBAlUqPJUS",
    "name": "مؤسسة العمران لتنمية المجتمع بسوهاج",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 17,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "mNjyuV7vLZuoju4LE3Ql",
    "name": "جمعيه نسيم الجنه للتنميه والخدمات",
-   "gov": "بني سويف"
+   "gov": "بني سويف",
+   "n": 37,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "mmwC4Vk9B8qekxsh6ZuA",
    "name": "الرعاية الاجتماعية بالمحارزة",
-   "gov": "قنا"
+   "gov": "قنا",
+   "n": 0,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "mtUJWPdtzuMzVbNSOuuF",
    "name": "مؤسسة حلمنا للتطوير والتنمية الشاملة",
-   "gov": "القليوبية"
+   "gov": "القليوبية",
+   "n": 85,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "n49kCeJpRB7ehJDdE2VU",
    "name": "مؤسسة المها ساعد غيرك للتنمية",
-   "gov": "القليوبية"
+   "gov": "القليوبية",
+   "n": 55,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "nYVRcldTwoIBOwLoQb8P",
    "name": "جمعيه مناره الخير للتنمية بشطوره",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 10,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "nsXEqpqk9QqCyaA52IAK",
    "name": "جمعية العمده للتنمية وكفالة اليتيم",
-   "gov": "البحيرة"
+   "gov": "البحيرة",
+   "n": 18,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "nySlFxGHLdQZt9q5EGTV",
    "name": "جمعية قلوب عامرة لتنمية المجتمع",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 211,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "o4xB6169sA15KWmQWv8s",
    "name": "جمعية تنمية المجتمع المحلي بكوم اشفين",
-   "gov": "القليوبية"
+   "gov": "القليوبية",
+   "n": 85,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "oOHEELGX89vaAXAzgqSU",
    "name": "جمعية حلم ووطن",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 5,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "oSW4Xod9HWjzfhuHqatr",
    "name": "جمعية الخير لينا لتنمية المجتمع بالعراقية المشهر برقم2302لسنه2023",
-   "gov": "المنوفية"
+   "gov": "المنوفية",
+   "n": 46,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "oXJxPjrbxeQ7nTv8q6RG",
    "name": "مؤسسة الساجدين الخيرية",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 82,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "pNWpHvQ69fn5N5i3VMNg",
    "name": "بيت العطاء الخيرية بالمنصورة",
-   "gov": "الدقهلية"
+   "gov": "الدقهلية",
+   "n": 0,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "pRdb5YDd2IzeDLISTlp3",
    "name": "مؤسسة بركات للتنمية المستدامة والتمكين",
-   "gov": "القاهرة"
+   "gov": "القاهرة",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "pTe9MNCJosbqjzV02tUg",
    "name": "مؤسسة رواد الطب للتنمية المستدامة",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 837,
+   "rank": 10,
+   "champ": true
   },
   {
    "id": "q0M6gyuY1CrEJyMBiM6v",
    "name": "رؤيه مصر للتنميه والتطوير",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 27,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "qIvlHx5hL3DfGEpZE4oW",
    "name": "بشائر الخير الخيرية",
-   "gov": "المنيا"
+   "gov": "المنيا",
+   "n": 100,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "rLnbBEIz6TGJPxKjoNk9",
    "name": "جمعية أصدقاء المرضى ببني سويف",
-   "gov": "بني سويف"
+   "gov": "بني سويف",
+   "n": 2,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "rd4Yv3iUsObGbaYyywzM",
    "name": "اطمئنان وسعادة",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 13,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "rpt2DUv6RUjeYwjpgKeO",
    "name": "مؤسسة بنت الأصول",
-   "gov": "القاهرة"
+   "gov": "القاهرة",
+   "n": 2,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "ruZu4JZMDzrMbGl7BjT1",
    "name": "الطفولة والتنمية بأسيوط",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 40,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "s41S4gcPzMpV8fZekOur",
    "name": "حكاية وطن",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 4,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "sCLNZplChyAU4ExcYr5C",
    "name": "جمعية تكاتف للاعمال الانسانيه",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 43,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "sFK4mheKjsKMjBL0JJjK",
    "name": "العطايا للتنمية والاعمال الإنسانيه بالبلينا",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 15,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "sr2fgiHSc0la5zjKqD8Z",
    "name": "الجمعية الخيرية الإسلامية بنجع الدار",
-   "gov": "الأقصر"
+   "gov": "الأقصر",
+   "n": 14,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "tOWP2SvkP7uIq0NPUn43",
    "name": "جمعية بداية للتنمية",
-   "gov": "المنيا"
+   "gov": "المنيا",
+   "n": 220,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "tOeJmMgUsJb4u1bL6deR",
    "name": "جنة الأشجار",
-   "gov": "الجيزة"
+   "gov": "الجيزة",
+   "n": 6,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "tw6qo3O61neGNKP0gQB9",
    "name": "جمعية البر والتقوي المصرية",
-   "gov": "دمياط"
+   "gov": "دمياط",
+   "n": 2137,
+   "rank": 3,
+   "champ": true
   },
   {
    "id": "u0dQxPZ55AyVY4sXKzoV",
    "name": "مؤسسة ادم للتنمية",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 67,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "uDDvlJMkxiqa7E8qGYaf",
    "name": "مؤسسة غيث الخيرية",
-   "gov": "المنيا"
+   "gov": "المنيا",
+   "n": 2558,
+   "rank": 2,
+   "champ": true
   },
   {
    "id": "uNRiZjrngcH7vb98Qohu",
    "name": "جمعية إبدا إنطلق للخدمات والرعايه",
-   "gov": "القاهرة"
+   "gov": "القاهرة",
+   "n": 10,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "uW2tAUn8T9Bj4SmNaclF",
    "name": "مؤسسه الكردي الخيريه",
-   "gov": "الشرقية"
+   "gov": "الشرقية",
+   "n": 206,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "uvlN1vDf6HrEyCu8EJaO",
    "name": "جمعية الجبلاو لتنمية المجتمع المحلي",
-   "gov": "أسوان"
+   "gov": "أسوان",
+   "n": 14,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "uzMbz3IHuK0GtrT693Ut",
    "name": "جمعية مصر الأميرة للتطوير والتنمية الشاملة",
-   "gov": "الفيوم"
+   "gov": "الفيوم",
+   "n": 318,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "vAfJxOn8kV1ezfhETjQX",
    "name": "واحة نور الحياة",
-   "gov": "القاهرة"
+   "gov": "القاهرة",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "vXSNleHfCQ51DTrpJR5r",
    "name": "جمعية بايدينا نطورها بصدفا",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 25,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "vqP8YcHf4UZ0HrSzBICY",
    "name": "مؤسسه دعاء الخير لتنميه المجتمع المحلي والتدريب بسوهاج",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 10,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "wEsvVGkijN54uzp9VLcm",
    "name": "جمعية غيث لتنميه المجتمع بأخميم",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 7,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "wKFSxx2LwC7TakN1hTfc",
    "name": "جمعية رائدات مصر للتنمية",
-   "gov": "القاهرة"
+   "gov": "القاهرة",
+   "n": 3,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "wPPX7Cvj6dQbXbAFgJjw",
    "name": "جمعية شمس العاطي لتنمية المجتمع بأخميم",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 104,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "wRVmfevUGlmXd6c7zGyn",
    "name": "خيرات مصر للتنميه والتطوير سوهاج",
-   "gov": "سوهاج"
+   "gov": "سوهاج",
+   "n": 48,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "wkK6V6Dubi6CpNCEooh1",
    "name": "جمعية تعالى نبنى",
-   "gov": "القاهرة"
+   "gov": "القاهرة",
+   "n": 128,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "xltNO8aaBdFVYXXrIKPk",
    "name": "جمعية الرجاء الحرة لتنمية المجتمع بساحل سليم",
-   "gov": "أسيوط"
+   "gov": "أسيوط",
+   "n": 45,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "xzujxQvgpZvTjuTwDKBK",
    "name": "جمعية هدي المصطفى لتنمية المجتمع بطامية",
-   "gov": "الفيوم"
+   "gov": "الفيوم",
+   "n": 3407,
+   "rank": 1,
+   "champ": true
   },
   {
    "id": "y35YAESziKkOmwLfkCV1",
    "name": "جمعية فرسان الخير بالمنوفية",
-   "gov": "المنوفية"
+   "gov": "المنوفية",
+   "n": 1,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "yPxsdxiNb7UyplY0jplm",
    "name": "جمعيه تنميه المحتمع المحلى بجزيرة ببا - محافظه بنى سويف",
-   "gov": "بني سويف"
+   "gov": "بني سويف",
+   "n": 14,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "yZsuH3PoUEUsbSDujqUp",
    "name": "مؤسسة سواعد الخيرية",
-   "gov": "الإسكندرية"
+   "gov": "الإسكندرية",
+   "n": 167,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "zhBoCr0f4Fx63LJxz3dU",
    "name": "جمعية مفتاح الحياة",
-   "gov": "الأقصر"
+   "gov": "الأقصر",
+   "n": 88,
+   "rank": null,
+   "champ": true
   },
   {
    "id": "zniy5wNumVaWMWWDubFk",
    "name": "تنميه المرأة والأسرة بالرزيقات قبلى",
-   "gov": "الأقصر"
+   "gov": "الأقصر",
+   "n": 6,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "zpuU2j8E1o9iQtJuADac",
    "name": "جمعيه تنميه المجتمع بانفسط",
-   "gov": "بني سويف"
+   "gov": "بني سويف",
+   "n": 3,
+   "rank": null,
+   "champ": false
   },
   {
    "id": "ubI5dalP7fjtL7NQN4YR",
    "name": "مؤسسة أبطال الخير لتنمية المجتمع",
    "gov": "الشرقية",
-   "withdrawn": true
+   "withdrawn": true,
+   "n": 1153,
+   "rank": null,
+   "champ": false
   }
  ],
  "certsOpen": "2026-12-31T22:00:00Z"

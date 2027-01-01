@@ -2283,6 +2283,8 @@ exports.mailAtharTrial = onDocumentCreated(NOTIFY_OPTS("athar_trials/{id}"), asy
   await notifyAdmin("🌿 طلب تجربة أثر جديد - " + (x.orgName || ""), docToText(x), emailIn(x));
 });
 exports.mailFundingBooking = onDocumentCreated(NOTIFY_OPTS("funding_waitlist/{id}"), async (e) => {
+  return; // متوقف بطلب الأدمن 2027-01-01 (لإرجاعه: امسح السطر ده وانشر functions:mailFundingBooking)
+  // eslint-disable-next-line no-unreachable
   const x = e.data && e.data.data(); if (!x) return;
   await notifyAdmin("💰 حجز جديد لمنصة المنح - " + (x.orgName || ""), docToText(x), emailIn(x));
 });

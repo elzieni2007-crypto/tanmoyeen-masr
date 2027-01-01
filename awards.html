@@ -107,6 +107,9 @@ var TPL={"main": "<div dir=\"rtl\" style=\"width: 1080px; height: 1080px; box-si
     draw(head,items,c.name,(fin&&w&&w.rank?'🏆 الحمد لله، حصلت على المركز '+ORD[w.rank]+' في استفتاء أفضل متطوع 2026 بتصويت جمهور تنمويين مصر':'💙 الحمد لله، خدت شهادة شكر وتقدير على مشاركتي في استفتاء أفضل متطوع 2026 من جروب تنمويين مصر')+'.\nشكرا لكل اللي صوتولي ودعموني 💙',
       fin?'':'<div class="ok info">⏳ <div>النتيجة النهائية بتتعلن بعد مراجعة كل الأصوات. لو إنت من الفايزين، كارت المركز وشهادة التكريم هيظهروا هنا.</div></div>');
   }
+  // عداد الشهادات: فتح/تحميل/مشاركة، من غير أي بيانات شخصية
+  function stat(ev){ try{ var k=aid?'a':'v', id=aid||vid; if(ev==='open'){ var sk='cs_'+k+id; try{ if(sessionStorage.getItem(sk)) return; sessionStorage.setItem(sk,'1'); }catch(e){} }
+    firebase.app().functions('europe-west1').httpsCallable('certStat')({k:k,id:id,ev:ev}).catch(function(){}); }catch(e){} }
   function fit(node,nm){
     node.querySelectorAll('[data-nm]').forEach(function(el){
       var fs=parseFloat(getComputedStyle(el).fontSize), lh=fs*1.35, max=el.getAttribute('data-nm')==='2'?lh*2.1:lh*2.1;
@@ -123,6 +126,7 @@ var TPL={"main": "<div dir=\"rtl\" style=\"width: 1080px; height: 1080px; box-si
     });
     h+=aid?'<a class="back" href="assoc.html?a='+encodeURIComponent(aid)+'">🏆 صفحة استفتاء أفضل جمعية</a>':'<a class="back" href="vote.html?p=volunteer2026">🏆 صفحة استفتاء أفضل متطوع</a>';
     wrap.innerHTML=h;
+    stat('open');
     var nodes=items.map(function(it,i){
       var sc=document.getElementById('sc'+i), st=document.getElementById('st'+i);
       sc.innerHTML=it.html; var node=sc.firstElementChild;
@@ -149,16 +153,16 @@ var TPL={"main": "<div dir=\"rtl\" style=\"width: 1080px; height: 1080px; box-si
       if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f],text:shareText+'\n'+url}); return true; }catch(e){ if(e&&e.name==='AbortError') return true; } }
       save(b,fname(i)+'.png'); return false;
     }
-    wrap.querySelectorAll('[data-png]').forEach(function(b){ b.onclick=async function(){ var i=+b.getAttribute('data-png'); busy(b,1); try{ save(await pngBlob(i),fname(i)+'.png'); }catch(e){ alert('تعذر تجهيز الصورة، جرّب تاني'); } busy(b,0); }; });
-    wrap.querySelectorAll('[data-pdf]').forEach(function(b){ b.onclick=async function(){ var i=+b.getAttribute('data-pdf'); busy(b,1);
+    wrap.querySelectorAll('[data-png]').forEach(function(b){ b.onclick=async function(){ var i=+b.getAttribute('data-png'); busy(b,1); stat('png'); try{ save(await pngBlob(i),fname(i)+'.png'); }catch(e){ alert('تعذر تجهيز الصورة، جرّب تاني'); } busy(b,0); }; });
+    wrap.querySelectorAll('[data-pdf]').forEach(function(b){ b.onclick=async function(){ var i=+b.getAttribute('data-pdf'); busy(b,1); stat('pdf');
       try{ var cv=await render(i), pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
         pdf.addImage(cv.toDataURL('image/jpeg',0.95),'JPEG',0,0,pdf.internal.pageSize.getWidth(),pdf.internal.pageSize.getHeight()); pdf.save(fname(i)+'.pdf'); }
       catch(e){ alert('تعذر تجهيز الملف، جرّب تاني'); } busy(b,0); }; });
-    wrap.querySelectorAll('[data-fb]').forEach(function(b){ b.onclick=async function(){ var i=+b.getAttribute('data-fb'), nt=document.getElementById('nt'+i); busy(b,1);
+    wrap.querySelectorAll('[data-fb]').forEach(function(b){ b.onclick=async function(){ var i=+b.getAttribute('data-fb'), nt=document.getElementById('nt'+i); busy(b,1); stat('fb');
       try{ await navigator.clipboard.writeText(shareText+'\n'+url); }catch(e){}
       try{ var shared=await shareImg(i); nt.textContent=shared?'':'✅ الصورة اتحملت والكلام اتنسخ. افتح فيسبوك واعمل بوست بالصورة والصق الكلام.'; }catch(e){ nt.textContent='تعذر تجهيز الصورة، جرّب تاني'; }
       busy(b,0); }; });
-    wrap.querySelectorAll('[data-wa]').forEach(function(b){ b.onclick=async function(){ var i=+b.getAttribute('data-wa'); busy(b,1);
+    wrap.querySelectorAll('[data-wa]').forEach(function(b){ b.onclick=async function(){ var i=+b.getAttribute('data-wa'); busy(b,1); stat('wa');
       try{ var b2=await pngBlob(i), f=new File([b2],fname(i)+'.png',{type:'image/png'});
         if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f],text:shareText+'\n'+url}); busy(b,0); return; }catch(e){ if(e&&e.name==='AbortError'){ busy(b,0); return; } } }
       }catch(e){}

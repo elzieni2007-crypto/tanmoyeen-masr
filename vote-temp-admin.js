@@ -17,11 +17,19 @@
       '<button class="btn alt" id="tmp-scan">🔎 افحص المسابقة كلها</button><div id="tmp-out" style="font-size:13px;margin-top:8px"></div>'+
       '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">⏸️ الأصوات المحجوزة تلقائيا (للمراجعة)</summary><button class="btn alt" id="tmp-held" style="margin-top:8px">اعرض المحجوز</button><div id="tmp-hout" style="font-size:12.5px;margin-top:8px"></div></details>'+
       '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">🧾 استبعاد بأكواد الإيصال (بعد الفحص)</summary><p class="muted small" style="margin:6px 0">الصق أكواد الإيصال (كل كود في سطر، أو مفصولة بمسافة أو فاصلة). هتشوف معاينة الأول، والسيرفر بيحفظ نسخة قبل الاستبعاد تقدر ترجّعها.</p><textarea id="tmp-rc" rows="5" dir="ltr" style="width:100%;font-family:monospace;font-size:12px"></textarea><input id="tmp-rw" placeholder="السبب (مثال: حسابات متكررة لنفس الشخص)" style="width:100%;margin-top:6px"><div style="display:flex;gap:6px;margin-top:6px"><button class="btn alt" id="tmp-rp">🔎 معاينة</button><button class="btn" id="tmp-rv" disabled style="background:#b42318">استبعد</button></div><div id="tmp-rm" style="font-size:12.5px;margin-top:6px"></div></details>'+
+      '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">📈 إحصائيات الشهادات</summary><button class="btn alt" id="tmp-cs" style="margin-top:8px">اعرض الإحصائيات</button><div id="tmp-csout" style="font-size:12.5px;margin-top:8px"></div></details>'+
       '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">♻️ النسخ الاحتياطية والاسترجاع</summary><button class="btn alt" id="tmp-bk" style="margin-top:8px">اعرض النسخ</button><div id="tmp-bout" style="font-size:12.5px;margin-top:8px"></div></details>'+
       '</div>');
     document.getElementById('tmp-scan').onclick=scan;
     document.getElementById('tmp-held').onclick=held;
     document.getElementById('tmp-bk').onclick=backups;
+    document.getElementById('tmp-cs').onclick=async function(){ var o=document.getElementById('tmp-csout'); o.textContent='⏳';
+      try{ var r=await PA({action:'certStats'}), T=r.total||{}, g=function(x){return fmt(T[x]||0);};
+        var row=function(t,k){ return '<tr><td><b>'+t+'</b></td><td>'+g(k+'o')+'</td><td>'+g(k+'p')+'</td><td>'+g(k+'d')+'</td><td>'+g(k+'f')+'</td><td>'+g(k+'w')+'</td></tr>'; };
+        o.innerHTML='<table style="width:100%;border-collapse:collapse;text-align:center"><tr style="background:#f4f6f9"><th></th><th>فتح</th><th>صورة</th><th>PDF</th><th>فيسبوك</th><th>واتساب</th></tr>'+row('🏛️ جمعيات','a')+row('🙋 متطوعين','v')+'</table>'+
+          '<p style="margin:8px 0 4px">فتح شهادته: <b>'+fmt(r.opened.a)+'</b> جمعية • <b>'+fmt(r.opened.v)+'</b> متطوع</p>'+
+          '<b>أكتر اللي حمّلوا وشاركوا:</b>'+(r.top||[]).map(function(x){ return '<div style="border-bottom:1px solid #eef2f6;padding:4px 0">'+(x.k==='a'?'🏛️ ':'🙋 ')+esc(x.name)+' <span class="muted">('+esc(x.gov)+')</span> — فتح '+x.o+' • تحميل '+(x.p+x.d)+' • مشاركة '+(x.f+x.w)+'</div>'; }).join('');
+      }catch(e){ o.textContent='❌ '+(e.message||''); } };
     var rcs=function(){ return (document.getElementById('tmp-rc').value.toUpperCase().match(/[A-Z0-9]{6,20}/g)||[]); };
     document.getElementById('tmp-rc').oninput=function(){ document.getElementById('tmp-rv').disabled=true; };
     document.getElementById('tmp-rp').onclick=async function(){ var m=document.getElementById('tmp-rm'), L=rcs(); if(!L.length){ msg(m,'مافيش أكواد.','bad'); return; } m.textContent='⏳';

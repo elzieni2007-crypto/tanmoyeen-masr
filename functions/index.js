@@ -1238,6 +1238,24 @@ exports.onPollVote = onDocumentCreated({document: "poll_votes/{id}", region: "eu
   });
 });
 
+// عداد شهادات استفتاء 2026: فتح وتحميل ومشاركة، من غير أي بيانات عن اللي فتح
+const CERT_EV = {open: "o", png: "p", pdf: "d", fb: "f", wa: "w"};
+exports.certStat = onCall({region: "europe-west1"}, async (request) => {
+  const d = request.data || {};
+  const k = d.k === "v" ? "v" : d.k === "a" ? "a" : "";
+  const id = String(d.id || "");
+  const ev = CERT_EV[String(d.ev || "")];
+  if (!k || !ev || !/^[A-Za-z0-9_-]{6,64}$/.test(id)) return {ok: false};
+  const src = await db.collection(k === "a" ? ASSOC_COL : "poll_candidates").doc(id).get();
+  if (!src.exists) return {ok: false};
+  const inc = FieldValue.increment(1);
+  const b = db.batch();
+  b.set(db.collection("cert_stats").doc(k + "_" + id), {k, id, name: String(src.get("name") || "").slice(0, 150), gov: String(src.get("gov") || "").slice(0, 40), [ev]: inc, at: FieldValue.serverTimestamp()}, {merge: true});
+  b.set(db.collection("cert_stats").doc("_total"), {[k + ev]: inc, at: FieldValue.serverTimestamp()}, {merge: true});
+  await b.commit();
+  return {ok: true};
+});
+
 exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
   assertAdmin(request);
   const d = request.data || {};
@@ -1455,6 +1473,14 @@ exports.pollAdmin = onCall({region: "europe-west1"}, async (request) => {
   }
 
   // تصحيح العداد ليساوي عدد الأصوات المحسوبة فعلا (مع نسخة احتياطية للعدادات القديمة)
+  if (act === "certStats") {
+    const q = await db.collection("cert_stats").get();
+    let total = {}; const rows = [];
+    q.forEach((x) => { if (x.id === "_total") { total = x.data(); return; } const v = x.data(); rows.push({k: v.k, name: v.name || "", gov: v.gov || "", o: v.o || 0, p: v.p || 0, d: v.d || 0, f: v.f || 0, w: v.w || 0}); });
+    delete total.at;
+    rows.sort((a, b) => (b.p + b.d + b.f + b.w) - (a.p + a.d + a.f + a.w) || b.o - a.o);
+    return {total, opened: {a: rows.filter((r) => r.k === "a").length, v: rows.filter((r) => r.k === "v").length}, top: rows.slice(0, 40)};
+  }
   if (act === "fixCounts") {
     const poll = String(d.poll || "");
     if (!/^volunteer\d{4}$/.test(poll)) throw new HttpsError("invalid-argument", "الاستفتاء مش صحيح");

@@ -11,9 +11,10 @@
   var EGP=function(n){return Math.round(+n||0).toLocaleString('en-US')+' ج'};
   var iso=function(d){var x=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return x.toISOString().slice(0,10)};
   var CATS={api:'🤖 Claude API (الذكاء الاصطناعي)',claude:'💬 اشتراك Claude',firebase:'🔥 Firebase / Google Cloud',domain:'🌐 دومين واستضافة',ads:'📣 إعلانات وتسويق',tools:'🧰 أدوات وبرامج',bank:'🏦 عمولات بنكية وتحويل',other:'📦 أخرى'};
-  var KINDS={deposit:'عربون جدية',setup:'رسوم الإعداد',monthly:'اشتراك شهري',quarterly:'اشتراك ربع سنوي',annual:'اشتراك سنوي',gift:'هدية / إعفاء'};
+  var KINDS={deposit:'عربون جدية',setup:'رسوم الإعداد',monthly:'اشتراك شهري',quarterly:'اشتراك ربع سنوي',annual:'اشتراك سنوي',gift:'هدية / إعفاء',grace:'فترة سماح'};
   var GTYPES={setup_waiver:'🏷️ إعفاء تأسيس',free_months:'🎟️ شهور قسايم',goodwill:'🎁 هدايا الأدمن'};
   var isGift=function(x){return x.kind==='gift'};
+  var isDue=function(x){return x.kind==='due'||x.kind==='grace'};/* فترة سماح: مش إيراد */
   var CURS={USD:'دولار',EGP:'جنيه',EUR:'يورو'};
   // أسعار Claude API التقديرية لكل مليون توكن (دولار) — للمقارنة بس، والمدفوع الحقيقي هو اللي بتسجله
   var RATES={full:[4,20],std:[2,10],quick:[0.1,0.5]};
@@ -46,7 +47,7 @@
     S.use=r[2]?r[2].docs.map(function(d){return d.data()}):[];
     S.orgs=r[3]?r[3].docs.map(function(d){var x=d.data();x.id=d.id;return x}):[];S.ai=Object.assign({enabled:true,orgMonthUsd:0,orgDayUsd:0,totalMonthUsd:0},(r[4]&&r[4].exists&&r[4].data())||{});S.rcErr=r[0].err?r[0].err.message:'';S.loaded=true;render()}
 
-  function sums(rg){var gf=S.rc.filter(function(x){return isGift(x)&&x.status!=='void'&&inR(x.date,rg)}),rc=S.rc.filter(function(x){return !isGift(x)&&x.status!=='void'&&inR(x.date,rg)}),ex=S.ex.filter(function(x){return inR(x.date,rg)});
+  function sums(rg){var gf=S.rc.filter(function(x){return isGift(x)&&x.status!=='void'&&inR(x.date,rg)}),rc=S.rc.filter(function(x){return !isGift(x)&&!isDue(x)&&x.status!=='void'&&inR(x.date,rg)}),ex=S.ex.filter(function(x){return inR(x.date,rg)});
     var rev=rc.reduce(function(a,x){return a+(+x.amount||0)},0),exp=ex.reduce(function(a,x){return a+(+x.egp||0)},0);
     var byK={};rc.forEach(function(x){byK[x.kind]=(byK[x.kind]||0)+(+x.amount||0)});var byC={};ex.forEach(function(x){byC[x.cat]=(byC[x.cat]||0)+(+x.egp||0)});
     var assoc={};rc.forEach(function(x){if(x.assoc)assoc[x.assoc]=1});var byG={};gf.forEach(function(x){var k=GTYPES[x.giftType]?x.giftType:'goodwill';byG[k]=(byG[k]||0)+(+x.waivedValue||0)});var waived=gf.reduce(function(a,x){return a+(+x.waivedValue||0)},0);
@@ -56,7 +57,7 @@
       Object.keys(by).forEach(function(t){if(by[t].usd!=null){usd+=+by[t].usd;return}var R=RATES[t]||RATES.full;usd+=((+by[t].in||0)*R[0]+(+by[t].out||0)*R[1])/1e6})});return {usd:usd,calls:calls}}
   function bars(obj,labels){var tot=Object.keys(obj).reduce(function(a,k){return a+obj[k]},0)||1;
     return Object.keys(obj).sort(function(a,b){return obj[b]-obj[a]}).map(function(k){return '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px"><span>'+esc(labels[k]||k)+'</span><b>'+EGP(obj[k])+'</b></div><div class="fpf-bar"><i style="width:'+Math.round(obj[k]/tot*100)+'%"></i></div></div>'}).join('')||'<div class="fpf-m">مفيش</div>'}
-  function monthly(){var M={};S.rc.forEach(function(x){if(x.status==='void'||!x.date||isGift(x))return;var k=x.date.slice(0,7);M[k]=M[k]||{r:0,e:0};M[k].r+=+x.amount||0});
+  function monthly(){var M={};S.rc.forEach(function(x){if(x.status==='void'||!x.date||isGift(x)||isDue(x))return;var k=x.date.slice(0,7);M[k]=M[k]||{r:0,e:0};M[k].r+=+x.amount||0});
     S.ex.forEach(function(x){if(!x.date)return;var k=x.date.slice(0,7);M[k]=M[k]||{r:0,e:0};M[k].e+=+x.egp||0});
     var ks=Object.keys(M).sort().reverse().slice(0,12);if(!ks.length)return '';var cum=0;
     return '<div class="fpf-card"><b style="color:#1a3a6e">📅 شهر بشهر</b><div class="fpf-tw"><table class="fpf-t" style="margin-top:8px"><thead><tr><th>الشهر</th><th>الإيرادات</th><th>المصروفات</th><th>الصافي</th></tr></thead><tbody>'+
@@ -104,7 +105,7 @@
      aiHTML()+
      formHTML()+
      '<div class="fpf-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px"><div class="fpf-card"><b style="color:#1a3a6e">💰 الإيرادات حسب النوع</b>'+bars(s.byK,KINDS)+'</div><div class="fpf-card"><b style="color:#1a3a6e">💸 المصروفات حسب البند</b>'+bars(s.byC,CATS)+'</div></div>'+
-     giftsHTML(s)+
+     giftsHTML(s)+duesHTML()+
      monthly()+
      '<div class="fpf-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="color:#1a3a6e">💸 المصروفات</b><button class="fpf-b" id="fpf-csv">⬇️ تنزيل الفترة Excel (CSV)</button></div><div class="fpf-tw"><table class="fpf-t" style="margin-top:8px"><thead><tr><th>التاريخ</th><th>البند</th><th>الوصف</th><th>المبلغ</th><th>بالجنيه</th><th></th></tr></thead><tbody>'+
        (s.ex.sort(function(a,b){return (b.date||'').localeCompare(a.date||'')}).map(function(x){return '<tr><td>'+esc(x.date)+'</td><td>'+esc(CATS[x.cat]||x.cat)+'</td><td>'+esc(x.desc||'')+(x.ref?'<div class="fpf-m">'+esc(x.ref)+'</div>':'')+'</td><td>'+esc((+x.amt||0).toLocaleString('en-US'))+' '+esc(CURS[x.cur]||x.cur)+(x.cur!=='EGP'?'<div class="fpf-m">× '+esc(x.rate)+'</div>':'')+'</td><td><b>'+EGP(x.egp)+'</b></td><td style="white-space:nowrap"><button class="fpf-b" data-ed="'+esc(x.id)+'">✏️</button> <button class="fpf-b d" data-del="'+esc(x.id)+'">🗑</button></td></tr>'}).join('')||'<tr><td colspan="6" class="fpf-m">مفيش مصروفات مسجلة في الفترة دي</td></tr>')+'</tbody></table></div></div>'+
@@ -119,6 +120,11 @@
       '<div class="fpf-tw"><table class="fpf-t" style="margin-top:8px"><thead><tr><th>التاريخ</th><th>الجمعية</th><th>النوع</th><th>السبب</th><th>المدة</th><th>القيمة</th></tr></thead><tbody>'+
       s.gf.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')}).map(function(x){return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.assoc||'')+'</td><td>'+esc(GTYPES[x.giftType]||'🎁 هدية')+'</td><td>'+esc(x.reason||'')+(x.voucherCode?'<div class="fpf-m" dir="ltr">'+esc(x.voucherCode)+'</div>':'')+'</td><td>'+(x.months?esc(x.months)+' شهر':'')+(x.from||x.to?'<div class="fpf-m">'+esc(x.from||'')+' ← '+esc(x.to||'')+'</div>':'')+'</td><td><b>'+EGP(x.waivedValue)+'</b></td></tr>'}).join('')+
       '</tbody></table></div></div>'}
+  // فترات السماح (الوضع الحالي): عدد بس من غير مبالغ
+  function duesHTML(){var today=iso(new Date()),L=S.rc.filter(function(x){return x.kind==='grace'&&x.status==='open'}),late=L.filter(function(x){return x.to&&x.to<today});
+    return '<div class="fpf-card" style="border-color:#e8a35c;background:#fff8f0"><b style="color:#b4590a">⏳ فترات سماح مفتوحة</b><div class="fpf-kpis" style="margin:8px 0 0"><div class="fpf-k"><b>'+L.length+'</b><span>مفتوحة</span></div><div class="fpf-k"><b class="'+(late.length?'fpf-neg':'')+'">'+late.length+'</b><span>خلص سماحها ولسه ما دفعتش</span></div></div>'+
+      (L.length?'<div class="fpf-tw"><table class="fpf-t" style="margin-top:8px"><thead><tr><th>الجمعية</th><th>الأيام</th><th>لحد</th></tr></thead><tbody>'+L.sort(function(a,b){return String(a.to).localeCompare(String(b.to))}).map(function(x){var lt=x.to<today;return '<tr><td>'+esc(x.assoc||'')+'</td><td>'+esc(x.days)+' يوم</td><td class="'+(lt?'fpf-neg':'')+'">'+esc(x.to)+(lt?' · خلص':'')+'</td></tr>'}).join('')+'</tbody></table></div>':'')+
+      '<div class="fpf-m" style="margin-top:6px">أيام السماح مجاملة ومابتتحسبش في الإيرادات.</div></div>'}
   function calc(){var a=+String(g('fpf-amt').value).replace(/[^\d.]/g,'')||0,r=g('fpf-cur').value==='EGP'?1:(+String(g('fpf-rate').value).replace(/[^\d.]/g,'')||0);if(g('fpf-cur').value==='EGP')g('fpf-rate').value=1;g('fpf-egp').value=a&&r?Math.round(a*r*100)/100:''}
   function bind(){document.querySelectorAll('#fpf-body [data-per]').forEach(function(b){b.onclick=function(){S.per=b.dataset.per;render()}});
     ['fpf-from','fpf-to'].forEach(function(id){var x=g(id);if(x)x.onchange=function(){S[id==='fpf-from'?'from':'to']=x.value;render()}});

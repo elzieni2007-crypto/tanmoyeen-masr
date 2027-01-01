@@ -17,7 +17,10 @@
   const money=n=>(+n||0).toLocaleString('en-US',{maximumFractionDigits:2});
   const iso=dt=>{const z=new Date(dt.getTime()-dt.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)};
   const dateAr=s=>{if(!s)return '';const d=new Date(s+'T12:00:00');return isNaN(d)?s:d.toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})};
-  const addMonths=(s,m)=>{const d=new Date(s+'T12:00:00');d.setMonth(d.getMonth()+m);d.setDate(d.getDate()-1);return iso(d)};
+  // مدة الإيصال: من from لحد اليوم اللي قبل نفس التاريخ بعد m شهر (شهر كامل سواء 28 أو 30 أو 31 يوم).
+  // ولو اليوم ده مش موجود في الشهر (مثلا 31 يناير ← فبراير) بتخلص في آخر يوم في الشهر
+  const addMonths=(s,m)=>{const d=new Date(s+'T12:00:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    if(day>last){d.setDate(last);return iso(d)}d.setDate(day-1);return iso(d)};
 
   // ===== المبلغ بالحروف =====
   const U=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
@@ -88,7 +91,7 @@
     if(!document.getElementById('tmr-font')){const l=document.createElement('link');l.id='tmr-font';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap';document.head.appendChild(l)}}
 
   function html(r,qr){
-    const k=KINDS[r.kind]||KINDS.deposit;const sub=!!k.m;
+    const k=KINDS[r.kind]||KINDS.deposit;const sub=!!(k.m||r.actMonths);
     const code=String(r.token||'').slice(0,8).toUpperCase().replace(/(.{4})(.{4})/,'$1-$2')||'—';
     const signedAt=r.issuedAtTxt||'';
     return `<div class="tmr-pg">${r.status==='void'?'<div class="tmr-void">ملغي</div>':(!r.no?'<div class="tmr-draft">مسودة</div>':'')}
@@ -134,11 +137,11 @@ ${r.note==null||String(r.note).trim()?`<div class="tmr-note">${esc(r.note==null?
   // ===== الإصدار والإلغاء =====
   function token(){const a=new Uint8Array(12);crypto.getRandomValues(a);return Array.from(a,b=>('0'+b.toString(16)).slice(-2)).join('')}
   function publicCopy(r){return {no:r.no,date:r.date,assoc:r.assoc,regNumber:r.regNumber||'',amount:+r.amount,amountWords:amountWords(r.amount),kind:r.kind,kindLabel:(KINDS[r.kind]||{}).t||'',
-    from:(KINDS[r.kind]||{}).m?(r.from||''):'',to:(KINDS[r.kind]||{}).m?(r.to||''):'',method:r.method,methodLabel:METHODS[r.method]||'',quoteNo:r.quoteNo||'',signer:SIGNER,issuer:ISSUER,code:String(r.token).slice(0,8).toUpperCase(),
+    from:((KINDS[r.kind]||{}).m||r.actMonths)?(r.from||''):'',to:((KINDS[r.kind]||{}).m||r.actMonths)?(r.to||''):'',method:r.method,methodLabel:METHODS[r.method]||'',quoteNo:r.quoteNo||'',signer:SIGNER,issuer:ISSUER,code:String(r.token).slice(0,8).toUpperCase(),
     issuedAtTxt:r.issuedAtTxt,note:String(r.note==null?NOTE:r.note).slice(0,600),status:r.status||'valid'}}
   function cairoNow(){try{return new Date().toLocaleString('en-GB',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',','')}catch(e){return new Date().toISOString().slice(0,16).replace('T',' ')}}
   async function issue(r){
-    if(!(KINDS[r.kind]||{}).m){r.from='';r.to=''}
+    if(!(KINDS[r.kind]||{}).m&&!r.actMonths){r.from='';r.to=''}
     const y=(r.date||iso(new Date())).slice(0,4);const cRef=db.collection('receipt_counters').doc(y);const tok=token();
     const no=await db.runTransaction(async tx=>{const s=await tx.get(cRef);const n=(s.exists?(+s.data().n||0):0)+1;
       const no='TM-RC-'+y+'-'+String(n).padStart(3,'0');
@@ -154,6 +157,43 @@ ${r.note==null||String(r.note).trim()?`<div class="tmr-note">${esc(r.note==null?
   // ===== الحسابات من عرض السعر =====
   // جمعية معفية بقسيمة: الجدية هي أول شهر اشتراك ومش بتتخصم من رسوم إعداد
   function depSt(q){return (q&&q.voucher&&q.voucher.exempt)?'أول شهر اشتراك في منصة الفرص والمنح لتأكيد الحجز، يُحتسب من الاشتراك (رسوم الإعداد معفاة بقسيمة هدية '+String(q.voucher.code||'')+')':KINDS.deposit.st}
+  // ===== الإيصال بيفعّل المدة (للأدمن بس) =====
+  // الإيصالات اللي بتفعّل: الشهري والربع سنوي والسنوي، والجدية لو الحجز معفي بقسيمة (= أول شهر اشتراك)
+  const exemptQ=q=>!!(q&&q.voucher&&q.voucher.exempt);
+  function actM(kind,q){const k=KINDS[kind]||{};return k.m||(kind==='deposit'&&exemptQ(q)?1:0)}
+  const nextDay=s=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+1);return iso(d)};
+  const endOf=s=>new Date(s+'T23:59:00');
+  const toDt=t=>t&&t.toDate?t.toDate():(t?new Date(t):null);
+  const who=()=>String((firebase.auth().currentUser||{}).email||'');
+  async function findOrg(b,r,opts){if(opts.org&&opts.org.id)return opts.org;
+    const id=r.orgId||b.orgId;if(id){const s=await db.collection('orgs').doc(id).get();if(s.exists)return Object.assign({id:s.id},s.data())}
+    if(b.id&&!b._pseudo){const qs=await db.collection('orgs').where('waitlistId','==',b.id).limit(1).get();if(!qs.empty)return Object.assign({id:qs.docs[0].id},qs.docs[0].data())}
+    return null}
+  async function openGraces(orgId){const qs=await db.collection('receipts').where('orgId','==',orgId).get();
+    return qs.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>x.kind==='grace'&&x.status==='open')}
+  async function activate(r,b,opts){const q=b.quote||{},m=actM(r.kind,q);if(!m||!r.from||!r.to)return '';
+    const FVx=firebase.firestore.FieldValue,today=iso(new Date()),org=await findOrg(b,r,opts),RR=db.collection('receipts').doc(r.no);
+    if(!org){if(!b.id||b._pseudo)return '';
+      const pa={receiptNo:r.no,from:r.from,to:r.to,months:m,at:today,by:who()};
+      const bt=db.batch();bt.update(db.collection('funding_waitlist').doc(b.id),{pendingActivation:pa,updatedAt:FVx.serverTimestamp()});bt.update(RR,{activation:{pending:true,bookingId:b.id,from:r.from,to:r.to,at:today,by:who()}});await bt.commit();
+      r.activation={pending:true,bookingId:b.id,from:r.from,to:r.to};return '⏳ مفيش حساب للجمعية لسه: المدة ('+r.from+' ← '+r.to+') هتتطبق أول ما تعمل الحساب'}
+    const cur=toDt(org.paidUntil),nu=endOf(r.to),same=!!cur&&iso(cur)===r.to,apply=!cur||(nu>cur&&!same);
+    // same = المدة كانت متفعلة بالفعل لنفس التاريخ (مثلا مد لحين السداد) والإيصال غطّاها
+    const act={orgId:org.id,from:r.from,to:r.to,prevUntil:cur?iso(cur):'',applied:apply,covered:same,at:today,by:who()};
+    const bt=db.batch();
+    if(apply){const up=Object.assign({paidUntil:firebase.firestore.Timestamp.fromDate(nu),status:'active',updatedAt:FVx.serverTimestamp()},opts.orgExtra||{});bt.update(db.collection('orgs').doc(org.id),up)}
+    // فترة السماح المفتوحة بتتقفل بالإيصال (أيامها مجاملة ومابتتخصمش)
+    const dm=[];for(const g of await openGraces(org.id)){bt.update(db.collection('receipts').doc(g.id),{status:'closed',receiptNo:r.no,closedAt:FVx.serverTimestamp(),updatedAt:FVx.serverTimestamp()});dm.push('اتقفلت فترة السماح ('+(g.days||0)+' يوم)')}
+    bt.update(RR,{orgId:org.id,activation:act});await bt.commit();r.orgId=org.id;r.activation=act;
+    if(!apply&&!same)alert('⚠️ مدة الإيصال لحد '+r.to+' أقل من اشتراك الجمعية الحالي (لحد '+iso(cur)+').\nالاشتراك ما اتقصرش وفضل زي ما هو.');
+    return (apply?'✅ الحساب اتفعل لحد '+r.to:same?'✅ المدة لحد '+r.to+' كانت متفعلة والإيصال غطّاها':'ℹ️ الاشتراك ما اتغيرش')+(dm.length?' · '+dm.join(' · '):'')}
+  // إلغاء إيصال كان مفعّل مدة: المدة ما بتتغيرش لوحدها، والأدمن يقرر يرجعها
+  async function revertActivation(r){const a=r.activation||{};if(!a.applied||!a.orgId)return false;
+    const s=await db.collection('orgs').doc(a.orgId).get();if(!s.exists)return false;const cur=toDt(s.data().paidUntil);
+    if(!confirm('⚠️ الحساب متفعل بمدة مربوطة بالإيصال '+r.no+' اللي اتلغى (لحد '+a.to+').\nالاشتراك دلوقتي لحد '+(cur?iso(cur):'—')+'.\n\nترجّع المدة لـ '+(a.prevUntil||'—')+'؟\nOK = ارجع المدة · Cancel = سيبها زي ما هي'))return false;
+    if(!a.prevUntil){alert('مفيش تاريخ قديم مسجل، عدّل المدة من كارت الجمعية');return false}
+    const bt=db.batch();bt.update(db.collection('orgs').doc(a.orgId),{paidUntil:firebase.firestore.Timestamp.fromDate(endOf(a.prevUntil)),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    bt.update(db.collection('receipts').doc(r.no),{'activation.reverted':true,'activation.revertedAt':iso(new Date()),'activation.revertedBy':who()});await bt.commit();a.reverted=true;return true}
   function paidOf(list,kinds){return (list||[]).filter(x=>x.status!=='void'&&kinds.indexOf(x.kind)>=0).reduce((s,x)=>s+(+x.amount||0),0)}
   function suggest(kind,q,list){q=q||{};const setup=+q.setup||0,monthly=+q.monthly||0,dep=+q.deposit||0;
     if(kind==='deposit')return dep;
@@ -172,7 +212,11 @@ ${r.note==null||String(r.note).trim()?`<div class="tmr-note">${esc(r.note==null?
     const today=iso(new Date());
     const r=existing?Object.assign({},existing):{bookingId:b.id,assoc:b.orgName||q.assoc||'',regNumber:b.regNumber||'',payer:b.contactName||q.contact||'',payerTitle:'',
       quoteNo:q.no||'',note:NOTE,date:today,kind:list.some(x=>x.kind==='deposit'&&x.status!=='void')?'setup':'deposit',method:'bank',ref:'',from:today,to:'',statement:''};
-    if(!existing){r.amount=suggest(r.kind,q,list);r.to=addMonths(r.from,1)}
+    // from الافتراضي: اليوم اللي بعد آخر تاريخ الحساب واصل له (حتى لو فيه فترة سماح) لو لسه ما انتهاش، وإلا النهارده
+    const cur=opts.org?toDt(opts.org.paidUntil):null;let fromTouched=false;
+    const defFrom=()=>cur&&iso(cur)>=today?nextDay(iso(cur)):today;
+    const setAct=()=>{r.actMonths=actM(r.kind,q);if(r.actMonths&&!fromTouched){r.from=defFrom();r.to=(opts.to&&!opts._toUsed)?opts.to:addMonths(r.from,r.actMonths);opts._toUsed=true}};
+    if(!existing){if(!r.orgId)r.orgId=b.orgId||(opts.org&&opts.org.id)||'';if(opts.kind&&KINDS[opts.kind])r.kind=opts.kind;r.amount=suggest(r.kind,q,list);r.to=addMonths(r.from,1);setAct()}
     const issued=()=>!!r.no;
     const ov=document.createElement('div');ov.className='tmr-ov';
     ov.innerHTML=`<div class="tmr-sh" role="dialog" aria-label="إيصال استلام"><div class="tmr-top"><h2></h2><button type="button" data-x aria-label="إغلاق">×</button></div>
@@ -199,7 +243,7 @@ ${r.note==null||String(r.note).trim()?`<div class="tmr-note">${esc(r.note==null?
     let qr='';
     const render=()=>{const k=KINDS[r.kind]||KINDS.deposit;if(!r.statement||r.statement===depSt(q)||Object.values(KINDS).some(x=>x.st===r.statement))r.statement=(r.kind==='deposit'||!KINDS[r.kind])?depSt(q):k.st;
       r.remainingTxt=remainingTxt(r,q,list);
-      ov.querySelectorAll('[data-sub]').forEach(x=>x.style.display=k.m?'':'none');ov.querySelector('[data-ref]').style.display=r.method==='cash'?'none':'';
+      ov.querySelectorAll('[data-sub]').forEach(x=>x.style.display=(k.m||r.actMonths)?'':'none');ov.querySelector('[data-ref]').style.display=r.method==='cash'?'none':'';
       ov.querySelectorAll('[data-k]').forEach(el=>{if(document.activeElement!==el)el.value=r[el.dataset.k]??'';el.disabled=issued()});
       $('#tmrF').style.display=issued()?'none':'';
       $('.tmr-top h2').textContent=issued()?('إيصال '+r.no+(r.status==='void'?' · ملغي':'')):'إيصال استلام جديد';
@@ -209,8 +253,8 @@ ${r.note==null||String(r.note).trim()?`<div class="tmr-note">${esc(r.note==null?
         :`<button type="button" data-a="pdf" style="background:#1b6fa8;color:#fff">تحميل PDF</button><button type="button" data-a="wa" style="background:#178a5c;color:#fff">إرسال واتساب</button><button type="button" data-a="mail" style="background:#178a5c;color:#fff">إرسال بالإيميل</button><button type="button" data-a="link" style="background:#eaf5fc;color:#0e2a44">نسخ رابط التحقق</button>`+(r.status!=='void'?`<button type="button" data-a="void" style="background:#fdecec;color:#b42318;flex:0 0 auto;min-width:90px">إلغاء</button>`:'')};
     ov.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.k;let v=el.value;if(k==='amount')v=+v||0;
       const prevKind=r.kind;r[k]=v;
-      if(k==='kind'&&v!==prevKind){r.amount=suggest(v,q,list);r.statement='';if(KINDS[v].m)r.to=addMonths(r.from||today,KINDS[v].m)}
-      if(k==='from'&&KINDS[r.kind].m)r.to=addMonths(v,KINDS[r.kind].m);
+      if(k==='kind'&&v!==prevKind){r.amount=suggest(v,q,list);r.statement='';r.actMonths=actM(v,q);if(r.actMonths){if(!fromTouched)r.from=defFrom();r.to=addMonths(r.from||today,r.actMonths)}}
+      if(k==='from'){fromTouched=true;if(actM(r.kind,q))r.to=addMonths(v,actM(r.kind,q))}
       render()}));
     window.addEventListener('resize',render,{once:true});
     const waText=()=>`السلام عليكم،\nمرفق إيصال استلام رقم ${r.no} بمبلغ ${money(r.amount)} ج.م (${(KINDS[r.kind]||{}).t}) من ${r.assoc}.\nتقدروا تتأكدوا من صحة الإيصال من الرابط ده:\n${VERIFY+r.token}\n\nشكرًا لكم،\n${ISSUER}`;
@@ -222,7 +266,8 @@ ${r.note==null||String(r.note).trim()?`<div class="tmr-note">${esc(r.note==null?
         if(r.method!=='cash'&&!r.ref&&!confirm('مفيش مرجع تحويل. تكمل من غيره؟'))return;
         if(!confirm(`هيتصدر إيصال بمبلغ ${money(r.amount)} ج.م (${KINDS[r.kind].t}) لـ ${r.assoc}.\nبعد الإصدار مش هينفع يتعدل، ولو فيه غلط بيتلغي ويتعمل غيره.\nتكمل؟`))return;
         btn.disabled=true;msg('بيصدر الإيصال…');
-        try{await issue(r);qr=await qrData(VERIFY+r.token).catch(()=>'');render();msg('✅ اتصدر الإيصال '+r.no);try{opts.onChange&&opts.onChange(r)}catch(e){}}
+        try{await issue(r);let am='';try{am=await activate(r,b,opts)}catch(ae){console.warn('activate',ae);am='⚠️ الإيصال اتصدر بس تفعيل المدة فشل: '+((ae&&ae.message)||ae)+' · فعّلها من كارت الجمعية'}
+          qr=await qrData(VERIFY+r.token).catch(()=>'');render();msg('✅ اتصدر الإيصال '+r.no+(am?' · '+am:''));try{opts.onChange&&opts.onChange(r)}catch(e){}}
         catch(err){console.warn(err);btn.disabled=false;msg(err&&err.code==='permission-denied'?'❌ انشر قواعد Firestore الجديدة (receipts)':'❌ '+((err&&err.message)||err))}
         return}
       if(a==='pdf'){btn.disabled=true;try{msg('بيجهّز ملف PDF…');const bl=await buildPdf(r);await deliver(r,bl);msg('اتحمّل: '+fileName(r))}catch(err){console.warn(err);msg('❌ معرفناش نجهز الملف: '+((err&&err.message)||err))}finally{btn.disabled=false}return}
@@ -230,9 +275,12 @@ ${r.note==null||String(r.note).trim()?`<div class="tmr-note">${esc(r.note==null?
       if(a==='mail'){const em=b.orgEmail||b.contactEmail||'';location.href=`mailto:${encodeURIComponent(em)}?subject=${encodeURIComponent('إيصال استلام '+r.no+' - '+ISSUER)}&body=${encodeURIComponent(waText())}`;msg('اتفتح الإيميل ✅ ارفق ملف PDF اللي حمّلته.');return}
       if(a==='link'){const u=VERIFY+r.token;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>msg('✅ اتنسخ رابط التحقق'),()=>prompt('رابط التحقق',u));return}
       if(a==='void'){const why=prompt('سبب إلغاء الإيصال '+r.no+' (هيفضل في السجل برقمه ومكتوب عليه ملغي):');if(why===null)return;
-        try{await voidReceipt(r,why);render();msg('اتلغى الإيصال '+r.no);try{opts.onChange&&opts.onChange(r)}catch(e){}}catch(err){msg('❌ '+((err&&err.message)||err))}}});
+        try{await voidReceipt(r,why);render();let rv='';
+          if(r.activation&&r.activation.applied&&!r.activation.reverted){try{rv=(await revertActivation(r))?' · المدة رجعت لـ '+r.activation.prevUntil:' · ⚠️ الحساب لسه متفعل بمدة الإيصال ده، تقدر ترجعها من كارت الجمعية'}catch(e){rv=' · ❌ '+e.message}}
+          if(r.activation&&r.activation.pending&&r.activation.bookingId){try{await db.collection('funding_waitlist').doc(r.activation.bookingId).update({pendingActivation:firebase.firestore.FieldValue.delete()})}catch(e){}}
+          msg('اتلغى الإيصال '+r.no+rv);try{opts.onChange&&opts.onChange(r)}catch(e){}}catch(err){msg('❌ '+((err&&err.message)||err))}}});
     render();
     if(issued())qrData(VERIFY+r.token).then(x=>{qr=x;render()}).catch(()=>{});
   }
-  window.TMReceipt={NOTE,open,amountWords,KINDS,METHODS,_html:html,_buildPdf:buildPdf};
+  window.TMReceipt={NOTE,open,amountWords,KINDS,METHODS,_html:html,_buildPdf:buildPdf,actM,revertActivation};
 })();

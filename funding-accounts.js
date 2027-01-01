@@ -14,7 +14,8 @@
   var toD=function(t){return t&&t.toDate?t.toDate():(t?new Date(t):null)};
   var fmt=function(d){return d?d.toLocaleDateString('ar-EG-u-nu-latn',{year:'numeric',month:'short',day:'numeric'}):'—'};
   var ymd=function(d){return d?new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10):''};
-  var addMonths=function(base,n){var d=new Date(Math.max(Date.now(),base?base.getTime():0));d.setMonth(d.getMonth()+n);d.setHours(23,59,0,0);return d};
+  // + شهر: نفس اليوم في الشهر اللي بعده، ولو مش موجود (31 يناير) آخر يوم في الشهر (28/29 فبراير) بدل ما يعدّي لمارس
+  var addMonths=function(base,n){var d=new Date(Math.max(Date.now(),base?base.getTime():0)),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));d.setHours(23,59,0,0);return d};
   var S={orgs:[],wait:[],mem:{},q:'',f:'',trial:{},tab:'paid'};
   var isTr=function(o){return o.plan==='trial'};
   var ROLE={owner:'مدير الحساب',editor:'مُعِد',reviewer:'مراجع'};
@@ -36,13 +37,17 @@
     var email=String(d.email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('الإيميل مش صحيح');
     if(!d.name)throw new Error('اكتب اسم الجمعية');if(!d.until)throw new Error('حدد تاريخ انتهاء الاشتراك');
     var orgId=db.collection('orgs').doc().id,by=(auth.currentUser&&auth.currentUser.email)||'',now=FV().serverTimestamp(),O=db.collection('orgs').doc(orgId);
+    // إيصال اتصدر قبل ما الحساب يتعمل: مدته بتتطبق تلقائي (من غير ما تقصّر التاريخ اللي اخترته)
+    var PW=d.waitlistId?(S.wait||[]).find(function(w){return w.id===d.waitlistId}):null,PA=PW&&PW.pendingActivation&&PW.pendingActivation.to?PW.pendingActivation:null;
+    if(PA){var pe=new Date(PA.to+'T23:59:00');if(pe>d.until)d.until=pe}
     await O.set({name:d.name,email:email,phone:d.phone||'',gov:d.gov||'',regNumber:d.regNumber||'',contactName:d.contactName||'',ownerUid:'',seats:+d.seats||3,
       status:'active',paidUntil:TS(d.until),notes:d.notes||'',waitlistId:d.waitlistId||'',createdAt:now,updatedAt:now,createdBy:by});
     var r;try{r=await team({action:'add',orgId:orgId,email:email,name:d.contactName||'',role:'owner'})}
     catch(e){try{await O.delete()}catch(_){}throw e}
     // رابط كلمة المرور بيتبعت من إيميل المنصة. لو الإرسال من السيرفر فشل نبعت بإيميل Firebase
     if(!r.existed&&!r.mailed){auth.languageCode='ar';await auth.sendPasswordResetEmail(email,{url:PORTAL_URL})}
-    if(d.waitlistId){try{await db.collection('funding_waitlist').doc(d.waitlistId).update({status:'active',orgId:orgId,updatedAt:FV().serverTimestamp()})}catch(e){}}
+    if(d.waitlistId){try{var wu={status:'active',orgId:orgId,updatedAt:FV().serverTimestamp()};if(PA)wu.pendingActivation=FV().delete();await db.collection('funding_waitlist').doc(d.waitlistId).update(wu)}catch(e){}}
+    if(PA){try{await db.collection('receipts').doc(PA.receiptNo).update({orgId:orgId,activation:{orgId:orgId,from:PA.from,to:PA.to,prevUntil:'',applied:true,at:ymd(new Date()),by:by,onCreate:true}})}catch(e){console.warn('pendingActivation',e)}}
     S.lastExisted=!!r.existed;
     return orgId}
   // ---------- منع تكرار الجمعية: نفس رقم الإشهار أو الاسم أو الموبايل ----------
@@ -183,7 +188,7 @@
     var other=q?S.orgs.filter(function(o){return (tr?!isTr(o):isTr(o))&&qm(o)}).length:0;
     var hint=other?'<div class="fpa-m" style="text-align:center;padding:6px 0 10px">فيه '+other+' نتيجة كمان في تبويب «'+(tr?'الحسابات المفعلة':'الحسابات التجريبية')+'» <button type="button" class="fpa-b" data-tabgo="'+(tr?'paid':'trial')+'" style="padding:3px 10px">افتحه</button></div>':'';
     if(!rows.length)return '<div class="fpa-m" style="text-align:center;padding:20px">مفيش حسابات '+(tr?'تجريبية':'مفعلة')+(q||S.f?' بالفلتر ده':' لسه')+'</div>'+hint;
-    return hint+listRows(rows)}
+    return (tr?'':gracesHTML())+hint+listRows(rows)}
   function listRows(rows){
     return rows.map(function(o){var st=state(o),until=toD(o.paidUntil);if(isTr(o)&&st.k==='exp')st=Object.assign({},st,{t:'التجربة خلصت'});
       return '<div class="fpa-card" data-org="'+o.id+'"><div class="fpa-row" style="justify-content:space-between"><div><b style="font-size:15px">'+esc(o.name)+'</b> <span class="fpa-pill" style="color:'+st.c+';background:'+st.bg+'">'+st.t+'</span>'+(o.plan==='trial'?' <span class="fpa-pill" style="color:#6b4a00;background:#fff1c7">🧪 تجريبي</span>':'')+(o.plan==='trial'&&o.hot?' <span class="fpa-pill" style="color:#b33a3a;background:#fde8e1">🔥 ساخن</span>':'')+
@@ -194,7 +199,7 @@
         (o.status==='active'?'<button class="fpa-b r" data-off>⏸ إيقاف الحساب</button>':'<button class="fpa-b g" data-on>▶ تشغيل الحساب</button>')+
         '<button class="fpa-b" data-reset>🔑 إرسال رابط كلمة المرور</button><button class="fpa-b" data-rlink>📋 انسخ رابط كلمة المرور</button>'+
         '<a class="fpa-b" style="text-decoration:none;background:#f3e8ff;color:#7c3aed" target="_blank" rel="noopener" href="'+PORTAL_URL+'app.html?org='+encodeURIComponent(o.id)+'">🛠 دعم فني: افتح حسابهم</a></div>'+
-        rcHTML(bk(o))+giftHTML(o)+
+        originHTML(o)+rcHTML(wOf(o))+giftHTML(o)+ledgerHTML(o)+
         teamHTML(o)+
         '<div class="fpa-row" style="margin-top:8px"><input class="fpa-in" data-notes placeholder="ملاحظات الأدمن (رقم الإيصال، طريقة الدفع…)" value="'+esc(o.notes||'')+'"></div></div>'}).join('')}
   // إيصالات السداد (نفس الإيصالات اللي في «حجز منصة المنح» — مصدر واحد، فأي تعديل بيظهر في المكانين)
@@ -223,13 +228,16 @@
     bookingId:(w&&w.id)||'',orgId:o.id,assoc:o.name||'',date:ymd(new Date()),issuedBy:String((firebase.auth().currentUser||{}).email||''),issuedAt:FV().serverTimestamp(),source:'admin'}}
   // اختيار «مدفوع ولا هدية؟» قبل المد
   function payOrGift(title){return new Promise(function(res){var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
-    ov.innerHTML='<div style="background:#fff;border-radius:16px;padding:18px;max-width:340px;width:100%;font-family:Cairo,sans-serif;text-align:center"><b style="font-size:15px;color:#11243a">'+esc(title)+'</b><div class="fpa-m" style="margin:6px 0 14px">المد ده مدفوع ولا هدية؟</div>'+
-      '<div style="display:flex;gap:8px"><button data-c="paid" style="flex:1;padding:11px;border:none;border-radius:10px;background:#0a8f6a;color:#fff;font:inherit;font-weight:800;cursor:pointer">💰 مدفوع</button><button data-c="gift" style="flex:1;padding:11px;border:none;border-radius:10px;background:#7a5200;color:#fff;font:inherit;font-weight:800;cursor:pointer">🎁 هدية</button></div>'+
+    ov.innerHTML='<div style="background:#fff;border-radius:16px;padding:18px;max-width:340px;width:100%;font-family:Cairo,sans-serif;text-align:center"><b style="font-size:15px;color:#11243a">'+esc(title)+'</b><div class="fpa-m" style="margin:6px 0 14px">المد ده نوعه إيه؟</div>'+
+      '<div style="display:flex;flex-direction:column;gap:8px"><button data-c="paid" style="padding:11px;border:none;border-radius:10px;background:#0a8f6a;color:#fff;font:inherit;font-weight:800;cursor:pointer">💰 مدفوع (بإيصال)</button><button data-c="gift" style="padding:11px;border:none;border-radius:10px;background:#7a5200;color:#fff;font:inherit;font-weight:800;cursor:pointer">🎁 هدية</button><button data-c="grace" style="padding:11px;border:none;border-radius:10px;background:#b4590a;color:#fff;font:inherit;font-weight:800;cursor:pointer">⏳ فترة سماح (لحد ما تحوّل)</button></div>'+
       '<button data-c="" style="margin-top:10px;padding:8px 14px;border:none;background:#eef2f7;border-radius:10px;font:inherit;cursor:pointer">إلغاء</button></div>';
     ov.onclick=function(e){var c=e.target.getAttribute&&e.target.getAttribute('data-c');if(c===null&&e.target!==ov)return;ov.remove();res(c||null)};document.body.appendChild(ov)})}
   // مد الاشتراك (مدفوع أو هدية). الهدية بتتسجل مع المد في نفس الـ batch
-  async function extend(o,d,x,msg){var kind=await payOrGift('مد «'+(o.name||'')+'» لحد '+fmt(d));if(!kind)return;
-    if(kind==='paid'){upd(o.id,x,msg);return}
+  async function extend(o,d,x,msg,n){var kind=await payOrGift('مد «'+(o.name||'')+'» لحد '+fmt(d));if(!kind)return;
+    // مدفوع: الإيصال هو اللي بيفعّل المدة (ولو تجريبي، التحويل لـ paid بيتطبق مع الإيصال)
+    if(kind==='paid'){var extra={plan:x.plan,seats:x.seats};Object.keys(extra).forEach(function(k){if(extra[k]===undefined)delete extra[k]});
+      openRc(wOf(o),n?{kind:n===3?'quarterly':n===12?'annual':'monthly',orgExtra:extra}:{kind:'monthly',to:ymd(d),orgExtra:extra});return}
+    if(kind==='grace'){var ex2={};if(x.plan)ex2.plan=x.plan;if(x.seats)ex2.seats=x.seats;grace(o,ex2);return}
     var reason=prompt('سبب الهدية',DEF_GIFT);if(reason===null)return;reason=reason.trim()||DEF_GIFT;
     var start=new Date(Math.max(Date.now(),(toD(o.paidUntil)||new Date(0)).getTime())),months=Math.max(1,Math.round((d-start)/(30.44*864e5)));
     var id='GIFT-ADM-'+o.id+'-'+Date.now(),G=giftDoc(o,id,{months:months,from:ymd(start),to:ymd(d),reason:reason});
@@ -237,6 +245,65 @@
     try{await b.commit();Object.keys(x).forEach(function(k){if(k!=='updatedAt')o[k]=x[k]});G.issuedAt=new Date();(S.gifts=S.gifts||[]).push(G);T('🎁 '+msg+' · اتسجلت هدية '+months+' شهر');render()}
     catch(e){T('❌ '+(e.code==='permission-denied'?'مش مسموح: اتأكد إنك داخل بحساب الأدمن':e.message))}}
   // تسجيل هدية من غير ما يتمد الاشتراك (المدة اتمدت قبل كده). الـ id ثابت لكل جمعية وسبب، فالدوسة التانية مش بتكرر
+  // ===== ⏳ فترة سماح: مد بالأيام لحد ما الجمعية تحوّل (مجاملة). حركة في receipts بـ kind 'grace' (للأدمن بس، من غير مبلغ ولا رقم ولا نسخة عامة) =====
+  function addD(s,n){var d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return ymd(d)}
+  function graceLate(x){return x.status==='open'&&x.to&&x.to<ymd(new Date())}
+  function gracesOf(o){var w=bk(o);return (S.graces||[]).filter(function(x){return x.orgId===o.id||(w&&x.bookingId&&x.bookingId===w.id)})}
+  function openGrace(o){return gracesOf(o).filter(function(x){return x.status==='open'}).sort(function(a,b){return String(b.to).localeCompare(String(a.to))})[0]||null}
+  function yearGraceDays(o){var y=String(new Date().getFullYear());return gracesOf(o).filter(function(x){return String(x.from||x.date||'').slice(0,4)===y||String(x.to||'').slice(0,4)===y}).reduce(function(a,x){return a+(+x.days||0)},0)}
+  function chooseDays(title){return new Promise(function(res){var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+    var bt=function(n){return '<button data-d="'+n+'" style="flex:1;padding:11px;border:none;border-radius:10px;background:#b4590a;color:#fff;font:inherit;font-weight:800;cursor:pointer">'+n+' يوم</button>'};
+    ov.innerHTML='<div style="background:#fff;border-radius:16px;padding:18px;max-width:340px;width:100%;font-family:Cairo,sans-serif;text-align:center"><b style="font-size:15px;color:#11243a">'+esc(title)+'</b><div class="fpa-m" style="margin:6px 0 14px">كام يوم سماح لحد ما الجمعية تحوّل؟</div>'+
+      '<div style="display:flex;gap:8px">'+bt(7)+bt(10)+bt(14)+'</div><div style="display:flex;gap:8px;margin-top:8px"><input data-n type="number" min="1" max="90" inputmode="numeric" placeholder="عدد تاني" style="flex:1;padding:9px;border:1.5px solid #dde6f0;border-radius:10px;font:inherit"><button data-d="x" style="padding:9px 14px;border:none;border-radius:10px;background:#11243a;color:#fff;font:inherit;font-weight:800;cursor:pointer">تمام</button></div>'+
+      '<button data-d="" style="margin-top:10px;padding:8px 14px;border:none;background:#eef2f7;border-radius:10px;font:inherit;cursor:pointer">إلغاء</button></div>';
+    ov.onclick=function(e){var v=e.target.getAttribute&&e.target.getAttribute('data-d');if(v===null&&e.target!==ov)return;if(v==='x'){v=parseInt(ov.querySelector('[data-n]').value,10);if(!(v>0&&v<=90)){T('اكتب عدد أيام من 1 لـ 90');return}}ov.remove();res(+v||0)};document.body.appendChild(ov)})}
+  // سماح جديد أو زيادة أيام على السماح المفتوح (نفس الحركة بتتحدث). على orgs بيتكتب paidUntil وstatus بس
+  async function grace(o,extra){var days=await chooseDays('فترة سماح لـ «'+(o.name||'')+'»');if(!days)return;
+    var cur=toD(o.paidUntil),today=ymd(new Date()),base=cur&&ymd(cur)>=today?ymd(cur):today,to=addD(base,days),nu=new Date(to+'T23:59:00');
+    var x=Object.assign({paidUntil:TS(nu),status:'active',updatedAt:FV().serverTimestamp()},extra||{}),G=openGrace(o),w=bk(o),by=String((firebase.auth().currentUser||{}).email||''),b=db.batch(),id,D;
+    b.update(db.collection('orgs').doc(o.id),x);
+    if(G){id=G.id;D={to:to,days:(+G.days||0)+days,updatedAt:FV().serverTimestamp(),history:FV().arrayUnion({a:'add_days',days:days,to:to,by:by,at:today})};b.update(db.collection('receipts').doc(id),D)}
+    else{id='GRACE-'+o.id+'-'+Date.now();D={no:id,kind:'grace',amount:0,token:'',days:days,from:cur?ymd(cur):today,to:to,status:'open',receiptNo:'',orgId:o.id,bookingId:(w&&w.id)||'',assoc:o.name||'',note:'',date:today,by:by,at:FV().serverTimestamp()};b.set(db.collection('receipts').doc(id),D)}
+    try{await b.commit();Object.keys(x).forEach(function(k){if(k!=='updatedAt')o[k]=x[k]});
+      if(G){G.to=to;G.days=D.days}else{D.id=id;D.at=new Date();(S.graces=S.graces||[]).push(D)}
+      T('⏳ '+(G?'اتزود '+days+' يوم على فترة السماح':'فترة سماح '+days+' يوم')+' · الحساب شغال لحد '+to);render()}
+    catch(e){T('❌ '+(e.code==='permission-denied'?'مش مسموح: اتأكد إنك داخل بحساب الأدمن':e.message))}}
+  function gracesHTML(){var L=(S.graces||[]).filter(function(x){return x.status==='open'});if(!L.length)return '';
+    L.sort(function(a,b){return String(a.to).localeCompare(String(b.to))});var late=L.filter(graceLate).length;
+    return '<div class="fpa-card" style="border:1.5px solid #e8a35c;background:#fff8f0"><b style="color:#b4590a">⏳ فترات سماح مفتوحة · '+L.length+(late?' · <span style="color:#b33a3a">'+late+' خلص سماحها ولسه ما دفعتش</span>':'')+'</b>'+
+      L.map(function(x){var o=S.orgs.find(function(y){return y.id===x.orgId});var lt=graceLate(x);
+        return '<div style="margin-top:8px;padding-top:8px;border-top:1px solid #f3dcc2"><b>'+esc(x.assoc||(o&&o.name)||'')+'</b>'+(lt?' <span class="fpa-pill" style="color:#fff;background:#b33a3a">خلص السماح</span>':'')+
+          '<div class="fpa-m">'+esc(x.days)+' يوم · من '+esc(x.from)+' لحد <b style="color:'+(lt?'#b33a3a':'#11243a')+'">'+esc(x.to)+'</b></div>'+
+          (o?'<div class="fpa-row" style="margin-top:6px"><button type="button" class="fpa-b g" onclick="fpaGrace(\''+esc(x.id)+'\',\'pay\')">💰 اتدفع</button><button type="button" class="fpa-b" style="background:#b4590a;color:#fff" onclick="fpaGrace(\''+esc(x.id)+'\',\'more\')">⏳ زوّد أيام</button><button type="button" class="fpa-b" style="background:#7a5200;color:#fff" onclick="fpaGrace(\''+esc(x.id)+'\',\'gift\')">🎁 حوّله هدية</button></div>':'<div class="fpa-m">الحساب مش موجود</div>')+'</div>'}).join('')+'</div>'}
+  window.fpaGrace=async function(id,act){var x=(S.graces||[]).find(function(d){return d.id===id});if(!x)return;var o=S.orgs.find(function(y){return y.id===x.orgId});if(!o)return;
+    if(act==='pay'){openRc(wOf(o),{kind:'monthly'});return}
+    if(act==='more'){grace(o);return}
+    if(act==='gift'){var reason=prompt('سبب الهدية',DEF_GIFT);if(reason===null)return;reason=reason.trim()||DEF_GIFT;
+      var days=+x.days||0,months=Math.round(days/30*10)/10,gid='GIFT-ADM-'+o.id+'-'+Date.now(),G=giftDoc(o,gid,{months:months,from:x.from,to:x.to,reason:reason,note:'اتحولت من فترة سماح '+days+' يوم ('+x.id+')'});
+      G.days=days;G.waivedValue=Math.round(days*monthlyOf(o)/30);
+      var today=ymd(new Date()),by=String((firebase.auth().currentUser||{}).email||''),b=db.batch();b.set(db.collection('receipts').doc(gid),G);
+      b.update(db.collection('receipts').doc(x.id),{status:'gift',giftNo:gid,closedAt:FV().serverTimestamp(),updatedAt:FV().serverTimestamp(),history:FV().arrayUnion({a:'to_gift',giftNo:gid,by:by,at:today})});
+      try{await b.commit();x.status='gift';x.giftNo=gid;G.issuedAt=new Date();(S.gifts=S.gifts||[]).push(G);T('🎁 فترة السماح اتحولت هدية واتقفلت');render()}catch(e){T('❌ '+e.message)}}};
+  // ===== أصل المدة الحالية =====
+  function originHTML(o){var until=toD(o.paidUntil);if(!until)return '';var u=ymd(until),w=wOf(o),ev=[];
+    (w._rcAll||[]).forEach(function(r){var a=r.activation||{};if(r.status!=='void'&&(a.applied||a.covered)&&a.to)ev.push({to:a.to,p:1,t:'بإيصال رقم <span dir="ltr">'+esc(r.no)+'</span>'})});
+    gracesOf(o).forEach(function(d){if(d.status==='open')ev.push({to:d.to,p:0,t:'فترة سماح ('+esc(d.days)+' يوم)'+(graceLate(d)?' <b style="color:#b33a3a">خلصت ولسه ما دفعتش</b>':'')})});
+    giftsOf(o).forEach(function(gf){if(gf.to)ev.push({to:gf.to,p:3,t:'هدية ('+esc(gf.reason||GT[gf.giftType]||'')+')'})});
+    var m=ev.filter(function(e){return e.to===u}).sort(function(a,b){return a.p-b.p})[0];
+    var warn=(w._rcAll||[]).filter(function(r){var a=r.activation||{};return r.status==='void'&&a.applied&&!a.reverted&&a.to===u}).map(function(r){
+      return '<div style="margin-top:6px;color:#b33a3a;font-weight:700">⚠️ المدة لحد '+esc(u)+' مربوطة بإيصال <span dir="ltr">'+esc(r.no)+'</span> اتلغى <button type="button" class="fpa-b r" style="padding:3px 10px" onclick="fpaRevert(\''+esc(w.id)+'\',\''+esc(r.no)+'\')">رجّع المدة لـ '+esc(r.activation.prevUntil||'—')+'</button></div>'}).join('');
+    var yd=yearGraceDays(o);
+    return '<div class="fpa-m" style="margin-top:8px;background:#f4f8fb;border-radius:8px;padding:6px 10px">📌 متفعل لحد <b style="color:#11243a">'+esc(u)+'</b> — '+(m?m.t:'<span style="color:#8a97a8">مصدر المدة مش متسجل</span>')+(yd?'<br>⏳ أيام السماح السنة دي: <b>'+yd+' يوم</b>':'')+warn+'</div>'}
+  window.fpaRevert=async function(wid,no){var w=wById(wid);if(!w)return;var r=(w._rcAll||[]).find(function(x){return x.no===no});if(!r||!window.TMReceipt)return;
+    try{if(await TMReceipt.revertActivation(r)){T('✅ المدة رجعت');load()}}catch(e){T('❌ '+e.message)}};
+  // ===== 📒 كشف حساب الجمعية: كل الحركات بالترتيب =====
+  function ledgerHTML(o){var w=wOf(o),K=(window.TMReceipt&&TMReceipt.KINDS)||{},L=[];
+    (w._rcAll||[]).forEach(function(r){L.push({d:r.date||'',h:'🧾 <span dir="ltr">'+esc(r.no)+'</span> · '+esc((K[r.kind]||{}).t||r.kind||'')+' · '+(+r.amount||0).toLocaleString('en-US')+' ج.م'+(r.from&&r.to&&((K[r.kind]||{}).m||r.actMonths)?' · '+esc(r.from)+' ← '+esc(r.to):'')+(r.status==='void'?' · <b style="color:#b33a3a">ملغي</b>':''),c:r.status==='void'?'#8a97a8':'#11243a'})});
+    giftsOf(o).forEach(function(gf){L.push({d:gf.date||'',h:'<span style="background:#7a5200;color:#fff;border-radius:6px;padding:0 5px">🎁 '+esc(GT[gf.giftType]||'هدية')+'</span> '+esc(gf.reason||'')+(gf.from||gf.to?' · '+esc(gf.from||'')+' ← '+esc(gf.to||''):'')+' · قيمة متنازل عنها '+(+gf.waivedValue||0).toLocaleString('en-US')+' ج.م',c:'#7a5200'})});
+    gracesOf(o).forEach(function(d){var st={open:graceLate(d)?'<b style="color:#b33a3a">خلصت ولسه ما دفعتش</b>':'مفتوحة',closed:'اتقفلت'+(d.receiptNo?' بإيصال '+esc(d.receiptNo):''),gift:'اتحولت هدية'}[d.status]||esc(d.status);
+      L.push({d:d.date||d.from||'',h:'<span style="background:#b4590a;color:#fff;border-radius:6px;padding:0 5px">⏳ فترة سماح</span> '+esc(d.days)+' يوم · '+esc(d.from)+' ← '+esc(d.to)+' · '+st,c:'#b4590a'})});
+    if(!L.length)return '';L.sort(function(a,b){return String(a.d).localeCompare(String(b.d))});
+    return '<details style="margin-top:8px;font-size:12px"><summary style="cursor:pointer;font-weight:800;color:#0e2a44">📒 كشف حساب الجمعية ('+L.length+' حركة)</summary>'+L.map(function(x){return '<div style="margin-top:5px;color:'+x.c+'"><span class="fpa-m">'+esc(x.d)+'</span> · '+x.h+'</div>'}).join('')+'</details>'}
   function hashR(s){var h=0;for(var i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0}return (h>>>0).toString(36).toUpperCase()}
   async function giftOnly(o,btn){var reason=prompt('سبب الهدية (المدة مش هتتمد، التسجيل بس)',DEF_GIFT);if(reason===null)return;reason=reason.trim()||DEF_GIFT;
     var m=prompt('عدد الشهور الهدية','1');if(m===null)return;var months=Math.max(1,Math.min(24,parseInt(m,10)||1));
@@ -247,12 +314,21 @@
       if(!added){T('ℹ️ الهدية دي («'+reason+'») متسجلة للجمعية دي قبل كده');if(btn)btn.disabled=false;return}
       G.issuedAt=new Date();(S.gifts=S.gifts||[]).push(G);T('🎁 اتسجلت هدية '+months+' شهر لـ «'+(o.name||'')+'» من غير مد');render()}
     catch(e){if(btn)btn.disabled=false;T('❌ '+(e.code==='permission-denied'?'مش مسموح: اتأكد إنك داخل بحساب الأدمن':e.message))}}
-  window.fpaRcpt=function(wid,no){var w=(S.wait||[]).find(function(x){return x.id===wid});if(!w||!window.TMReceipt){T('❌ الإيصالات مش متحمّلة');return}
+  function orgOfW(w){return w._pseudo?S.orgs.find(function(o){return o.id===w.orgId}):S.orgs.find(function(o){return bk(o)===w})}
+  function wById(wid){var w=(S.wait||[]).find(function(x){return x.id===wid});if(w)return w;if(String(wid).indexOf('org:')===0){var o=S.orgs.find(function(x){return x.id===wid.slice(4)});return o?wOf(o):null}return null}
+  // شاشة الإيصال من كارت الجمعية (بتاخد بيانات الحساب علشان from الافتراضي والتفعيل)
+  function openRc(w,extra){if(!w||!window.TMReceipt){T('❌ الإيصالات مش متحمّلة');return}var L=w._rcAll=w._rcAll||[];
+    TMReceipt.open(w,Object.assign({receipts:L,org:orgOfW(w)||null,onChange:function(){setTimeout(load,300)}},extra||{}))}
+  window.fpaRcpt=function(wid,no){var w=wById(wid);if(!w||!window.TMReceipt){T('❌ الإيصالات مش متحمّلة');return}
     var L=w._rcAll=w._rcAll||[];var ex=no?L.filter(function(x){return x.no===no})[0]:null;
-    TMReceipt.open(w,{receipts:L,receipt:ex,onChange:function(rec){var i=L.findIndex(function(x){return x.no===rec.no});var c=Object.assign({},rec);if(i>=0)L[i]=c;else L.push(c);
+    TMReceipt.open(w,{receipts:L,receipt:ex,org:orgOfW(w)||null,onChange:function(rec){setTimeout(load,300);var i=L.findIndex(function(x){return x.no===rec.no});var c=Object.assign({},rec);if(i>=0)L[i]=c;else L.push(c);
       var v=L.filter(function(x){return x.status!=='void'});w._rc=v.length?v:null;w._paid=v.reduce(function(a,x){return a+(+x.amount||0)},0);render()}})};
   function mems(o){return S.mem[o.id]||[]}
   function bk(o){return (S.wait||[]).find(function(w){return (o.waitlistId&&w.id===o.waitlistId)||w.orgId===o.id})}
+  // جمعية من غير حجز: «حجز» وهمي علشان إيصالاتها (مربوطة بـ orgId) تظهر وتتصدر من كارتها
+  function wOf(o){var w=bk(o);if(w)return w;S.pseudo=S.pseudo||{};var p=S.pseudo[o.id];if(p)return p;
+    var L=((S.RA||{})['org:'+o.id]||[]).slice().sort(function(a,b){return String(a.no).localeCompare(String(b.no))});
+    return S.pseudo[o.id]={id:'org:'+o.id,_pseudo:true,orgId:o.id,orgName:o.name||'',regNumber:o.regNumber||'',contactName:o.contactName||'',phone:o.phone||'',orgEmail:o.email||'',quote:{monthly:+o.monthly||750},_rcAll:L}}
   var WST={pending:'⏳ جديد',contacted:'📞 تم التواصل',quoted:'📄 العرض اتبعت',accepted:'🤝 وافق على العرض',paid:'💰 حوّل الجدية',active:'✅ مفعّل',rejected:'❌ مستبعد'};
   // استهلاك الذكاء الاصطناعي للجمعية الشهر ده (fp_usage بتكتبه دالة fpai)
   function useTxt(o){var u=(S.use||{})[o.id];if(!u)return 'الذكاء الاصطناعي الشهر ده: 0 طلب';var k=function(n){return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(n||0)};var f=(u.by&&u.by.full&&u.by.full.calls)||0,usd=+u.usd||0;
@@ -298,7 +374,9 @@
     try{var qr=await db.collection('quote_responses').get();var RESP={};qr.docs.forEach(function(d){RESP[d.id]=d.data()});
       S.wait.forEach(function(w){var tok=w.quoteToken||(w.quote&&w.quote.token);var x=tok&&RESP[tok];if(x&&x.decision==='accepted'&&['pending','contacted','quoted'].indexOf(w.status||'pending')>-1)w.status='accepted'})}catch(e){}
     // أي حجز عليه إيصال صالح (عربون أو إعداد أو اشتراك) يبقى «حوّل الجدية» حتى لو حالته في الحجوزات لسه متحدثتش
-    try{var rq=await db.collection('receipts').get();var RC={},RA={};S.gifts=[];rq.docs.forEach(function(d){var x=d.data();if(x.kind==='gift'){x.id=d.id;if(x.status!=='void')S.gifts.push(x);return}/* الهدايا مش إيصالات: مش مدفوعات ومالهاش نسخة عامة */if(!x.bookingId)return;(RA[x.bookingId]=RA[x.bookingId]||[]).push(x);if(x.status==='void')return;(RC[x.bookingId]=RC[x.bookingId]||[]).push(x)});
+    try{var rq=await db.collection('receipts').get();var RC={},RA={};S.gifts=[];S.graces=[];S.pseudo={};rq.docs.forEach(function(d){var x=d.data();x.id=d.id;if(x.kind==='gift'){if(x.status!=='void')S.gifts.push(x);return}/* الهدايا مش إيصالات: مش مدفوعات ومالهاش نسخة عامة */
+        if(x.kind==='grace'){S.graces.push(x);return}/* فترة سماح: مش إيصال ومش مدفوعات */if(x.kind==='due')return;
+        var key=x.bookingId||(x.orgId?'org:'+x.orgId:'');if(!key)return;(RA[key]=RA[key]||[]).push(x);if(x.status==='void')return;(RC[key]=RC[key]||[]).push(x)});S.RA=RA;
       // كل الإيصالات بالتاريخ (ومعاها الملغية) علشان تظهر في كارت الحساب زي حجز المنصة بالظبط
       S.wait.forEach(function(w){w._rcAll=(RA[w.id]||[]).sort(function(a,b){return String(a.no).localeCompare(String(b.no))})});
       S.wait.forEach(function(w){var L=RC[w.id];if(!L)return;w._rc=L.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))});w._paid=L.reduce(function(a,x){return a+(+x.amount||0)},0);
@@ -325,7 +403,7 @@
   function bindFill(){document.querySelectorAll('[data-fill]').forEach(function(b){b.onclick=function(){var w=S.wait.find(function(x){return x.id===b.dataset.fill});if(!w)return;
       g('fpa-name').value=w.orgName||'';g('fpa-email').value=w.contactEmail||w.email||'';g('fpa-phone').value=w.phone||'';g('fpa-gov').value=w.gov||'';g('fpa-reg').value=w.regNumber||'';g('fpa-cn').value=w.contactName||'';g('fpa-wid').value=w.id;g('fpa-name').scrollIntoView({behavior:'smooth',block:'center'})}});}
   function bindList(){document.querySelectorAll('#fpa-list [data-tabgo]').forEach(function(b){b.onclick=function(){S.tab=b.dataset.tabgo;S.f='';render();var x=g('adm-form-fpaccounts');if(x)x.scrollIntoView({behavior:'smooth'})}});document.querySelectorAll('#fpa-list [data-org]').forEach(function(card){var id=card.dataset.org;var o=S.orgs.find(function(x){return x.id===id});if(!o)return;
-    card.querySelectorAll('[data-ext]').forEach(function(b){b.onclick=function(){var d=addMonths(toD(o.paidUntil),+b.dataset.ext),x={paidUntil:TS(d),status:'active'};if(o.plan==='trial'){if(!confirm('تحويل «'+o.name+'» من حساب تجريبي لاشتراك مدفوع لحد '+fmt(d)+'؟'))return;x.plan='paid';x.seats=Math.max(3,+o.seats||0)}extend(o,d,x,o.plan==='trial'?'✅ اتحول لاشتراك لحد '+fmt(d):'✅ اتمد الاشتراك حتى '+fmt(d))}});
+    card.querySelectorAll('[data-ext]').forEach(function(b){b.onclick=function(){var d=addMonths(toD(o.paidUntil),+b.dataset.ext),x={paidUntil:TS(d),status:'active'};if(o.plan==='trial'){if(!confirm('تحويل «'+o.name+'» من حساب تجريبي لاشتراك مدفوع لحد '+fmt(d)+'؟'))return;x.plan='paid';x.seats=Math.max(3,+o.seats||0)}extend(o,d,x,o.plan==='trial'?'✅ اتحول لاشتراك لحد '+fmt(d):'✅ اتمد الاشتراك حتى '+fmt(d),+b.dataset.ext)}});
     var gb=card.querySelector('[data-gift]');if(gb)gb.onclick=function(){giftOnly(o,gb)};
     var s=card.querySelector('[data-set]');if(s)s.onclick=function(){var v=card.querySelector('[data-date]').value;if(!v){T('اختار التاريخ');return}var d=new Date(v+'T23:59:00'),x={paidUntil:TS(d),status:'active'};if(o.plan==='trial'&&confirm('تحوّل «'+o.name+'» لاشتراك مدفوع؟\n\nOK = اشتراك مدفوع بـ 3 مستخدمين\nCancel = يفضل تجريبي ويتمد بس')){x.plan='paid';x.seats=Math.max(3,+o.seats||0)}extend(o,d,x,'✅ الحساب شغال حتى '+fmt(d))};
     var off=card.querySelector('[data-off]');if(off)off.onclick=function(){if(confirm('إيقاف حساب '+o.name+'؟ الجمعية مش هتقدر تستخدم المنصة لحد ما تشغله تاني.'))upd(id,{status:'suspended'},'⏸ اتوقف الحساب')};

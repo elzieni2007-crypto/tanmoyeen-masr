@@ -55,6 +55,7 @@ var TPL={"main": "<div dir=\"rtl\" style=\"width: 1080px; height: 1080px; box-si
   function fail(t){ wrap.innerHTML='<div class="ok bad">❌ <div><b>'+t+'</b></div></div><a class="back" href="vote.html?p=volunteer2026">🏆 صفحة الاستفتاء</a>'; }
   function arNum(n){ return Number(n||0).toLocaleString('en-US'); }
   function arDate(s){ var d=s?new Date(s):new Date(); return MONTHS[d.getMonth()]+' '+d.getFullYear(); }
+  function live(o){ return !!o&&o.final===true&&(!o.showAt||Date.now()>=Date.parse(o.showAt)); }
   function fill(t,o){ return t.replace(/\{\{(\w+)\}\}/g,function(_,k){ return o[k]==null?'':o[k]; }); }
   if(!vid&&!aid){ fail('اللينك ناقص'); return; }
   var AW=null;
@@ -74,8 +75,8 @@ var TPL={"main": "<div dir=\"rtl\" style=\"width: 1080px; height: 1080px; box-si
   function showAssoc(){
     var a=(AW.assoc||[]).filter(function(x){return x.id===aid;})[0];
     if(!a){ fail('الشهادة دي مش موجودة في سجلات تنمويين مصر'); return; }
-    if(AW.final!==true&&!(AW.certsOpen&&Date.now()>=Date.parse(AW.certsOpen))){ wrap.innerHTML='<div class="ok info">⏳ <div><b>شهادات الجمعيات بتتفتح الساعة 12 بالليل</b> مع قفل التصويت. ارجع للينك ده بعد 12 💙</div></div>'; return; }
-    var code='TM26-A-'+String(a.id).slice(-6).toUpperCase(), items=[], fin=AW.final===true;
+    if(!live(AW)&&!(AW.certsOpen&&Date.now()>=Date.parse(AW.certsOpen))){ wrap.innerHTML='<div class="ok info">⏳ <div><b>شهادات الجمعيات بتتفتح الساعة 12 بالليل</b> مع قفل التصويت. ارجع للينك ده بعد 12 💙</div></div>'; return; }
+    var code='TM26-A-'+String(a.id).slice(-6).toUpperCase(), items=[], fin=live(AW);
     var base={name:esc(a.name),gov:esc(a.gov),n:arNum(a.n),date:arDate(AW.issued),code:code};
     if(fin&&(a.rank||a.champ)){
       var place=[]; if(a.rank) place.push('المركز '+ORD[a.rank]); if(a.champ) place.push('لقب بطل محافظة '+esc(a.gov));
@@ -90,7 +91,7 @@ var TPL={"main": "<div dir=\"rtl\" style=\"width: 1080px; height: 1080px; box-si
   function showVol(d){
     var poll=(AW.vol&&AW.vol.poll)||'volunteer2026';
     if(!d.exists||d.data().poll!==poll||d.data().active===false){ fail('الشهادة دي مش موجودة في سجلات تنمويين مصر'); return; }
-    var c=d.data(), fin=AW.final===true||(AW.vol&&AW.vol.final===true), w=((AW.vol&&AW.vol.top)||[]).filter(function(x){return x.id===vid;})[0];
+    var c=d.data(), fin=live(AW.vol), w=((AW.vol&&AW.vol.top)||[]).filter(function(x){return x.id===vid;})[0];
     var code='TM26-V-'+vid.slice(-6).toUpperCase();
     var org=String((w&&w.org)||c.org||'').trim();
     var ph=(c.photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(c.photo))?'<div style="width:100%;height:100%;background:url('+c.photo+') center/cover no-repeat"></div>':'<span>💙</span>';

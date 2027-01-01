@@ -79,7 +79,7 @@ input{flex:1.4}select{flex:1}
   var W=document.getElementById('wrap');
   var P=new URLSearchParams(location.search), FOCUS=P.get('a')||'';
   var D=null, Q='', G='', AW=null, AWM={};
-  function RES(){return !!(AW&&AW.final===true&&AW.assoc&&AW.assoc.length)}
+  function RES(){return !!(AW&&AW.final===true&&(!AW.showAt||Date.now()>=Date.parse(AW.showAt))&&AW.assoc&&AW.assoc.length)}
   function CERTS(){return RES()||!!(AW&&AW.assoc&&AW.assoc.length&&AW.certsOpen&&Date.now()>=Date.parse(AW.certsOpen))}
   var ORD=['','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};

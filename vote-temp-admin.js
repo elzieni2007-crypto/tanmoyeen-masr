@@ -104,8 +104,14 @@
     try{
       var r=await PA({action:'heldList'}); var it=r.items||[];
       if(!it.length){ out.innerHTML='<span class="muted">مافيش أصوات محجوزة.</span>'; return; }
-      out.innerHTML='<p>'+it.length+' صوت محجوز. علّم بس على اللي متأكد إنه إيميل حقيقي (زي إيميل شركة) ودوس قبول.</p><div style="max-height:260px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px">'+
+      var per={}; it.forEach(function(x){ per[x.cid]=(per[x.cid]||0)+1; });
+      var sum='<p style="margin:0 0 6px"><b>المحجوز عند كل متسابق:</b> '+Object.keys(per).sort(function(a,b){return per[b]-per[a];}).map(function(c){ return esc(nm(c))+': <b>'+per[c]+'</b>'; }).join(' • ')+'</p><button class="btn alt" id="tmp-hcsv" style="margin:0 0 8px">⬇️ نزّل قايمة المحجوز (CSV)</button>';
+      out.innerHTML=sum+'<p>'+it.length+' صوت محجوز. علّم بس على اللي متأكد إنه إيميل حقيقي (زي إيميل شركة) ودوس قبول.</p><div style="max-height:260px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px">'+
         it.map(function(x){ return '<label style="display:flex;gap:6px;padding:4px 6px;border-bottom:1px solid #eee"><input type="checkbox" class="tmp-h" value="'+esc(x.id)+'"><span><b dir="ltr">'+esc(x.email)+'</b> → '+esc(nm(x.cid))+(x.name?' • '+esc(x.name):'')+'<br><span class="muted small">'+esc((x.at||'').slice(0,16).replace('T',' '))+'</span></span></label>'; }).join('')+'</div><button class="btn" id="tmp-hok" style="margin-top:8px">✅ قبول المختار</button><div id="tmp-hm"></div>';
+      document.getElementById('tmp-hcsv').onclick=function(){ var q=function(v){ return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'; };
+        var rows=[['المتسابق','الإيميل','اسم الحساب','سبب الحجز','وقت التصويت','id']].concat(it.map(function(x){ return [nm(x.cid),x.email,x.name,x.dom,x.at,x.id]; }));
+        var blob=new Blob(['\ufeff'+rows.map(function(r){return r.map(q).join(',');}).join('\n')],{type:'text/csv;charset=utf-8'});
+        var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='held-'+P+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); },3000); };
       document.getElementById('tmp-hok').onclick=async function(){ var ids=[].map.call(document.querySelectorAll('.tmp-h:checked'),function(x){return x.value;}); if(!ids.length) return;
         if(!confirm('هتتقبل '+ids.length+' صوت وتتحسب. متأكد؟')) return;
         try{ var a=await PA({action:'heldApprove',ids:ids}); msg(document.getElementById('tmp-hm'),'✅ اتقبل '+a.approved+' صوت.','ok'); }catch(e){ msg(document.getElementById('tmp-hm'),'❌ '+esc(e.message),'bad'); } };

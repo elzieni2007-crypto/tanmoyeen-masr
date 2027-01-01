@@ -595,6 +595,8 @@ function renderEntries(){
     else if(!verified()) h+=verifyBox();
     else h+=entryForm();
   }
+  // الحساب: مين داخل دلوقتي + تبديل الحساب (علشان المتطوع يدخل بالحساب اللي سجل بيه ويغير صورته)
+  if(USER&&!MYENTRY&&!isAdmin()) h+='<div class="card small" style="text-align:center">👤 إنت داخل بـ <b dir="ltr">'+esc(USER.email||USER.phoneNumber||'حساب من غير إيميل')+'</b><p class="muted small" style="margin:4px 0 8px">إنت متطوع مشترك في المسابقة وعايز تغير صورتك أو تشوف شهادتك؟ اخرج وادخل بنفس الحساب اللي سجلت بيه.</p><button class="btn alt" id="swacc">🔄 خروج وادخل بحساب تاني</button></div>';
   h+=awardsCard();
   // البحث والترتيب
   var sel=vo&&!(USER&&MYVOTE);
@@ -604,7 +606,9 @@ function renderEntries(){
   else h+='<div class="card"><h2>📊 '+(cl?'النتايج النهائية: ':'')+'أعلى 20</h2><div id="list">'+(BOARD.length?BOARD.map(function(c,i){return entryRow(c,i,sel);}).join(''):'<p class="muted">لسه مفيش أصوات.</p>')+'</div></div>';
   if(LATEST.length) h+='<div class="card"><h2>🆕 أحدث المشتركين</h2><p class="muted small" style="margin:0 0 4px">ادعمهم بصوتك أو بشير لينكهم 💙</p><div id="latest">'+LATEST.map(function(c){return entryRow(c,null,sel);}).join('')+'</div></div>';
   if(!USER&&vo&&!ro) h+=loginBox('سجّل دخول عشان تصوّت');
+  if(!USER&&cl) h+=loginBox('متطوع مشترك؟ ادخل بالحساب اللي سجلت بيه علشان تغير صورتك أو تشوف شهادتك');
   m.innerHTML=h; bindLogin(); bindVerify(); bindEntryForm(); bindEntries();
+  if($('swacc')) $('swacc').onclick=function(){ auth.signOut().then(function(){ window.scrollTo(0,document.body.scrollHeight); }); };
   if($('goreg')) $('goreg').onclick=function(){ var f=$('ef'); if(f) f.scrollIntoView({behavior:'smooth',block:'start'}); };
 }
 function bindEntries(){

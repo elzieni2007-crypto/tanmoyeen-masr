@@ -147,8 +147,20 @@ var TPL={"main": "<div dir=\"rtl\" style=\"width: 1080px; height: 1080px; box-si
     }
     var fname=function(i){ return (items[i].k==='part'?'شهادة_شكر_وتقدير_':items[i].k==='cert'?'شهادة_تكريم_':'كارت_')+String(nm).replace(/\s+/g,'_'); };
     function busy(b,on,txt){ if(on){ b.__t=b.textContent; b.textContent='⏳ ثواني...'; b.disabled=true; } else { b.textContent=txt||b.__t; b.disabled=false; } }
-    async function pngBlob(i){ var cv=await render(i); return await new Promise(function(r){ cv.toBlob(r,'image/png'); }); }
-    function save(blob,name){ var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },4000); }
+    // الصور بتتجهز مسبقا بعد ما الصفحة تفتح: كده المشاركة بتحصل على طول جوه ضغطة الزرار (الموبايل بيرفض المشاركة أو فتح واتساب لو اتأخرت)
+    var BL={};
+    async function pngBlob(i){ if(BL[i]) return BL[i]; var cv=await render(i); BL[i]=await new Promise(function(r){ cv.toBlob(r,'image/png'); }); return BL[i]; }
+    setTimeout(async function(){ for(var k=0;k<items.length;k++){ try{ await pngBlob(k); }catch(e){} } },1200);
+    // جوه تطبيق (تطبيق تنمويين مصر على أندرويد، أو متصفح فيسبوك/ماسنجر/إنستجرام): التحميل المباشر غالبا مش بيشتغل
+    var INAPP=/median|gonative|FBAN|FBAV|FB_IAB|Instagram|Messenger|; wv\)/i.test(navigator.userAgent||'');
+    function showImg(blob,name){ var fr=new FileReader(); fr.onload=function(){ showImgU(fr.result,name); }; fr.readAsDataURL(blob); }
+    function showImgU(u,name){ var ov=document.createElement('div');
+      ov.style.cssText='position:fixed;inset:0;background:rgba(8,18,34,.92);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px;font-family:Cairo,sans-serif';
+      ov.innerHTML='<div style="color:#fff;font-weight:800;font-size:16px;text-align:center;line-height:1.7">📲 اضغط ضغطة طويلة على الصورة واختار «حفظ الصورة» أو «تنزيل الصورة»</div><img src="'+u+'" alt="" style="max-width:100%;max-height:68vh;border-radius:12px;background:#fff"><a href="'+u+'" download="'+name+'" style="background:#f3d67a;color:#10254a;font-weight:900;text-decoration:none;padding:10px 22px;border-radius:10px">⬇️ تحميل الصورة</a><button type="button" style="padding:10px 22px;border:none;border-radius:10px;font:inherit;font-weight:800;cursor:pointer">قفل</button>';
+      ov.querySelector('button').onclick=function(){ ov.remove(); }; document.body.appendChild(ov); }
+    // على الموبايل التحميل الصامت ممكن يروح للتنزيلات من غير ما حد يحس، فبنعرض الصورة كبيرة مع زرار تحميل
+    var MOB=INAPP||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');
+    function save(blob,name){ if(MOB){ showImg(blob,name); return; } var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },4000); }
     async function shareImg(i){
       var b=await pngBlob(i), f=new File([b],fname(i)+'.png',{type:'image/png'});
       if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f],text:shareText+'\n'+url}); return true; }catch(e){ if(e&&e.name==='AbortError') return true; } }
@@ -167,7 +179,7 @@ var TPL={"main": "<div dir=\"rtl\" style=\"width: 1080px; height: 1080px; box-si
       try{ var b2=await pngBlob(i), f=new File([b2],fname(i)+'.png',{type:'image/png'});
         if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f],text:shareText+'\n'+url}); busy(b,0); return; }catch(e){ if(e&&e.name==='AbortError'){ busy(b,0); return; } } }
       }catch(e){}
-      window.open('https://wa.me/?text='+encodeURIComponent(shareText+'\n'+url),'_blank'); busy(b,0); }; });
+      busy(b,0); location.href='https://wa.me/?text='+encodeURIComponent(shareText+'\n'+url); }; });
   }
 })();
 </script>
